@@ -52,6 +52,7 @@ iframe.phone{width:360px;max-width:100%}
 <div class="row"><button id="size">📱 / 💻</button><button id="undo">↩️ Undo</button><button id="good">👍 Yaad rakho</button></div>
 <textarea id="fix" rows="2" placeholder="Kya badalna ya theek karna hai?"></textarea>
 <button id="change" class="main">Badlav karo</button>
+<button id="copy" class="main">📋 Code copy karo</button>
 <button id="dl">Code download karo</button>
 <input id="repo" placeholder="GitHub repo: username/repo">
 <input id="token" type="password" placeholder="GitHub token (save nahi hota)" autocomplete="off">
@@ -245,6 +246,11 @@ let sure=false;
 $("del").onclick=()=>{if(busy||db.agents.length<2)return;if(!sure){sure=true;$("del").textContent="Pakka? Phir dabayein";setTimeout(()=>{sure=false;$("del").textContent="Hatao"},3000);return}sure=false;$("del").textContent="Hatao";db.agents.splice($("agent").value,1);$("after").hidden=true;code="";store();list()};
 
 function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()}
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(code);$("copy").textContent="✅ Copy ho gaya"}
+  catch(e){$("copy").textContent="⚠️ Copy nahi hua, download karein"}
+  setTimeout(()=>$("copy").textContent="📋 Code copy karo",2000);
+};
 $("dl").onclick=()=>download("project.html",code);
 $("export").onclick=()=>download("mantrimandal-backup.json",JSON.stringify(db));
 $("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();projects();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
