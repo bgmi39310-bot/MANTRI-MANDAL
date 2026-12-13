@@ -124,10 +124,10 @@ function pack(){
   "3D Game":"Delta time se chaal. Har ungli ka alag pointerId. Takkar ka aakaar dikhne wale aakaar jaisa. Geometry dobara istemal karo aur hatne par dispose. Restart sab kuch reset kare. Dushman rukawat mein na phanse."};
   Object.assign(P,{
   "Supabase":"Har table par RLS aur sirf apni row wali policy. Code mein sirf publishable key, secret kabhi nahi. SQL alag se do. Har request ka error dikhao.",
-  "Gemini API":"REST generateContent istemal karo, key x-goog-api-key header mein. Key user se password box mein lo, code mein mat likho. 429 aur 503 par saaf message aur ruk kar dobara koshish. Khaali jawab sambhalo.",
+  "Gemini API":"REST generateContent istemal karo, model gemini-3.8-flash (1.5 wale band hain), key x-goog-api-key header mein. Key user se password box mein lo, code mein mat likho. 429 aur 503 par saaf message aur ruk kar dobara koshish. Khaali jawab sambhalo.",
   "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. Animation kisi kaam ko batane ke liye ho, har cheez par nahi. prefers-reduced-motion maano.",
   "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha. Jhoothe review, ginti ya offer mat banao; jaankari na ho to khali jagah chhodo."});
-  for(const [name,text] of Object.entries(P))if(!db.skills.some(k=>k.name===name))db.skills.push({name,text});
+  for(const [name,text] of Object.entries(P)){const k=db.skills.find(k=>k.name===name);if(!k)db.skills.push({name,text});else if(name==="Gemini API")k.text=text}
   const give={"Code Mantri":["Code","Suraksha","Suvidha"],"Design Mantri":["Design","Suvidha"],"3D Game Mantri":["3D Game","Code"]};
   for(const a of db.agents)if(give[a.name]&&!a.pack){a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];a.pack=1}
 }
@@ -185,7 +185,9 @@ async function build(prompt){
   for(let i=1;i<=3;i++){
     say("💻 "+a.name+" kaam kar raha hai ("+i+"/3)");
     const raw=await ask(system,next);
-    const m=raw.match(/```(?:html)?\s*\n([\s\S]*?)```/);
+    // Code ke andar bhi ``` ho sakta hai, isliye </html> tak lo
+    const page=raw.match(/(?:<!DOCTYPE html>|<html)[\s\S]*<\/html>/i);
+    const m=page?[raw,page[0]]:null;
     if(!m)throw new Error("Jawab mein code nahi mila. Dobara chalayein.");
     code=m[1].trim();
     sabak=raw.match(/SABAK:\s*(.+)/)?.[1].trim()||sabak;
