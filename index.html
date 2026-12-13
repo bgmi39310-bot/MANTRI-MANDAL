@@ -140,15 +140,24 @@ const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w
 function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).length;return n/(x.size+y.size-n||1)}
 
 async function ask(system,text){
-  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent($("model").value.trim())+":generateContent";
+  // Chhota kaam Lite ko, kathin kaam bade model ko; ek ki limit khatam ho to doosra
+  const main=$("model").value.trim(),lite="gemini-3.5-flash-lite";
+  const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase/i.test(task);
+  const models=[...new Set(hard?[main,lite]:[lite,main])];
   let r;
-  for(const wait of [5,15,30,0]){
-    db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
-    r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":$("key").value.trim()},
-      body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text}]}]})});
-    if((r.status!==503&&r.status!==500)||!wait)break;
-    say("⏳ Model vyast hai, "+wait+" second mein dobara...");
-    await new Promise(ok=>setTimeout(ok,wait*1000));
+  for(const model of models){
+    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+    say("🧠 Model: "+model);
+    for(const wait of [5,15,30,0]){
+      db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
+      r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":$("key").value.trim()},
+        body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text}]}]})});
+      if((r.status!==503&&r.status!==500)||!wait)break;
+      say("⏳ Model vyast hai, "+wait+" second mein dobara...");
+      await new Promise(ok=>setTimeout(ok,wait*1000));
+    }
+    if(![429,500,503,404].includes(r.status))break;
+    if(model!==models.at(-1))say("↪️ "+model+" nahi chala ("+r.status+"), doosra model try kar raha hoon.");
   }
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(r.status===429?"Free limit khatam. Thodi der baad chalayein.":d.error?.message||"Request fail ("+r.status+")");
