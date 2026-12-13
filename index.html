@@ -35,7 +35,7 @@ iframe.phone{width:360px;max-width:100%}
 
 /* Chat UI, Responsive Chats Sidebar & Live Step Tracker */
 .chat-layout{display:flex;position:relative;height:calc(100vh - 145px);min-height:440px;background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden}
-.chats-sidebar{width:250px;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:transform 0.25s ease;z-index:25;flex-shrink:0}
+.chats-sidebar{width:240px;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:transform 0.25s ease;z-index:25;flex-shrink:0}
 .chats-sidebar-header{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .chats-sidebar-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
 .chat-session-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 11px;background:var(--card);border:1px solid var(--line);border-radius:11px;font-size:13px;cursor:pointer;transition:all 0.2s}
@@ -92,7 +92,6 @@ iframe.phone{width:360px;max-width:100%}
 <!-- TAB 0: MUKHIYA CHAT (LIVE STEP FEED + RESPONSIVE SIDEBAR) -->
 <div data-tab="0">
   <div class="chat-layout">
-    <!-- Chats Sidebar -->
     <aside id="chatsSidebar" class="chats-sidebar">
       <div class="chats-sidebar-header">
         <b style="font-size:13px">💬 Chats Menu</b>
@@ -104,7 +103,6 @@ iframe.phone{width:360px;max-width:100%}
       <div id="chatSessionList" class="chats-sidebar-list" aria-label="Chat sessions ki list"></div>
     </aside>
 
-    <!-- Chat Main Pane -->
     <div class="chat-main-pane">
       <div class="chat-top">
         <div class="chat-top-row">
@@ -286,7 +284,7 @@ iframe.phone{width:360px;max-width:100%}
   </section>
   <section>
     <h3>☁️ Cloud Dimaag (Supabase)</h3>
-    <input id="surl" placeholder="Project URL: [https://xxxx.supabase.co](https://xxxx.supabase.co)">
+    <input id="surl" placeholder="Project URL: https://xxxx.supabase.co">
     <input id="skey" placeholder="Publishable ya anon key">
     <input id="mail" type="email" placeholder="Email">
     <input id="pass" type="password" placeholder="Password">
@@ -296,7 +294,7 @@ iframe.phone{width:360px;max-width:100%}
   <section>
     <h3>🧠 Gemini AI & Backup</h3>
     <input id="key" type="password" placeholder="Gemini API key" autocomplete="off">
-    <input id="model" value="gemini-2.5-flash" aria-label="Model">
+    <input id="model" value="gemini-2.0-flash" aria-label="Model">
     <button id="export">Backup Download (.json)</button>
     <input id="import" type="file" accept=".json">
   </section>
@@ -328,7 +326,7 @@ function updateRepoBadge(){
   $("activeRepoBadge").textContent=r?(r+" ["+currentBranch+"]"):"No Repo";
 }
 async function ghApi(endpoint,opt={}){
-  const url=endpoint.startsWith("http")?endpoint:"[https://api.github.com](https://api.github.com)"+endpoint;
+  const url=endpoint.startsWith("http")?endpoint:"https://api.github.com"+endpoint;
   const r=await fetch(url,{...opt,cache:"no-store",headers:{...ghHeaders(),...(opt.headers||{})}});
   if(r.status===204)return null;
   const d=await r.json().catch(()=>({}));
@@ -548,7 +546,7 @@ FILE: path/filename.ext
 NEW_REPO: short-repo-name
 6. AUTO-LEARNING & DATABASE SKILLS:
 - Agar koi galti sudhari ho to aakhir mein likho: SABAK: <chhota niyam>
-- Agar koi nayi permanent skill seekhi ho ya user ne koi naya rule sikhaya ho, to aakhir mein likho: SKILL_ADD: <Skill Naam> | <Skill Niyam ke>`;
+- Agar koi nayi permanent skill seekhi ho ya user ne koi naya rule sikhaya ho, to aakhir mein likho: SKILL_ADD: <Skill Naam> | <Skill ke Niyam>`;
 
 let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chatSessions:[{id:"default",title:"Mukhiya Chat #1",messages:[]}],activeChatId:"default"};
 let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
@@ -619,7 +617,7 @@ function pack(){
   "GitHub Master":"Multi-file projects ko alag-alag clean files (FILE: index.html, FILE: style.css, FILE: app.js) mein baant kar do. Active repo mein hi kaam karo; jab tak user explicitly nayi repo banane ko na kahe NEW_REPO mat likho."};
   Object.assign(P,{
   "Supabase":"Har table par RLS aur sirf apni row wali policy. Code mein sirf publishable key, secret kabhi nahi. SQL alag se do. Har request ka error dikhao.",
-  "Gemini API":"REST generateContent istemal karo, model gemini-2.5-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
+  "Gemini API":"REST generateContent istemal karo, model gemini-2.0-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
   "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. prefers-reduced-motion maano.",
   "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha."});
   for(const [name,text] of Object.entries(P)){
@@ -651,13 +649,13 @@ function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).leng
 
 async function ask(system,text,silent=false){
   let main=$("model").value.trim();
-  if(!main||main==="gemini-3.8-flash")main="gemini-2.5-flash";
-  const lite="gemini-2.5-flash-lite";
+  if(!main||main==="gemini-3.8-flash"||main==="gemini-2.5-flash")main="gemini-2.0-flash";
+  const lite="gemini-2.0-flash";
   const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase|github|repo/i.test(text);
   const models=[...new Set(hard?[main,lite]:[lite,main])];
   let r;
   for(const model of models){
-    const url="[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)"+encodeURIComponent(model)+":generateContent";
+    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
     if(!silent)say("🧠 Model: "+model);
     for(const wait of [5,15,30,0]){
       db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
@@ -685,7 +683,7 @@ async function pushFilesToGitHub(fileList){
   let okCount=0;
   for(const item of fileList){
     const cleanPath=item.path.replace(/^\/+/,"");
-    const url="[https://api.github.com/repos/](https://api.github.com/repos/)"+repo+"/contents/"+encodeURI(cleanPath);
+    const url="https://api.github.com/repos/"+repo+"/contents/"+encodeURI(cleanPath);
     const headers=ghHeaders();
     say("🚀 GitHub ["+repo+" ("+currentBranch+")] par bhej raha hoon: "+cleanPath);
     const old=await fetch(url+"?ref="+encodeURIComponent(currentBranch),{headers,cache:"no-store"});
@@ -1092,7 +1090,7 @@ tabs.forEach((b,n)=>b.onclick=()=>{
 $("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";filesToPush=code?[{path:(p.name||"index")+".html",content:code}]:[];agent=+$("agent").value;sabak="";$("log").textContent="";show()};
 $("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[1].click()};
 let psure=0;
-$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>$("pdel").textContent="Hatao",3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
+$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>{psure=Date.now();$("pdel").textContent="Hatao"},3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
 $("undo").onclick=()=>{const p=cur();if(!p?.old.length)return say("Undo ke liye project chunein.");code=p.code=p.old.pop();store();show()};
 $("size").onclick=()=>$("view").classList.toggle("phone");
 $("sadd").onclick=()=>{
