@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mantrimandal</title>
+<style>
+:root{--bg:#eef1f8;--card:#fff;--ink:#1b2150;--line:#c9d0e6;--go:#3346c9;--mark:#e8a317}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12163a;--card:#1c2250;--ink:#eef0ff;--line:#38407c;--go:#6676f0}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:720px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1{margin:0;font:700 30px Georgia,serif;border-bottom:4px double var(--mark)}
+input,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;margin-top:10px}
+button{background:var(--go);color:#fff;border:0;font-weight:600}
+button:disabled{opacity:.5}
+#seats{display:flex;gap:8px;margin-top:12px}
+#seats div{flex:1;text-align:center;border:2px solid var(--line);border-radius:40px 40px 8px 8px;padding:10px 4px;font-size:14px}
+#seats div.on{border-color:var(--mark);background:var(--card);font-weight:700}
+#log p{background:var(--card);border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+iframe{width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:10px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>Mantrimandal</h1>
+<div id="seats">
+<div id="s-pm">👑<br>Pradhan</div>
+<div id="s-code">💻<br>Code</div>
+<div id="s-test">🧪<br>Pariksha</div>
+</div>
+<input id="key" type="password" placeholder="Gemini API key (save nahi hoti)" autocomplete="off">
+<input id="model" value="gemini-3.8-flash" aria-label="Model">
+<textarea id="task" rows="4" placeholder="Kya banana hai? Jaise: ek calculator jisme history ho"></textarea>
+<button id="run">Kaam shuru karo</button>
+<div id="log" aria-live="polite"></div>
+<iframe id="view" sandbox="allow-scripts" title="Preview" hidden></iframe>
+<button id="dl" hidden>Code download karo</button>
+<script>
+const $=id=>document.getElementById(id);
+let code="";
+
+const ROLES={
+pm:`Tum Pradhan Mantri ho. User ki maang ko samjho aur Hindi (Hinglish) mein chhota plan do: features ki list aur "kaam poora tab maana jayega jab" wali jaanch-suchi. Maang mein jo zaroori baat chhooti ho use jodo. Code mat likho.`,
+code:`Tum Code Mantri ho, senior web developer. Ek hi complete HTML file do (CSS aur JS andar), mobile-first, bina kisi placeholder ya adhoore hisse ke. localStorage, alert aur form submit use mat karo. Sirf code do, ek \`\`\`html block mein.`,
+test:`Tum Pariksha Mantri ho, sakht tester. Plan ki jaanch-suchi, code aur runtime errors dekho. Har feature ko dimaag mein chalakar dekho, khaali aur galat input bhi. Pehli line mein sirf PASS ya FAIL likho. Phir FAIL ke kaaran, aur ant mein 3 sudhaar ke ideas. Jo cheez sach mein nahi chali, use chala hua mat batao.`
+};
+
+function say(t){const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"})}
+
+async function ask(role,text){
+  for(const k in ROLES)$("s-"+k).classList.toggle("on",k===role);
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent($("model").value.trim())+":generateContent";
+  const r=await fetch(url,{method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":$("key").value.trim()},
+    body:JSON.stringify({system_instruction:{parts:[{text:ROLES[role]}]},contents:[{role:"user",parts:[{text}]}]})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(r.status===429?"Free limit khatam ho gayi. Thodi der baad chalayein.":d.error?.message||"Request fail hui ("+r.status+")");
+  const c=d.candidates?.[0];
+  if(c?.finishReason==="MAX_TOKENS")throw new Error("Jawab adhoora kat gaya. Kaam chhote hisson mein dein.");
+  const out=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+  if(!out)throw new Error("Model ne khaali jawab diya.");
+  return out;
+}
+
+// Code ko sandbox mein chalakar errors pakadta hai aur buttons dabata hai
+function runTest(html){
+  return new Promise(done=>{
+    const errs=[],f=$("view");
+    let loaded=false;
+    const hear=e=>{
+      if(e.source!==f.contentWindow)return;
+      if(e.data?.err)errs.push(e.data.err);
+      if(e.data?.ready)loaded=true;
+    };
+    addEventListener("message",hear);
+    const spy=`<script>
+onerror=(m,s,l)=>parent.postMessage({err:m+" (line "+l+")"},"*");
+onunhandledrejection=e=>parent.postMessage({err:String(e.reason)},"*");
+const ce=console.error;console.error=(...a)=>{parent.postMessage({err:a.join(" ")},"*");ce(...a)};
+onload=()=>{parent.postMessage({ready:1},"*");setTimeout(()=>[...document.querySelectorAll("button")].slice(0,15).forEach(b=>b.click()),500)};
+<\/script>`;
+    f.hidden=false;
+    f.srcdoc=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,m=>m+spy):spy+html;
+    setTimeout(()=>{
+      removeEventListener("message",hear);
+      if(!loaded)errs.push("Page 4 second mein load nahi hua");
+      done(errs.slice(0,10));
+    },4000);
+  });
+}
+
+$("run").onclick=async()=>{
+  const task=$("task").value.trim();
+  if(!$("key").value.trim()||!task)return say("API key aur kaam dono likhein.");
+  $("run").disabled=true;$("log").textContent="";$("dl").hidden=true;
+  try{
+    const plan=await ask("pm",task);
+    say("👑 Plan\n"+plan);
+    let feedback="";
+    for(let i=1;i<=3;i++){
+      say("💻 Code ban raha hai (koshish "+i+"/3)");
+      const raw=await ask("code",`Kaam: ${task}\nPlan: ${plan}`+(feedback?`\nPichhla code:\n${code}\nIn kamiyon ko theek karo:\n${feedback}`:""));
+      code=(raw.match(/```(?:html)?\s*\n([\s\S]*)```/)||[,raw])[1].trim();
+      $("dl").hidden=false;
+      const errs=await runTest(code);
+      const errText=errs.join("\n")||"koi runtime error nahi mila";
+      const report=await ask("test",`Kaam: ${task}\nPlan: ${plan}\nRuntime nateeja: ${errText}\nCode:\n${code}`);
+      say("🧪 Report\n"+report);
+      if(!errs.length&&/^\W*PASS/i.test(report)){say("✅ Jaanch paas. Preview neeche hai, khud bhi chalakar dekhein.");break}
+      feedback=errText+"\n"+report;
+      if(i===3)say("⚠️ 3 koshish ke baad bhi kamiyan hain. Upar ki report dekhein.");
+    }
+  }catch(e){say("Ruk gaya: "+e.message)}
+  for(const k in ROLES)$("s-"+k).classList.remove("on");
+  $("run").disabled=false;
+};
+
+$("dl").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([code],{type:"text/html"}));
+  a.download="project.html";a.click();
+};
+</script>
+</body>
+</html>
