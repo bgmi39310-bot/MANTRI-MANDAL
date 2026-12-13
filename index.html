@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mantrimandal — AI Mukhiya & GitHub Control</title>
+<title>Mantrimandal — Live AI Mukhiya & GitHub Control</title>
 <style>
 :root{--bg:#f3f4fb;--card:#fff;--ink:#171a3d;--line:#dde0f0;--go:#4a3fd1;--soft:#ecebfd;--bad:#d93025;--ok:#1e8e3e;--user-msg:#4a3fd1;--bot-msg:#ffffff}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1126;--card:#191c3a;--ink:#eceeff;--line:#2e335c;--go:#7569f0;--soft:#262a55;--bad:#f28b82;--ok:#81c995;--user-msg:#5b50d6;--bot-msg:#1f2347}}
@@ -33,13 +33,19 @@ iframe.phone{width:360px;max-width:100%}
 .item-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:var(--soft);font-weight:700}
 
-/* Chat UI Styles */
-.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:420px;background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden}
-.chat-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
-.chat-box{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+/* Chat UI & Live Step Tracker */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 145px);min-height:440px;background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden}
+.chat-top{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--soft)}
+.chat-top-row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.chat-top select{margin:0;padding:6px 8px;font-size:12.5px;border-radius:8px;flex:1}
+.chat-box{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:10px 14px;border-radius:16px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
 .msg.user{align-self:flex-end;background:var(--user-msg);color:#fff;border-bottom-right-radius:4px}
 .msg.bot{align-self:flex-start;background:var(--bot-msg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.live-card{align-self:stretch;max-width:100%;background:var(--bg);border:1px dashed var(--go);border-radius:12px;padding:10px 12px;font-size:12.5px;font-family:ui-monospace,monospace}
+.live-title{font-weight:700;color:var(--go);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+.live-steps div{padding:2px 0;border-bottom:1px solid rgba(128,128,128,0.12)}
+.live-steps div:last-child{border-bottom:0;font-weight:600}
 .msg .meta{display:block;font-size:10px;opacity:0.7;margin-top:4px}
 .chat-bar{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line);background:var(--card);align-items:flex-end}
 .chat-bar textarea{margin:0;resize:none;max-height:110px;border-radius:14px;padding:10px 12px}
@@ -67,15 +73,19 @@ iframe.phone{width:360px;max-width:100%}
   </div>
 </header>
 
-<!-- TAB 0: MUKHIYA CHAT (GEMINI-STYLE ASSISTANT UI) -->
+<!-- TAB 0: MUKHIYA CHAT (LIVE STEP FEED + MULTI-CHAT) -->
 <div data-tab="0">
   <div class="chat-wrap">
     <div class="chat-top">
-      <div>
-        <b style="font-size:14px">👑 Pradhan Mukhiya (AI Assistant)</b>
-        <div id="chatSyncState" style="font-size:11px;opacity:.75">Cloud Memory Ready</div>
+      <div class="chat-top-row">
+        <b style="font-size:13.5px">👑 Pradhan Mukhiya</b>
+        <small id="chatSyncState" style="font-size:11px;opacity:.75">Cloud Memory Ready</small>
       </div>
-      <button id="clearChatBtn" class="sm danger">🗑️ Clear Chat</button>
+      <div class="chat-top-row">
+        <select id="chatSessionSelect" aria-label="Chat chunein"></select>
+        <button id="newChatBtn" class="sm main">➕ New Chat</button>
+        <button id="clearChatBtn" class="sm danger">🗑️</button>
+      </div>
     </div>
     <div id="chatBox" class="chat-box" aria-live="polite"></div>
     <div class="chat-bar">
@@ -270,7 +280,7 @@ iframe.phone{width:360px;max-width:100%}
 
 <script>
 const $=id=>document.getElementById(id);
-let extra=[],repoFilesCache=[],currentBranch="main",editingFileSha="";
+let extra=[],repoFilesCache=[],currentBranch="main",editingFileSha="",activeLiveCard=null,activeLiveSteps=[];
 
 // --- GITHUB REST API HELPER ---
 function ghHeaders(){
@@ -505,14 +515,35 @@ FILE: path/filename.ext
 4. Agar koi galti sudhari ho to aakhir mein likho:
 SABAK: <chhota niyam>`;
 
-let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chats:[]};
+let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chatSessions:[{id:"default",title:"Mukhiya Chat #1",messages:[]}],activeChatId:"default"};
 let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
 try{const s=localStorage.getItem("mm2");if(s)db=JSON.parse(s)}catch(e){canSave=false}
 
 function store(){push();if(!canSave)return;try{localStorage.setItem("mm2",JSON.stringify(db))}catch(e){say("Browser mein jagah nahi bachi. Backup download karein.")}}
-function say(t){const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"})}
+
+// Live Status Logger: Banao tab AND Chat Live Card dono ko ek saath update karta hai
+function say(t){
+  const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"});
+  if(activeLiveCard){
+    activeLiveSteps.push(t);
+    const stepsDiv=activeLiveCard.querySelector(".live-steps");
+    const row=document.createElement("div");row.textContent=t;
+    stepsDiv.append(row);
+    $("chatBox").scrollTop=$("chatBox").scrollHeight;
+  }
+}
+
 const today=()=>new Date().toDateString();
-function norm(){db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];db.projects??=[];db.chats??=[]}
+function norm(){
+  db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];
+  db.projects??=[];
+  if(!Array.isArray(db.chatSessions)||!db.chatSessions.length){
+    const oldMsgs=Array.isArray(db.chats)?db.chats:[];
+    db.chatSessions=[{id:"default",title:"Mukhiya Chat #1",messages:oldMsgs}];
+    delete db.chats;
+  }
+  db.activeChatId??=db.chatSessions[0].id;
+}
 
 function pack(){
   const P={
@@ -627,7 +658,7 @@ async function build(prompt){
   let next=prompt;
 
   for(let i=1;i<=3;i++){
-    say("💻 "+a.name+" kaam kar raha hai ("+i+"/3)");
+    say("💻 "+a.name+" code likh raha hai (Attempt "+i+"/3)...");
     const raw=await ask(system,next);
 
     const newRepoMatch=raw.match(/NEW_REPO:\s*([a-zA-Z0-9._-]+)/i);
@@ -642,6 +673,7 @@ async function build(prompt){
       const fpath=readMatch[1].trim();
       say("📖 GitHub se purani file padh raha hoon: "+fpath);
       const fileObj=await readGitHubFile(fpath);
+      say("📄 File padh li ("+fileObj.text.length+" chars), ab code update kar raha hoon...");
       next=prompt+"\nMaujooda file ("+fpath+") ka code:\n```\n"+fileObj.text+"\n```\nAb isme zaroori badlav karke FILE: "+fpath+" ke saath poora code do.";
       continue;
     }
@@ -650,77 +682,136 @@ async function build(prompt){
     if(!parsed.length)throw new Error("Jawab mein code nahi mila. Dobara chalayein.");
 
     filesToPush=parsed;
+    say("📦 "+parsed.length+" file(s) taiyar: "+parsed.map(f=>f.path).join(", "));
     const htmlFile=parsed.find(f=>/\.html?$/i.test(f.path))||parsed[0];
     code=htmlFile.content;
     sabak=raw.match(/SABAK:\s*(.+)/)?.[1].trim()||sabak;
     $("after").hidden=false;
 
     if(/<html|<!DOCTYPE/i.test(code)){
+      say("🧪 Browser mein code run karke error check kar raha hoon...");
       const errs=await runTest(code);
       if(!errs.length){
         keep();
-        say("✅ Browser jaanch mein error nahi mila.");
+        say("✅ Browser jaanch pass — koi error nahi mila.");
         if($("autogit").checked||/github|save|push|repo/i.test(task))await pushFilesToGitHub(filesToPush);
         return;
       }
-      say("🧪 Error mile:\n"+errs.join("\n"));
+      say("⚠️ Error mile:\n"+errs.join("\n"));
       next=prompt+"\nTumhara code:\n"+code+"\nYe errors theek karo:\n"+errs.join("\n");
     }else{
       keep();
-      say("✅ "+parsed.length+" file(s) taiyar ho gayi hain.");
+      say("✅ Code files taiyar ho gayi hain.");
       if($("autogit").checked||/github|save|push|repo/i.test(task))await pushFilesToGitHub(filesToPush);
       return;
     }
   }
-  say("⚠️ Error abhi baaki hain. Neeche badlav likhkar dobara karwayein.");
+  say("⚠️ Error abhi baaki hain. '🛠️ Banao' tab mein badlav likhkar dobara karwayein.");
 }
 
 async function work(job){
   if(busy)return;
-  busy=true;const lock=v=>["run","change","good","undo","push","project","pdel","agent","import","chatSend"].forEach(i=>{if($(i))$(i).disabled=v});lock(true);
-  try{await job()}catch(e){say("Ruk gaya: "+e.message)}
+  busy=true;const lock=v=>["run","change","good","undo","push","project","pdel","agent","import","chatSend","newChatBtn"].forEach(i=>{if($(i))$(i).disabled=v});lock(true);
+  try{await job()}catch(e){say("❌ Ruk gaya: "+e.message)}
   busy=false;lock(false);
 }
 const needKey=()=>{if(!$("key").value.trim()){tabs[4].click();alert("Pehle Settings mein Gemini API key likhein.")}
   if(!$("key").value.trim())throw new Error("Pehle API key likhein.")};
 
-// --- MUKHIYA CHAT ENGINE (DATABASE-SYNCED ASSISTANT) ---
+// --- MUKHIYA MULTI-CHAT + LIVE STEP TRACKER ---
+function getActiveChat(){
+  let s=db.chatSessions.find(x=>x.id===db.activeChatId);
+  if(!s){s=db.chatSessions[0];db.activeChatId=s.id;}
+  return s;
+}
+
+function renderChatSessions(){
+  const sel=$("chatSessionSelect");
+  sel.replaceChildren(...db.chatSessions.map(s=>new Option(s.title+" ("+s.messages.length+")",s.id)));
+  sel.value=db.activeChatId;
+}
+
 function renderChat(){
+  renderChatSessions();
+  const s=getActiveChat();
   const box=$("chatBox");box.innerHTML="";
-  if(!db.chats.length){
+  if(!s.messages.length){
     const welcome=document.createElement("div");welcome.className="msg bot";
-    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nAap mujhse kisi bhi project par baat kar sakte hain, ideas le sakte hain, ya seedhe order de sakte hain (jaise: 'Ek 3D game banao aur GitHub par save kar do'). Hamari saari chat database mein safe rahegi.";
+    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nAb jab bhi aap koi order denge, main aapko yahin screen par ek-ek live step dikhaunga ki main kaun si file padh raha hoon, kaun sa mantri code likh raha hai, aur GitHub par kya save ho raha hai.";
     box.append(welcome);return;
   }
-  for(const m of db.chats){
-    const div=document.createElement("div");
-    div.className="msg "+(m.role==="user"?"user":"bot");
-    div.textContent=m.text;
-    const meta=document.createElement("span");meta.className="meta";meta.textContent=m.time||"";
-    div.append(meta);
-    box.append(div);
+  for(const m of s.messages){
+    if(m.role==="steps"){
+      const card=document.createElement("div");card.className="msg live-card";
+      card.innerHTML='<div class="live-title"><span>📋 Kaam ki Live Report</span><span>✅ Done</span></div><div class="live-steps"></div>';
+      const st=card.querySelector(".live-steps");
+      for(const line of (m.steps||[])){const d=document.createElement("div");d.textContent=line;st.append(d);}
+      box.append(card);
+    }else{
+      const div=document.createElement("div");
+      div.className="msg "+(m.role==="user"?"user":"bot");
+      div.textContent=m.text;
+      const meta=document.createElement("span");meta.className="meta";meta.textContent=m.time||"";
+      div.append(meta);
+      box.append(div);
+    }
   }
   box.scrollTop=box.scrollHeight;
 }
 
-function addChatMsg(role,text){
+function addChatMsg(role,text,steps=null){
+  const s=getActiveChat();
+  if(role==="user"&&s.messages.length===0){
+    s.title=text.slice(0,26)+(text.length>26?"...":"");
+  }
   const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  db.chats.push({role,text,time});
-  if(db.chats.length>80)db.chats=db.chats.slice(-80);
+  s.messages.push(steps?{role:"steps",steps,time}:{role,text,time});
+  if(s.messages.length>100)s.messages=s.messages.slice(-100);
+  store();
+  renderChat();
+}
+
+function createNewChatSession(){
+  const id="chat_"+Date.now();
+  const num=db.chatSessions.length+1;
+  db.chatSessions.unshift({id,title:"Nayi Chat #"+num,messages:[]});
+  db.activeChatId=id;
   store();
   renderChat();
 }
 
 function clearChatHistory(silent=false){
-  db.chats=[];
+  const s=getActiveChat();
+  s.messages=[];
   store();
   renderChat();
-  if(!silent)$("chatSyncState").textContent="🗑️ Chat history delete ho gayi";
+  if(!silent)$("chatSyncState").textContent="🗑️ Chat saaf ho gayi";
 }
 
+$("newChatBtn").onclick=()=>{if(!busy)createNewChatSession()};
+$("chatSessionSelect").onchange=()=>{db.activeChatId=$("chatSessionSelect").value;store();renderChat()};
 $("clearChatBtn").onclick=()=>{
-  if(confirm("Kya aap saari chat history database se delete karna chahte hain?"))clearChatHistory();
+  if(confirm("Kya aap is chat ki history delete karna chahte hain?"))clearChatHistory();
 };
+
+function startLiveCard(){
+  activeLiveSteps=[];
+  const card=document.createElement("div");
+  card.className="msg live-card";
+  card.innerHTML='<div class="live-title"><span>⚡ Mukhiya Live Action</span><span>⏳ Chal raha hai...</span></div><div class="live-steps"></div>';
+  $("chatBox").append(card);
+  $("chatBox").scrollTop=$("chatBox").scrollHeight;
+  activeLiveCard=card;
+}
+
+function finishLiveCard(statusText="✅ Poora Hua"){
+  if(!activeLiveCard)return;
+  activeLiveCard.querySelector(".live-title span:last-child").textContent=statusText;
+  const savedSteps=[...activeLiveSteps];
+  activeLiveCard=null;
+  activeLiveSteps=[];
+  if(savedSteps.length)addChatMsg("steps","",savedSteps);
+}
 
 async function handleChatSend(){
   const txt=$("chatInput").value.trim();
@@ -730,13 +821,14 @@ async function handleChatSend(){
   addChatMsg("user",txt);
 
   await work(async()=>{
-    const typing=document.createElement("div");typing.className="msg bot";typing.textContent="Mukhiya soch raha hai...";
-    $("chatBox").append(typing);$("chatBox").scrollTop=$("chatBox").scrollHeight;
+    startLiveCard();
+    say("🤔 Mukhiya aapki baat samajh raha hai...");
 
-    const recentHistory=db.chats.slice(-12).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
+    const s=getActiveChat();
+    const recentHistory=s.messages.filter(m=>m.role!=="steps").slice(-10).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
     const repoInfo=activeRepo()?("Active GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+"), Files: "+(repoFilesCache.join(", ")||"none")):"No GitHub repo connected yet";
 
-    const mukhiyaSys=`Tum 'Pradhan Mukhiya' ho — user ke ek samajhdar, dostana aur asli personal AI assistant (bilkul Gemini ki tarah).
+    const mukhiyaSys=`Tum 'Pradhan Mukhiya' ho — user ke ek samajhdar, dostana aur asli personal AI assistant.
 Hinglish mein seedha, saaf aur helpful jawab do.
 Context:
 - ${repoInfo}
@@ -745,33 +837,48 @@ Context:
 SPECIAL COMMANDS (Sirf tab use karo jab user action maange):
 1. Agar user chat history delete/clear karne ko kahe, to jawab ke aakhir mein ek nayi line par likho:
 CLEAR_CHAT
-2. Agar user koi app, game, code, ya file banane/badalne/GitHub par save karne ka order de, to user se pyar se bolo ki kaam shuru kar diya hai, aur jawab ke aakhir mein ek nayi line par bilkul aise likho:
+2. Agar user nayi chat shuru karne ko kahe, to jawab ke aakhir mein likho:
+NEW_CHAT
+3. Agar user koi app, game, code, ya file banane/padhne/badalne/GitHub par save karne ka order de, to user se pyar se bolo ki kaam shuru kar diya hai, aur jawab ke aakhir mein ek nayi line par bilkul aise likho:
 ORDER: <poora saaf order jo mantri ko dena hai>`;
 
     try{
       const reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+"\n\nUser ka naya message: "+txt,true);
-      typing.remove();
+
+      if(/NEW_CHAT/.test(reply)){
+        finishLiveCard("✅ Nayi Chat");
+        createNewChatSession();
+        addChatMsg("bot","Ji, maine aapke liye ek bilkul nayi chat khol di hai! Batayein kya banana hai?");
+        return;
+      }
 
       if(/CLEAR_CHAT/.test(reply)){
+        activeLiveCard=null;activeLiveSteps=[];
         clearChatHistory(true);
-        addChatMsg("bot","Ji, maine hamari purani chat history database se saaf kar di hai! 🗑️");
+        addChatMsg("bot","Ji, maine is chat ki purani history database se saaf kar di hai! 🗑️");
         return;
       }
 
       const orderMatch=reply.match(/ORDER:\s*(.+)/i);
-      const cleanReply=reply.replace(/ORDER:\s*.+/i,"").replace(/CLEAR_CHAT/g,"").trim();
-      if(cleanReply)addChatMsg("bot",cleanReply);
+      const cleanReply=reply.replace(/ORDER:\s*.+/i,"").replace(/CLEAR_CHAT|NEW_CHAT/g,"").trim();
 
       if(orderMatch){
         const extractedOrder=orderMatch[1].trim();
-        addChatMsg("bot","⚙️ Mantriyon ko order bhej raha hoon: \""+extractedOrder+"\"...");
+        say("📋 Order tay hua: "+extractedOrder);
         $("task").value=extractedOrder;
         await executeBuildTask(extractedOrder);
-        const savedInfo=filesToPush.length?("Files GitHub par save ho gayi hain: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
-        addChatMsg("bot","✅ Kaam poora ho gaya! "+savedInfo+"\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya mujhe agla badlav bata sakte hain.");
+        finishLiveCard("✅ Kaam Poora Hua");
+        if(cleanReply)addChatMsg("bot",cleanReply);
+        const savedInfo=filesToPush.length?("GitHub par save ho gaya: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
+        addChatMsg("bot","🎉 "+savedInfo+"\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya agla badlav bata sakte hain.");
+      }else{
+        activeLiveCard?.remove();
+        activeLiveCard=null;activeLiveSteps=[];
+        if(cleanReply)addChatMsg("bot",cleanReply);
       }
     }catch(e){
-      typing.remove();
+      say("❌ Error: "+e.message);
+      finishLiveCard("⚠️ Ruk Gaya");
       addChatMsg("bot","⚠️ Dikkat aayi: "+e.message);
     }
   });
@@ -781,25 +888,29 @@ $("chatSend").onclick=handleChatSend;
 $("chatInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleChatSend()}};
 $("chatMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>{$("chatInput").value+=($("chatInput").value?" ":"")+e.results[0][0].transcript};r.start()};
 
-// Shared Build Runner (Used by both Chat Orders and Banao Tab)
+// Shared Build Runner
 async function executeBuildTask(customTask){
   task=customTask||$("task").value.trim();agent=+$("agent").value;sabak="";code="";filesToPush=[];
   if(!task)return say("Kaam likhein.");
   $("log").textContent="";$("after").hidden=true;extra=[];
-  if($("auto").checked){agent=await route(task);$("agent").value=agent;fill();say("👑 Kaam mila: "+db.agents[agent].name+(extra.length?" + "+extra.join(", "):""))}
+  if($("auto").checked){
+    say("👑 Pradhan sabse sahi Mantri chun raha hai...");
+    agent=await route(task);$("agent").value=agent;fill();
+    say("👑 Kaam mila: "+db.agents[agent].name+(extra.length?" + "+extra.join(", "):""));
+  }
   const mine=db.library.filter(x=>x.agent===db.agents[agent].name);
   const same=mine.find(x=>x.task.toLowerCase()===task.toLowerCase());
   if(same){
     code=same.code;
     filesToPush=[{path:(cur()?.name||"index").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html",content:code}];
-    keep();$("after").hidden=false;say("📚 Ye kaam yaad hai. 0 API call.");
+    keep();$("after").hidden=false;say("📚 Ye kaam yaad hai (0 extra API call).");
     await runTest(code);
     if($("autogit").checked||/github|save|push/i.test(task))await pushFilesToGitHub(filesToPush);
     return;
   }
   needKey();
   let prompt="Kaam: "+task;
-  if($("big").checked){const plan=await ask("Tum Pradhan Mantri ho. Hinglish mein chhota plan aur jaanch-suchi do. Code mat likho.",task);say("👑 Plan\n"+plan);$("yes").hidden=false;await new Promise(ok=>$("yes").onclick=ok);$("yes").hidden=true;prompt+="\nPlan: "+plan}
+  if($("big").checked){const plan=await ask("Tum Pradhan Mantri ho. Hinglish mein chhota plan aur jaanch-suchi do. Code mat likho.",task);say("👑 Plan:\n"+plan);$("yes").hidden=false;await new Promise(ok=>$("yes").onclick=ok);$("yes").hidden=true;prompt+="\nPlan: "+plan}
   const best=mine.sort((x,y)=>like(task,y.task)-like(task,x.task))[0];
   if(best&&like(task,best.task)>=.4){say("📚 Milta-julta purana code saath bhej raha hoon.");prompt+="\nPehle pasand kiya gaya code:\n"+best.code}
   await build(prompt);
@@ -953,7 +1064,10 @@ function merge(c){
   db.skills=join(c.skills||[],db.skills,x=>x.name);
   db.projects=join(c.projects||[],db.projects,x=>x.name);
   db.library=join(c.library||[],db.library,x=>x.agent+"|"+x.task);
-  if(Array.isArray(c.chats)&&c.chats.length)db.chats=c.chats;
+  if(Array.isArray(c.chatSessions)&&c.chatSessions.length){
+    db.chatSessions=join(c.chatSessions,db.chatSessions,x=>x.id);
+    db.activeChatId=c.activeChatId||db.chatSessions[0].id;
+  }
   pack();
 }
 $("login").onclick=()=>work(async()=>{
