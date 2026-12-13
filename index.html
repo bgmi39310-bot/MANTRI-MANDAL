@@ -28,6 +28,13 @@ iframe.phone{width:360px;max-width:100%}
 </style>
 </head>
 <body>
+<div id="lock" style="position:fixed;inset:0;z-index:9;background:var(--bg);padding:80px 20px" hidden><section>
+<b>👑 Password daalein</b>
+<input id="lpass" type="password" autocomplete="current-password" placeholder="Password">
+<button id="open" class="main">Kholo</button>
+<p id="lmsg"></p>
+<button id="skip">Bina login chalayein</button>
+</section></div>
 <header><h1>Mantrimandal</h1><small id="count"></small></header>
 <div data-tab="0">
 <section>
@@ -255,7 +262,7 @@ async function rest(path,opt={},again=true){
 }
 async function upload(){
   const {calls,...data}=db;
-  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data})});
+  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:$("key").value.trim()}})});
   $("cloud").textContent="✅ Cloud mein save: "+new Date().toLocaleTimeString();
 }
 function push(){
@@ -275,12 +282,24 @@ $("login").onclick=()=>work(async()=>{
   try{
     await auth("password",{email:$("mail").value.trim(),password:$("pass").value});
     const rows=await (await rest("brain?select=data")).json();
-    if(rows.length)merge(rows[0].data);
+    if(rows.length){merge(rows[0].data);if(!$("key").value)$("key").value=rows[0].data.gemini||""}
     await upload();
-    try{localStorage.setItem("mm-url",base());localStorage.setItem("mm-key",$("skey").value.trim())}catch(e){}
+    try{localStorage.setItem("mm-url",base());localStorage.setItem("mm-key",$("skey").value.trim());localStorage.setItem("mm-mail",$("mail").value.trim())}catch(e){}
     $("pass").value="";store();list();projects();$("project").onchange();
   }catch(e){session=null;$("cloud").textContent="⚠️ "+e.message}
 });
+// Ek baar setup ke baad sirf password poochho
+$("key").onchange=push;
+try{$("mail").value=localStorage.getItem("mm-mail")||""}catch(e){}
+$("lock").hidden=!($("surl").value&&$("skey").value&&$("mail").value);
+$("open").onclick=async()=>{
+  $("pass").value=$("lpass").value;$("open").disabled=true;$("lmsg").textContent="Khul raha hai...";
+  await $("login").onclick();
+  $("open").disabled=false;
+  if(session){$("lock").hidden=true;$("lpass").value=""}else $("lmsg").textContent=$("cloud").textContent;
+};
+$("lpass").onkeydown=e=>{if(e.key==="Enter")$("open").click()};
+$("skip").onclick=()=>$("lock").hidden=true;
 list();projects();showCount();
 </script>
 </body>
