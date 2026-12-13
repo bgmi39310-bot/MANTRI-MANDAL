@@ -229,7 +229,7 @@ iframe.phone{width:360px;max-width:100%}
     </div>
   </section>
   <section>
-    <h3>⚡ Nayi Skill Jodein</h3>
+    <h3>⚡ Nayi Skill Jodein (Auto-Sync to Supabase Brain)</h3>
     <input id="sname" placeholder="Skill ka naam">
     <textarea id="stext" rows="3" placeholder="Skill ke niyam"></textarea>
     <button id="sadd" class="main">Skill jodo</button>
@@ -501,20 +501,22 @@ async function route(t){
   return Math.max(i,0);
 }
 
-const BASE=`Tum ek expert AI software architect ho. Mobile-first, clean aur error-free code likho. localStorage, alert aur form submit use mat karo.
-STRICT RULES FOR GITHUB ACTIONS:
-1. Kabhi bhi NEW_REPO mat likho jab tak user saaf-saaf "nayi repo banao" ya "new repo create karo" na bole. Pehle se maujood active repo ke andar hi files save/update karo.
-2. Purani file padhne ke liye (agar code pehle se nahi diya gaya) sirf ye likho:
+const BASE=`Tum ek Replit AI Agent style Senior Software Architect ho. Mobile-first, clean aur error-free code likho. localStorage, alert aur form submit use mat karo.
+STRICT REPLIT AGENT & GITHUB RULES:
+1. ZERO DELETION & SURGICAL EDIT: Purane working features, buttons, Supabase sync, ya pasandida UI ko kabhi delete mat karo. Poori file bewajah rewrite mat karo; sirf zaroori hissa edit karo.
+2. NEW REPO RULE: Kabhi bhi NEW_REPO mat likho jab tak user saaf-saaf "nayi repo banao" ya "new repo create karo" na bole. Pehle se maujood active repo ke andar hi files save/update karo.
+3. READ EXISTING FILE: Purani file padhne ke liye (agar code pehle se nahi diya gaya) sirf ye likho:
 READ_FILE: path/filename.ext
-3. Files ko GitHub par save karne ke liye har file ke upar likho:
+4. SAVE FILES (COMPLETE CODE, NO PLACEHOLDERS): Files ko GitHub par save karne ke liye har file ke upar likho (kabhi '// ... rest of code' mat likhna):
 FILE: path/filename.ext
 \`\`\`lang
 ...complete code...
 \`\`\`
-4. Sirf tab jab user nayi repo banane ko bole:
+5. Sirf tab jab user nayi repo banane ko bole:
 NEW_REPO: short-repo-name
-5. Agar koi galti sudhari ho to aakhir mein likho:
-SABAK: <chhota niyam>`;
+6. AUTO-LEARNING & DATABASE SKILLS:
+- Agar koi galti sudhari ho to aakhir mein likho: SABAK: <chhota niyam>
+- Agar koi nayi permanent skill seekhi ho ya user ne koi naya rule sikhaya ho, to aakhir mein likho: SKILL_ADD: <Skill Naam> | <Skill ke Niyam>`;
 
 let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chatSessions:[{id:"default",title:"Mukhiya Chat #1",messages:[]}],activeChatId:"default"};
 let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
@@ -545,8 +547,37 @@ function norm(){
   db.activeChatId??=db.chatSessions[0].id;
 }
 
+// Auto-save any learned skill directly to db.skills + Supabase brain table
+function saveSkillToBrain(name,text){
+  const cleanName=name.trim(),cleanText=text.trim();
+  if(!cleanName||!cleanText)return false;
+  db.skills=db.skills.filter(k=>k.name.toLowerCase()!==cleanName.toLowerCase()).concat({name:cleanName,text:cleanText});
+  for(const a of db.agents){
+    if(!a.skills)a.skills=[];
+    if(!a.skills.includes(cleanName))a.skills.push(cleanName);
+  }
+  store();
+  fill();
+  say("⚡ Nayi Skill Supabase Database mein save hui: "+cleanName);
+  return true;
+}
+
+function parseAndSaveSkills(rawText){
+  const re=/SKILL_ADD:\s*([^|\n\r]+)\|\s*(.+)/gi;
+  let m,added=false;
+  while((m=re.exec(rawText))!==null){
+    if(saveSkillToBrain(m[1],m[2]))added=true;
+  }
+  return added;
+}
+
 function pack(){
   const P={
+  "Plan-First Architecture":"Kisi bhi bade badlav se pehle Execution Plan samjho: kaun si file edit hogi aur purane features par kya asar padega.",
+  "Zero Deletion Rule":"Kisi bhi purane working feature, button, API call, Supabase sync, ya pasandida UI design ko bina permission delete ya overwrite mat karo.",
+  "Staging & Compare":"Code edit karne se pehle purane code aur naye code ki tulna (Before vs After) dimaag mein karo taaki koi existing ID ya function na tute.",
+  "Checkpoint & Token Protection":"Bade kaam ko saaf modules mein baanto aur kabhi adhoora placeholder ('// ... rest of code') mat do—hamesha complete, crash-free code do.",
+  "Pre-Flight Self-Debugging":"Code dene se pehle check karo ki saare HTML IDs, CSS classes, aur JS functions aapas mein match karte hain aur koi syntax error nahi hai.",
   "Design":"Vishay ke hisab se rang aur font chuno, ghisa-pita template nahi. 4-6 rang, zyada se zyada 2 font. Ek hi cheez khaas, baaki saada.",
   "Suvidha":"Sahi button aur label. Focus saaf dikhe. Zoom aur paste band mat karo. Error ke saath theek karne ka tareeka. Mitane par Undo ya confirm (confirm() nahi). Lamba ya khaali text layout na tode.",
   "Code":"Code chhote saaf functions mein. Har input jaancho, khaali aur galat bhi. Hisaab mein decimal ka dhyan. Button do baar dabne par gadbad na ho. Jawab dene se pehle har feature dimaag mein chalao.",
@@ -558,9 +589,23 @@ function pack(){
   "Gemini API":"REST generateContent istemal karo, model gemini-2.5-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
   "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. prefers-reduced-motion maano.",
   "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha."});
-  for(const [name,text] of Object.entries(P)){const k=db.skills.find(k=>k.name===name);if(!k)db.skills.push({name,text});else if(name==="Gemini API"||name==="GitHub Master")k.text=text}
-  const give={"Code Mantri":["Code","Suraksha","Suvidha","GitHub Master"],"Design Mantri":["Design","Suvidha"],"3D Game Mantri":["3D Game","Code","GitHub Master"]};
-  for(const a of db.agents)if(give[a.name]&&!a.pack){a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];a.pack=1}
+  for(const [name,text] of Object.entries(P)){
+    const k=db.skills.find(k=>k.name===name);
+    if(!k)db.skills.push({name,text});
+    else if(["Gemini API","GitHub Master","Plan-First Architecture","Zero Deletion Rule","Staging & Compare","Checkpoint & Token Protection","Pre-Flight Self-Debugging"].includes(name))k.text=text;
+  }
+  const replitCore=["Plan-First Architecture","Zero Deletion Rule","Staging & Compare","Checkpoint & Token Protection","Pre-Flight Self-Debugging"];
+  const give={
+    "Code Mantri":[...replitCore,"Code","Suraksha","Suvidha","GitHub Master"],
+    "Design Mantri":[...replitCore,"Design","Suvidha"],
+    "3D Game Mantri":[...replitCore,"3D Game","Code","GitHub Master"]
+  };
+  for(const a of db.agents){
+    if(give[a.name]&&a.pack!==2){
+      a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];
+      a.pack=2;
+    }
+  }
 }
 norm();pack();
 
@@ -651,7 +696,6 @@ onload=()=>{parent.postMessage({ready:1},"*");setTimeout(()=>[...document.queryS
   });
 }
 
-// Check if user actually wants a brand new repo and didn't forbid it
 function isNewRepoAllowed(t){
   if(/nahee? banan|nahi banan|mat bana|no new repo|don't create.*repo|dont create.*repo|isee? repo|isi repo|same repo/i.test(t))return false;
   return /\b(new repo|nayi repo|nai repo|create repo)\b/i.test(t);
@@ -668,6 +712,7 @@ async function build(prompt){
   for(let i=1;i<=3;i++){
     say("💻 "+a.name+" code likh raha hai (Attempt "+i+"/3)...");
     const raw=await ask(system,next);
+    parseAndSaveSkills(raw);
 
     const newRepoMatch=raw.match(/NEW_REPO:\s*([a-zA-Z0-9._-]+)/i);
     if(newRepoMatch){
@@ -686,7 +731,7 @@ async function build(prompt){
       say("📖 GitHub se purani file padh raha hoon: "+fpath);
       const fileObj=await readGitHubFile(fpath);
       say("📄 File padh li ("+fileObj.text.length+" chars), ab code update kar raha hoon...");
-      next=prompt+"\nMaujooda file ("+fpath+") ka code:\n```\n"+fileObj.text+"\n```\nAb isme zaroori badlav karke FILE: "+fpath+" ke saath poora code do.";
+      next=prompt+"\nMaujooda file ("+fpath+") ka code:\n```\n"+fileObj.text+"\n```\nAb purane features aur design ko bina hataye isme zaroori badlav karke FILE: "+fpath+" ke saath poora code do.";
       continue;
     }
 
@@ -749,7 +794,7 @@ function renderChat(){
   const box=$("chatBox");box.innerHTML="";
   if(!s.messages.length){
     const welcome=document.createElement("div");welcome.className="msg bot";
-    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nAb jab bhi aap koi order denge, main bina poochhe koi nayi repo nahi banaunga—seedhe aapki chuni hui repo ("+(activeRepo()||"Settings mein chunein")+") ke andar hi files save aur update karunga.";
+    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑 (Upgraded with Replit Agent Skills & Supabase Brain Memory)\nMain pehle plan aur compare karunga, purane features kabhi nahi hataunga, aur nayi skills ko seedha aapke Supabase database mein save karunga.";
     box.append(welcome);return;
   }
   for(const m of s.messages){
@@ -839,25 +884,30 @@ async function handleChatSend(){
     const s=getActiveChat();
     const recentHistory=s.messages.filter(m=>m.role!=="steps").slice(-10).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
     const repoInfo=activeRepo()?("Active GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+"), Files: "+(repoFilesCache.join(", ")||"none")):"No GitHub repo connected yet";
+    const activeSkillsList=db.skills.map(k=>k.name).join(", ");
 
-    const mukhiyaSys=`Tum 'Pradhan Mukhiya' ho — user ke ek samajhdar, dostana aur asli personal AI assistant.
+    const mukhiyaSys=`Tum 'Pradhan Mukhiya' ho — Replit AI Agent ki skills se upgraded Senior Architect aur user ke dostana AI assistant.
 Hinglish mein seedha, saaf aur helpful jawab do.
 Context:
 - ${repoInfo}
 - Available Mantri: ${db.agents.map(a=>a.name).join(", ")}
+- Active Database Skills (${db.skills.length}): ${activeSkillsList}
 
-IMPORTANT: Jab user kisi feature ya file ke baare mein bole, to hamesha maujooda Active GitHub Repo mein hi kaam karne ka order do. Nayi repo banane ka order tabhi do jab user saaf bole "new repo banao".
+IMPORTANT RULES:
+1. Purane features ya UI design ko kabhi delete mat karwana; sirf surgical edits ka order do.
+2. Hamesha maujooda Active GitHub Repo mein hi kaam karne ka order do jab tak user "new repo banao" na bole.
+3. Agar user koi naya niyam/skill sikhaye ya "ise skill mein add kar do" bole, to apne jawab mein ye line zaroor likho taaki wo Supabase database mein save ho jaye:
+SKILL_ADD: <Skill ka Chhota Naam> | <Poora Niyam>
 
-SPECIAL COMMANDS (Sirf tab use karo jab user action maange):
-1. Agar user chat history delete/clear karne ko kahe:
-CLEAR_CHAT
-2. Agar user nayi chat shuru karne ko kahe:
-NEW_CHAT
-3. Agar user koi app, game, code, ya file banane/padhne/badalne/GitHub par save karne ka order de:
+SPECIAL COMMANDS:
+1. Chat history clear karne ke liye: CLEAR_CHAT
+2. Nayi chat kholne ke liye: NEW_CHAT
+3. App, game, code, ya file banane/padhne/badalne/GitHub par save karne ke liye:
 ORDER: <poora saaf order jo mantri ko dena hai>`;
 
     try{
       const reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+"\n\nUser ka naya message: "+txt,true);
+      const skillSaved=parseAndSaveSkills(reply);
 
       if(/NEW_CHAT/.test(reply)){
         finishLiveCard("✅ Nayi Chat");
@@ -874,7 +924,7 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
       }
 
       const orderMatch=reply.match(/ORDER:\s*(.+)/i);
-      const cleanReply=reply.replace(/ORDER:\s*.+/i,"").replace(/CLEAR_CHAT|NEW_CHAT/g,"").trim();
+      const cleanReply=reply.replace(/ORDER:\s*.+/i,"").replace(/SKILL_ADD:\s*.+/gi,"").replace(/CLEAR_CHAT|NEW_CHAT/g,"").trim();
 
       if(orderMatch){
         const extractedOrder=orderMatch[1].trim();
@@ -886,8 +936,8 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
         const savedInfo=filesToPush.length?("GitHub ["+activeRepo()+"] par save ho gaya: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
         addChatMsg("bot","🎉 "+savedInfo+"\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya agla badlav bata sakte hain.");
       }else{
-        activeLiveCard?.remove();
-        activeLiveCard=null;activeLiveSteps=[];
+        if(skillSaved)finishLiveCard("⚡ Skill Saved to Brain");
+        else{activeLiveCard?.remove();activeLiveCard=null;activeLiveSteps=[];}
         if(cleanReply)addChatMsg("bot",cleanReply);
       }
     }catch(e){
@@ -982,7 +1032,13 @@ let psure=0;
 $("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>$("pdel").textContent="Hatao",3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
 $("undo").onclick=()=>{const p=cur();if(!p?.old.length)return say("Undo ke liye project chunein.");code=p.code=p.old.pop();store();show()};
 $("size").onclick=()=>$("view").classList.toggle("phone");
-$("sadd").onclick=()=>{const n=$("sname").value.trim(),t=$("stext").value.trim();if(!n||!t)return;db.skills=db.skills.filter(k=>k.name!==n).concat({name:n,text:t});store();fill();$("sname").value=$("stext").value=""};
+$("sadd").onclick=()=>{
+  const n=$("sname").value.trim(),t=$("stext").value.trim();
+  if(!n||!t)return;
+  saveSkillToBrain(n,t);
+  $("sname").value=$("stext").value="";
+  alert("✅ Skill '"+n+"' save hokar Supabase Database mein sync ho gayi!");
+};
 $("save").addEventListener("click",()=>{if(busy)return;db.agents[$("agent").value].skills=[...document.querySelectorAll("#ticks input:checked")].map(c=>c.value);store()},true);
 $("mic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return say("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>$("task").value+=" "+e.results[0][0].transcript;r.onerror=()=>say("Awaaz nahi sun paya.");r.start()};
 $("push").onclick=()=>work(async()=>{
