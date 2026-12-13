@@ -35,13 +35,15 @@ iframe.phone{width:360px;max-width:100%}
 
 /* Chat UI, Responsive Chats Sidebar & Live Step Tracker */
 .chat-layout{display:flex;position:relative;height:calc(100vh - 145px);min-height:440px;background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden}
-.chats-sidebar{width:260px;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:transform 0.25s ease;z-index:5}
-.chats-sidebar-header{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px}
-.chats-sidebar-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:5px}
-.chat-session-item{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:var(--card);border:1px solid var(--line);border-radius:11px;font-size:13px;cursor:pointer;transition:all 0.2s}
+.chats-sidebar{width:250px;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:transform 0.25s ease;z-index:25;flex-shrink:0}
+.chats-sidebar-header{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.chats-sidebar-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.chat-session-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 11px;background:var(--card);border:1px solid var(--line);border-radius:11px;font-size:13px;cursor:pointer;transition:all 0.2s}
 .chat-session-item:hover{border-color:var(--go)}
 .chat-session-item.active{background:var(--soft);border-color:var(--go);font-weight:600}
 .chat-session-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.chat-del-mini{background:none;border:0;padding:2px 5px;margin:0;width:auto;font-size:12px;opacity:0.65;color:var(--bad)}
+.chat-del-mini:hover{opacity:1}
 .chat-main-pane{flex:1;display:flex;flex-direction:column;min-width:0;height:100%}
 .chat-top{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--soft)}
 .chat-top-row{display:flex;justify-content:space-between;align-items:center;gap:6px}
@@ -57,10 +59,12 @@ iframe.phone{width:360px;max-width:100%}
 .chat-bar{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line);background:var(--card);align-items:flex-end}
 .chat-bar textarea{margin:0;resize:none;max-height:110px;border-radius:14px;padding:10px 12px}
 .chat-bar button{margin:0;width:44px;height:44px;padding:0;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+#closeSidebarBtn{display:none}
 
 @media(max-width:768px){
-  .chats-sidebar{position:absolute;inset:0 auto 0 0;box-shadow:4px 0 16px rgba(0,0,0,0.15);transform:translateX(-100%);z-index:25}
+  .chats-sidebar{position:absolute;inset:0 auto 0 0;box-shadow:4px 0 16px rgba(0,0,0,0.2);transform:translateX(-100%)}
   .chats-sidebar.open{transform:translateX(0)}
+  #closeSidebarBtn{display:inline-block}
 }
 [hidden]{display:none!important}
 </style>
@@ -92,7 +96,10 @@ iframe.phone{width:360px;max-width:100%}
     <aside id="chatsSidebar" class="chats-sidebar">
       <div class="chats-sidebar-header">
         <b style="font-size:13px">💬 Chats Menu</b>
-        <button id="newChatBtn" class="sm main">➕ Nayi Chat</button>
+        <div style="display:flex;gap:4px">
+          <button id="newChatBtn" class="sm main">➕ Nayi</button>
+          <button id="closeSidebarBtn" class="sm" title="Band karein">✕</button>
+        </div>
       </div>
       <div id="chatSessionList" class="chats-sidebar-list" aria-label="Chat sessions ki list"></div>
     </aside>
@@ -102,13 +109,13 @@ iframe.phone{width:360px;max-width:100%}
       <div class="chat-top">
         <div class="chat-top-row">
           <div style="display:flex;align-items:center;gap:6px">
-            <button id="toggleSidebarBtn" class="sm" title="Chats Menu kholein/band karein">💬 Chats</button>
+            <button id="toggleSidebarBtn" class="sm" title="Chats Menu kholein/band karein">☰ Chats</button>
             <b style="font-size:13.5px">👑 Pradhan Mukhiya</b>
           </div>
-          <small id="chatSyncState" style="font-size:11px;opacity:.75">Cloud Memory Ready</small>
-        </div>
-        <div class="chat-top-row" style="justify-content:flex-end">
-          <button id="clearChatBtn" class="sm danger" title="Chat saaf karein">🗑️ Saaf Karein</button>
+          <div style="display:flex;align-items:center;gap:6px">
+            <small id="chatSyncState" style="font-size:11px;opacity:.75">Cloud Ready</small>
+            <button id="clearChatBtn" class="sm danger" title="Current chat saaf karein">🗑️</button>
+          </div>
         </div>
       </div>
       <div id="chatBox" class="chat-box" aria-live="polite"></div>
@@ -279,7 +286,7 @@ iframe.phone{width:360px;max-width:100%}
   </section>
   <section>
     <h3>☁️ Cloud Dimaag (Supabase)</h3>
-    <input id="surl" placeholder="Project URL: https://xxxx.supabase.co">
+    <input id="surl" placeholder="Project URL: [https://xxxx.supabase.co](https://xxxx.supabase.co)">
     <input id="skey" placeholder="Publishable ya anon key">
     <input id="mail" type="email" placeholder="Email">
     <input id="pass" type="password" placeholder="Password">
@@ -321,7 +328,7 @@ function updateRepoBadge(){
   $("activeRepoBadge").textContent=r?(r+" ["+currentBranch+"]"):"No Repo";
 }
 async function ghApi(endpoint,opt={}){
-  const url=endpoint.startsWith("http")?endpoint:"https://api.github.com"+endpoint;
+  const url=endpoint.startsWith("http")?endpoint:"[https://api.github.com](https://api.github.com)"+endpoint;
   const r=await fetch(url,{...opt,cache:"no-store",headers:{...ghHeaders(),...(opt.headers||{})}});
   if(r.status===204)return null;
   const d=await r.json().catch(()=>({}));
@@ -518,7 +525,7 @@ async function loadIssues(){
 
 // --- AI ROUTING & TOOLS ---
 async function route(t){
-  extra=[["Supabase",/supabase|database|login/i],["Gemini API",/gemini|chatbot|\bAI\b/i],["Animation",/animat/i],["Marketing",/landing|marketing|promo|advert/i],["GitHub Master",/github|repo|commit|file|branch|issue/i]].filter(x=>x[1].test(t)).map(x=>x[0]);
+  extra=[["Supabase",/supabase|database|login/i],["Gemini API",/gemini|chatbot|\bAI\b/i],["Animation",/animat/i],["Marketing",/landing|marketing|promo|advert/i],["GitHub Master",/github|repo|commit|push|file|branch|issue/i]].filter(x=>x[1].test(t)).map(x=>x[0]);
   const own=db.agents.some(a=>!["Code Mantri","Design Mantri","3D Game Mantri"].includes(a.name));
   let name=own?null:/\b3d\b|three\.?js/i.test(t)?"3D Game Mantri":/landing|design|poster|portfolio|sundar/i.test(t)?"Design Mantri":/calculator|chess|excel|\bapp\b|\btool\b|bill|todo/i.test(t)?"Code Mantri":null;
   if(!name){needKey();name=(await ask("Tum Pradhan Mantri ho. Neeche diye mantriyon mein se kaam ke liye sabse sahi ek ka sirf naam likho.\n"+db.agents.map(a=>a.name+": "+a.role).join("\n"),t)).trim()}
@@ -535,13 +542,13 @@ READ_FILE: path/filename.ext
 4. SAVE FILES (COMPLETE CODE, NO PLACEHOLDERS): Files ko GitHub par save karne ke liye har file ke upar likho (kabhi '// ... rest of code' mat likhna):
 FILE: path/filename.ext
 \`\`\`lang
-...complete code.
+...complete code...
 \`\`\`
 5. Sirf tab jab user nayi repo banane ko bole:
 NEW_REPO: short-repo-name
 6. AUTO-LEARNING & DATABASE SKILLS:
 - Agar koi galti sudhari ho to aakhir mein likho: SABAK: <chhota niyam>
-- Agar koi nayi permanent skill seekhi ho ya user ne koi naya rule sikhaya ho, to aakhir mein likho: SKILL_ADD: <Skill Naam> | <Skill ke Niyam>`;
+- Agar koi nayi permanent skill seekhi ho ya user ne koi naya rule sikhaya ho, to aakhir mein likho: SKILL_ADD: <Skill Naam> | <Skill Niyam ke>`;
 
 let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chatSessions:[{id:"default",title:"Mukhiya Chat #1",messages:[]}],activeChatId:"default"};
 let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
@@ -574,7 +581,6 @@ function norm(){
   db.activeChatId??=db.chatSessions[0].id;
 }
 
-// Auto-save any learned skill directly to db.skills + Supabase brain table
 function saveSkillToBrain(name,text){
   const cleanName=name.trim(),cleanText=text.trim();
   if(!cleanName||!cleanText)return false;
@@ -651,7 +657,7 @@ async function ask(system,text,silent=false){
   const models=[...new Set(hard?[main,lite]:[lite,main])];
   let r;
   for(const model of models){
-    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+    const url="[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)"+encodeURIComponent(model)+":generateContent";
     if(!silent)say("🧠 Model: "+model);
     for(const wait of [5,15,30,0]){
       db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
@@ -679,7 +685,7 @@ async function pushFilesToGitHub(fileList){
   let okCount=0;
   for(const item of fileList){
     const cleanPath=item.path.replace(/^\/+/,"");
-    const url="https://api.github.com/repos/"+repo+"/contents/"+encodeURI(cleanPath);
+    const url="[https://api.github.com/repos/](https://api.github.com/repos/)"+repo+"/contents/"+encodeURI(cleanPath);
     const headers=ghHeaders();
     say("🚀 GitHub ["+repo+" ("+currentBranch+")] par bhej raha hoon: "+cleanPath);
     const old=await fetch(url+"?ref="+encodeURIComponent(currentBranch),{headers,cache:"no-store"});
@@ -695,4 +701,542 @@ async function pushFilesToGitHub(fileList){
 
 function extractFiles(raw){
   const extracted=[];
-  const re=/FILE:\s*([^\n\r`]+)\s*\n
+  const re=/FILE:\s*([^\n\r`]+)\s*\n```[a-zA-Z0-9_-]*\n([\s\S]*?)```/gi;
+  let m;
+  while((m=re.exec(raw))!==null)extracted.push({path:m[1].trim(),content:m[2].trim()});
+  if(extracted.length>0)return extracted;
+  const page=raw.match(/(?:<!DOCTYPE html|<html)[\s\S]*<\/html>/i);
+  if(page){
+    const defName=(cur()?.name||"index").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html";
+    return [{path:defName,content:page[0].trim()}];
+  }
+  return [];
+}
+
+function runTest(html){
+  return new Promise(done=>{
+    const errs=[],f=$("view");let loaded=false;
+    const hear=e=>{if(e.source!==f.contentWindow)return;if(e.data?.err)errs.push(e.data.err);if(e.data?.ready)loaded=true};
+    addEventListener("message",hear);
+    const spy=`<script>
+onerror=(m,s,l)=>parent.postMessage({err:m+" (line "+l+")"},"*");
+onunhandledrejection=e=>parent.postMessage({err:String(e.reason)},"*");
+onload=()=>{parent.postMessage({ready:1},"*");setTimeout(()=>[...document.querySelectorAll("button")].slice(0,15).forEach(b=>b.click()),500)};
+<\/script>`;
+    f.hidden=false;
+    f.srcdoc=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,m=>m+spy):spy+html;
+    setTimeout(()=>{removeEventListener("message",hear);if(!loaded)errs.push("Page load nahi hua");done(errs.slice(0,8))},4000);
+  });
+}
+
+function isNewRepoAllowed(t){
+  if(/nahee? banan|nahi banan|mat bana|no new repo|don't create.*repo|dont create.*repo|isee? repo|isi repo|same repo/i.test(t))return false;
+  return /\b(new repo|nayi repo|nai repo|create repo)\b/i.test(t);
+}
+
+async function build(prompt){
+  const a=db.agents[agent];
+  const near=[...a.lessons].reverse().sort((x,y)=>like(task,y)-like(task,x)).slice(0,5);
+  const skills=db.skills.filter(k=>a.skills?.includes(k.name)||extra.includes(k.name)).map(k=>k.name+": "+k.text).join("\n");
+  const repoCtx=($("useRepoCtx").checked&&repoFilesCache.length)?("\nActive GitHub Repo (Yahin save karo, nayi repo mat banao): "+activeRepo()+" (Branch: "+currentBranch+")\nRepo Files: "+repoFilesCache.join(", ")):"";
+  const system=a.role+"\n"+skills+"\n"+BASE+repoCtx+(near.length?"\nPichhle sabak:\n- "+near.join("\n- "):"");
+  let next=prompt;
+
+  for(let i=1;i<=3;i++){
+    say("💻 "+a.name+" code likh raha hai (Attempt "+i+"/3)...");
+    const raw=await ask(system,next);
+    parseAndSaveSkills(raw);
+
+    const newRepoMatch=raw.match(/NEW_REPO:\s*([a-zA-Z0-9._-]+)/i);
+    if(newRepoMatch){
+      if(isNewRepoAllowed(task)){
+        say("🐙 Nayi repository bana raha hoon: "+newRepoMatch[1]+" ...");
+        const created=await createNewRepo(newRepoMatch[1]);
+        say("✅ Nayi repo taiyar: "+created.full_name);
+      }else{
+        say("⏭️ Nayi repo skip ki — maujooda repo ("+activeRepo()+") mein hi kaam hoga.");
+      }
+    }
+
+    const readMatch=raw.match(/READ_FILE:\s*([^\n\r`]+)/i);
+    if(readMatch&&!extractFiles(raw).length){
+      const fpath=readMatch[1].trim();
+      say("📖 GitHub se purani file padh raha hoon: "+fpath);
+      const fileObj=await readGitHubFile(fpath);
+      say("📄 File padh li ("+fileObj.text.length+" chars), ab code update kar raha hoon...");
+      next=prompt+"\nMaujooda file ("+fpath+") ka code:\n```\n"+fileObj.text+"\n```\nAb purane features aur design ko bina hataye isme zaroori badlav karke FILE: "+fpath+" ke saath poora code do.";
+      continue;
+    }
+
+    const parsed=extractFiles(raw);
+    if(!parsed.length)throw new Error("Jawab mein code nahi mila. Dobara chalayein.");
+
+    filesToPush=parsed;
+    say("📦 "+parsed.length+" file(s) taiyar: "+parsed.map(f=>f.path).join(", "));
+    const htmlFile=parsed.find(f=>/\.html?$/i.test(f.path))||parsed[0];
+    code=htmlFile.content;
+    sabak=raw.match(/SABAK:\s*(.+)/)?.[1].trim()||sabak;
+    $("after").hidden=false;
+
+    if(/<html|<!DOCTYPE/i.test(code)){
+      say("🧪 Browser mein code run karke error check kar raha hoon...");
+      const errs=await runTest(code);
+      if(!errs.length){
+        keep();
+        say("✅ Browser jaanch pass — koi error nahi mila.");
+        if($("autogit").checked||/github|save|push|repo/i.test(task))await pushFilesToGitHub(filesToPush);
+        return;
+      }
+      say("⚠️ Error mile:\n"+errs.join("\n"));
+      next=prompt+"\nTumhara code:\n"+code+"\nYe errors theek karo:\n"+errs.join("\n");
+    }else{
+      keep();
+      say("✅ Code files taiyar ho gayi hain.");
+      if($("autogit").checked||/github|save|push|repo/i.test(task))await pushFilesToGitHub(filesToPush);
+      return;
+    }
+  }
+  say("⚠️ Error abhi baaki hain. '🛠️ Banao' tab mein badlav likhkar dobara karwayein.");
+}
+
+async function work(job){
+  if(busy)return;
+  busy=true;const lock=v=>["run","change","good","undo","push","project","pdel","agent","import","chatSend","newChatBtn"].forEach(i=>{if($(i))$(i).disabled=v});lock(true);
+  try{await job()}catch(e){say("❌ Ruk gaya: "+e.message)}
+  busy=false;lock(false);
+}
+const needKey=()=>{if(!$("key").value.trim()){tabs[4].click();alert("Pehle Settings mein Gemini API key likhein.")}
+  if(!$("key").value.trim())throw new Error("Pehle API key likhein.")};
+
+// --- MUKHIYA MULTI-CHAT SIDEBAR + LIVE STEP TRACKER ---
+function getActiveChat(){
+  let s=db.chatSessions.find(x=>x.id===db.activeChatId);
+  if(!s){s=db.chatSessions[0];db.activeChatId=s.id;}
+  return s;
+}
+
+function renderChatSessions(){
+  const listEl=$("chatSessionList");
+  listEl.innerHTML="";
+  for(const s of db.chatSessions){
+    const item=document.createElement("div");
+    item.className="chat-session-item"+(s.id===db.activeChatId?" active":"");
+    const titleSpan=document.createElement("span");
+    titleSpan.className="chat-session-title";
+    titleSpan.textContent=s.title+" ("+s.messages.length+")";
+    titleSpan.onclick=()=>{
+      db.activeChatId=s.id;
+      $("chatsSidebar").classList.remove("open");
+      store();
+      renderChat();
+    };
+    const delBtn=document.createElement("button");
+    delBtn.className="chat-del-mini";
+    delBtn.title="Chat hatayein";
+    delBtn.textContent="✕";
+    delBtn.onclick=(e)=>{
+      e.stopPropagation();
+      if(db.chatSessions.length<=1){clearChatHistory();return;}
+      if(confirm("Is chat ko delete karein?")){
+        db.chatSessions=db.chatSessions.filter(x=>x.id!==s.id);
+        if(db.activeChatId===s.id)db.activeChatId=db.chatSessions[0].id;
+        store();
+        renderChat();
+      }
+    };
+    item.append(titleSpan,delBtn);
+    listEl.append(item);
+  }
+}
+
+function renderChat(){
+  renderChatSessions();
+  const s=getActiveChat();
+  const box=$("chatBox");box.innerHTML="";
+  if(!s.messages.length){
+    const welcome=document.createElement("div");welcome.className="msg bot";
+    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nUpar '☰ Chats' button se aap purani chats switch kar sakte hain ya nayi chat bana sakte hain.";
+    box.append(welcome);return;
+  }
+  for(const m of s.messages){
+    if(m.role==="steps"){
+      const card=document.createElement("div");card.className="msg live-card";
+      card.innerHTML='<div class="live-title"><span>📋 Kaam ki Live Report</span><span>✅ Done</span></div><div class="live-steps"></div>';
+      const st=card.querySelector(".live-steps");
+      for(const line of (m.steps||[])){const d=document.createElement("div");d.textContent=line;st.append(d);}
+      box.append(card);
+    }else{
+      const div=document.createElement("div");
+      div.className="msg "+(m.role==="user"?"user":"bot");
+      div.textContent=m.text;
+      const meta=document.createElement("span");meta.className="meta";meta.textContent=m.time||"";
+      div.append(meta);
+      box.append(div);
+    }
+  }
+  box.scrollTop=box.scrollHeight;
+}
+
+function addChatMsg(role,text,steps=null){
+  const s=getActiveChat();
+  if(role==="user"&&s.messages.length===0){
+    s.title=text.slice(0,26)+(text.length>26?"...":"");
+  }
+  const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  s.messages.push(steps?{role:"steps",steps,time}:{role,text,time});
+  if(s.messages.length>100)s.messages=s.messages.slice(-100);
+  store();
+  renderChat();
+}
+
+function createNewChatSession(){
+  const id="chat_"+Date.now();
+  const num=db.chatSessions.length+1;
+  db.chatSessions.unshift({id,title:"Nayi Chat #"+num,messages:[]});
+  db.activeChatId=id;
+  $("chatsSidebar").classList.remove("open");
+  store();
+  renderChat();
+}
+
+function clearChatHistory(silent=false){
+  const s=getActiveChat();
+  s.messages=[];
+  store();
+  renderChat();
+  if(!silent)$("chatSyncState").textContent="🗑️ Chat saaf";
+}
+
+$("toggleSidebarBtn").onclick=()=>$("chatsSidebar").classList.toggle("open");
+$("closeSidebarBtn").onclick=()=>$("chatsSidebar").classList.remove("open");
+$("newChatBtn").onclick=()=>{if(!busy)createNewChatSession()};
+$("clearChatBtn").onclick=()=>{
+  if(confirm("Kya aap is chat ki history delete karna chahte hain?"))clearChatHistory();
+};
+
+function startLiveCard(){
+  activeLiveSteps=[];
+  const card=document.createElement("div");
+  card.className="msg live-card";
+  card.innerHTML='<div class="live-title"><span>⚡ Mukhiya Live Action</span><span>⏳ Chal raha hai...</span></div><div class="live-steps"></div>';
+  $("chatBox").append(card);
+  $("chatBox").scrollTop=$("chatBox").scrollHeight;
+  activeLiveCard=card;
+}
+
+function finishLiveCard(statusText="✅ Poora Hua"){
+  if(!activeLiveCard)return;
+  activeLiveCard.querySelector(".live-title span:last-child").textContent=statusText;
+  const savedSteps=[...activeLiveSteps];
+  activeLiveCard=null;
+  activeLiveSteps=[];
+  if(savedSteps.length)addChatMsg("steps","",savedSteps);
+}
+
+async function handleChatSend(){
+  const txt=$("chatInput").value.trim();
+  if(!txt||busy)return;
+  needKey();
+  $("chatInput").value="";
+  addChatMsg("user",txt);
+
+  await work(async()=>{
+    startLiveCard();
+    say("🤔 Mukhiya aapki baat samajh raha hai...");
+
+    const s=getActiveChat();
+    const recentHistory=s.messages.filter(m=>m.role!=="steps").slice(-10).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
+    const repoInfo=activeRepo()?("Active GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+"), Files: "+(repoFilesCache.join(", ")||"none")):"No GitHub repo connected yet";
+    const activeSkillsList=db.skills.map(k=>k.name).join(", ");
+
+    const mukhiyaSys=`Tum 'Pradhan Mukhiya' ho — Replit AI Agent ki skills se upgraded Senior Architect aur user ke dostana AI assistant.
+Hinglish mein seedha, saaf aur helpful jawab do.
+Context:
+- ${repoInfo}
+- Available Mantri: ${db.agents.map(a=>a.name).join(", ")}
+- Active Database Skills (${db.skills.length}): ${activeSkillsList}
+
+IMPORTANT RULES:
+1. Purane features ya UI design ko kabhi delete mat karwana; sirf surgical edits ka order do.
+2. Hamesha maujooda Active GitHub Repo mein hi kaam karne ka order do jab tak user "new repo banao" na bole.
+3. Agar user koi naya niyam/skill sikhaye ya "ise skill mein add kar do" bole, to apne jawab mein ye line zaroor likho taaki wo Supabase database mein save ho jaye:
+SKILL_ADD: <Skill ka Chhota Naam> | <Poora Niyam>
+
+SPECIAL COMMANDS:
+1. Chat history clear karne ke liye: CLEAR_CHAT
+2. Nayi chat kholne ke liye: NEW_CHAT
+3. App, game, code, ya file banane/padhne/badalne/GitHub par save karne ke liye:
+ORDER: <poora saaf order jo mantri ko dena hai>`;
+
+    try{
+      const reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+"\n\nUser ka naya message: "+txt,true);
+      const skillSaved=parseAndSaveSkills(reply);
+
+      if(/NEW_CHAT/.test(reply)){
+        finishLiveCard("✅ Nayi Chat");
+        createNewChatSession();
+        addChatMsg("bot","Ji, maine aapke liye ek bilkul nayi chat khol di hai! Batayein kya banana hai?");
+        return;
+      }
+
+      if(/CLEAR_CHAT/.test(reply)){
+        activeLiveCard=null;activeLiveSteps=[];
+        clearChatHistory(true);
+        addChatMsg("bot","Ji, maine is chat ki purani history database se saaf kar di hai! 🗑️");
+        return;
+      }
+
+      const orderMatch=reply.match(/ORDER:\s*(.+)/i);
+      const cleanReply=reply.replace(/ORDER:\s*.+/i,"").replace(/SKILL_ADD:\s*.+/gi,"").replace(/CLEAR_CHAT|NEW_CHAT/g,"").trim();
+
+      if(orderMatch){
+        const extractedOrder=orderMatch[1].trim();
+        say("📋 Order tay hua: "+extractedOrder);
+        $("task").value=extractedOrder;
+        await executeBuildTask(extractedOrder);
+        finishLiveCard("✅ Kaam Poora Hua");
+        if(cleanReply)addChatMsg("bot",cleanReply);
+        const savedInfo=filesToPush.length?("GitHub ["+activeRepo()+"] par save ho gaya: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
+        addChatMsg("bot","🎉 "+savedInfo+"\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya agla badlav bata sakte hain.");
+      }else{
+        if(skillSaved)finishLiveCard("⚡ Skill Saved to Brain");
+        else{activeLiveCard?.remove();activeLiveCard=null;activeLiveSteps=[];}
+        if(cleanReply)addChatMsg("bot",cleanReply);
+      }
+    }catch(e){
+      say("❌ Error: "+e.message);
+      finishLiveCard("⚠️ Ruk Gaya");
+      addChatMsg("bot","⚠️ Dikkat aayi: "+e.message);
+    }
+  });
+}
+
+$("chatSend").onclick=handleChatSend;
+$("chatInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleChatSend()}};
+$("chatMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>{$("chatInput").value+=($("chatInput").value?" ":"")+e.results[0][0].transcript};r.start()};
+
+// Shared Build Runner
+async function executeBuildTask(customTask){
+  task=customTask||$("task").value.trim();agent=+$("agent").value;sabak="";code="";filesToPush=[];
+  if(!task)return say("Kaam likhein.");
+  $("log").textContent="";$("after").hidden=true;extra=[];
+  if($("auto").checked){
+    say("👑 Pradhan sabse sahi Mantri chun raha hai...");
+    agent=await route(task);$("agent").value=agent;fill();
+    say("👑 Kaam mila: "+db.agents[agent].name+(extra.length?" + "+extra.join(", "):""));
+  }
+  const mine=db.library.filter(x=>x.agent===db.agents[agent].name);
+  const same=mine.find(x=>x.task.toLowerCase()===task.toLowerCase());
+  if(same){
+    code=same.code;
+    filesToPush=[{path:(cur()?.name||"index").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html",content:code}];
+    keep();$("after").hidden=false;say("📚 Ye kaam yaad hai (0 extra API call).");
+    await runTest(code);
+    if($("autogit").checked||/github|save|push/i.test(task))await pushFilesToGitHub(filesToPush);
+    return;
+  }
+  needKey();
+  let prompt="Kaam: "+task;
+  if($("big").checked){const plan=await ask("Tum Pradhan Mantri ho. Hinglish mein chhota plan aur jaanch-suchi do. Code mat likho.",task);say("👑 Plan:\n"+plan);$("yes").hidden=false;await new Promise(ok=>$("yes").onclick=ok);$("yes").hidden=true;prompt+="\nPlan: "+plan}
+  const best=mine.sort((x,y)=>like(task,y.task)-like(task,x.task))[0];
+  if(best&&like(task,best.task)>=.4){say("📚 Milta-julta purana code saath bhej raha hoon.");prompt+="\nPehle pasand kiya gaya code:\n"+best.code}
+  await build(prompt);
+}
+
+$("run").onclick=()=>work(()=>executeBuildTask());
+
+$("change").onclick=()=>work(async()=>{
+  const want=$("fix").value.trim();if(!want)return say("Badlav likhein.");
+  needKey();sabak="";
+  await build("Kaam: "+task+"\nMaujooda code:\n"+code+"\nUser ka badlav: "+want);
+  $("fix").value="";
+});
+
+$("good").onclick=()=>{
+  if(busy||!code)return;
+  const a=db.agents[agent];
+  db.library=db.library.filter(x=>x.agent!==a.name||x.task!==task);
+  db.library.push({agent:a.name,task,code});db.library=db.library.slice(-30);
+  if(sabak&&!a.lessons.includes(sabak))a.lessons.push(sabak);
+  store();list(agent);say(canSave?"📚 Yaad rakh liya.":"Is browser mein save nahi ho sakta.");
+};
+
+$("agent").onchange=fill;
+$("new").onclick=()=>{db.agents.push({name:"Naya Mantri",role:"",lessons:[]});list(db.agents.length-1)};
+$("save").onclick=()=>{if(busy)return;const i=+$("agent").value,a=db.agents[i],n=$("name").value.trim()||a.name;db.library.forEach(x=>{if(x.agent===a.name)x.agent=n});a.name=n;a.role=$("role").value;a.lessons=$("lessons").value.split("\n").filter(s=>s.trim());store();list(i);say("Agent save ho gaya.")};
+let sure=false;
+$("del").onclick=()=>{if(busy||db.agents.length<2)return;if(!sure){sure=true;$("del").textContent="Pakka? Phir dabayein";setTimeout(()=>{sure=false;$("del").textContent="Hatao"},3000);return}sure=false;$("del").textContent="Hatao";db.agents.splice($("agent").value,1);$("after").hidden=true;code="";store();list()};
+
+function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()}
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(code);$("copy").textContent="✅ Copy ho gaya"}
+  catch(e){$("copy").textContent="⚠️ Copy nahi hua, download karein"}
+  setTimeout(()=>$("copy").textContent="📋 Copy",2000);
+};
+$("dl").onclick=()=>download("project.html",code);
+$("export").onclick=()=>download("mantrimandal-backup.json",JSON.stringify(db));
+$("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();projects();renderChat();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
+
+const cur=()=>db.projects[$("project").value];
+function projects(sel=""){$("project").replaceChildren(new Option("Bina project",""),...db.projects.map((p,i)=>new Option("📁 "+p.name,i)));$("project").value=sel}
+function keep(){const p=cur();if(!p||p.code===code)return;if(p.code)p.old=[...p.old,p.code].slice(-5);p.code=code;p.task=task;store()}
+function show(){$("after").hidden=$("view").hidden=!code;if(code)runTest(code)}
+
+const tabs=[...document.querySelectorAll("nav button")];
+tabs.forEach((b,n)=>b.onclick=()=>{
+  tabs.forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("[data-tab]").forEach(d=>d.hidden=+d.dataset.tab!==n);
+  if(n===2&&$("token").value.trim()&&$("ghRepoList").options.length<=1)loadAllRepos().catch(e=>say(e.message));
+});
+
+$("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";filesToPush=code?[{path:(p.name||"index")+".html",content:code}]:[];agent=+$("agent").value;sabak="";$("log").textContent="";show()};
+$("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[1].click()};
+let psure=0;
+$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>$("pdel").textContent="Hatao",3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
+$("undo").onclick=()=>{const p=cur();if(!p?.old.length)return say("Undo ke liye project chunein.");code=p.code=p.old.pop();store();show()};
+$("size").onclick=()=>$("view").classList.toggle("phone");
+$("sadd").onclick=()=>{
+  const n=$("sname").value.trim(),t=$("stext").value.trim();
+  if(!n||!t)return;
+  saveSkillToBrain(n,t);
+  $("sname").value=$("stext").value="";
+  alert("✅ Skill '"+n+"' save hokar Supabase Database mein sync ho gayi!");
+};
+$("save").addEventListener("click",()=>{if(busy)return;db.agents[$("agent").value].skills=[...document.querySelectorAll("#ticks input:checked")].map(c=>c.value);store()},true);
+$("mic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return say("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>$("task").value+=" "+e.results[0][0].transcript;r.onerror=()=>say("Awaaz nahi sun paya.");r.start()};
+$("push").onclick=()=>work(async()=>{
+  if(!filesToPush.length&&code)filesToPush=[{path:"projects/"+(cur()?.name||"project").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html",content:code}];
+  if(!filesToPush.length)return say("Bhejne ke liye koi file nahi hai.");
+  await pushFilesToGitHub(filesToPush);
+});
+
+// GitHub UI Event Listeners
+$("ghRefreshRepos").onclick=()=>work(loadAllRepos);
+$("ghRepoList").onchange=async()=>{
+  $("repo").value=$("ghRepoList").value;
+  try{localStorage.setItem("mm-repo",$("repo").value)}catch(e){}
+  updateRepoBadge();
+  await loadBranches().catch(()=>{});
+  await loadRepoTree().catch(()=>{});
+};
+$("ghBranchList").onchange=async()=>{currentBranch=$("ghBranchList").value;updateRepoBadge();await loadRepoTree().catch(()=>{});};
+$("ghCreateRepo").onclick=()=>work(async()=>{const d=await createNewRepo($("ghNewRepoName").value,$("ghNewRepoPriv").value==="true");$("ghNewRepoName").value="";alert("✅ Nayi Repo Ban Gayi: "+d.full_name);});
+$("ghEnablePages").onclick=()=>work(enableGitHubPages);
+$("ghCreateBranch").onclick=()=>work(createBranch);
+$("ghLoadTree").onclick=()=>work(loadRepoTree);
+$("ghCloseViewer").onclick=()=>$("ghFileViewer").hidden=true;
+$("ghSaveEditedFile").onclick=()=>work(async()=>{
+  const path=$("ghViewingName").dataset.path;
+  await pushFilesToGitHub([{path,content:$("ghFileContent").value}]);
+  $("ghFileViewer").hidden=true;
+});
+$("ghSendToAI").onclick=()=>{
+  const path=$("ghViewingName").dataset.path;
+  code=$("ghFileContent").value;
+  filesToPush=[{path,content:code}];
+  task="File "+path+" ko update karo";
+  $("ghFileViewer").hidden=true;
+  tabs[1].click();
+  $("after").hidden=false;
+  say("📄 File "+path+" AI editor mein load ho gayi hai. Neeche badlav likhkar 'Badlav karo' dabayein.");
+};
+$("ghUploadAsset").onclick=()=>work(uploadBinaryAssets);
+$("ghLoadCommits").onclick=()=>work(loadCommitHistory);
+$("ghAddIssue").onclick=()=>work(async()=>{
+  const r=activeRepo(),title=$("ghIssueTitle").value.trim();if(!r||!title)return;
+  await ghApi("/repos/"+r+"/issues",{method:"POST",body:JSON.stringify({title})});
+  $("ghIssueTitle").value="";await loadIssues();
+});
+$("ghLoadIssues").onclick=()=>work(loadIssues);
+$("ghDeleteRepo").onclick=()=>work(async()=>{
+  const r=activeRepo();if(!r)return;
+  if(!confirm("⚠️ KHATRA: Kya aap poori repository '"+r+"' ko hamesha ke liye delete karna chahte hain?"))return;
+  await ghApi("/repos/"+r,{method:"DELETE"});
+  $("repo").value="";$("ghRepoList").innerHTML="";updateRepoBadge();
+  alert("🗑️ Repo delete ho gayi.");
+});
+
+// Cloud Sync (Supabase)
+let session=null,timer,sending=Promise.resolve();
+try{
+  $("surl").value=localStorage.getItem("mm-url")||"";
+  $("skey").value=localStorage.getItem("mm-key")||"";
+  $("repo").value=localStorage.getItem("mm-repo")||"";
+  $("token").value=localStorage.getItem("mm-gh-token")||"";
+}catch(e){}
+updateRepoBadge();
+
+$("repo").onchange=()=>{try{localStorage.setItem("mm-repo",$("repo").value.trim())}catch(e){};updateRepoBadge();push()};
+$("token").onchange=()=>{try{localStorage.setItem("mm-gh-token",$("token").value.trim())}catch(e){};push()};
+
+const base=()=>$("surl").value.trim().replace(/\/(rest\/v1)?\/*$/,"");
+async function auth(type,body){
+  const r=await fetch(base()+"/auth/v1/token?grant_type="+type,{method:"POST",headers:{apikey:$("skey").value.trim(),"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();if(!r.ok)throw new Error(d.error_description||d.msg||"Login fail");session=d;
+}
+async function rest(path,opt={},again=true){
+  const r=await fetch(base()+"/rest/v1/"+path,{...opt,cache:"no-store",headers:{apikey:$("skey").value.trim(),Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",...opt.headers}});
+  if(r.status===401&&again){await auth("refresh_token",{refresh_token:session.refresh_token});return rest(path,opt,false)}
+  if(!r.ok)throw new Error("Database error "+r.status+". SQL wala step dekhein.");
+  return r;
+}
+async function upload(){
+  const {calls,...data}=db;
+  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:$("key").value.trim(),repo:activeRepo(),gh_token:$("token").value.trim()}})});
+  const t=new Date().toLocaleTimeString();
+  $("cloud").textContent="✅ Cloud mein save: "+t;
+  $("chatSyncState").textContent="☁️ Synced ("+t+")";
+}
+function push(){
+  if(!session)return;clearTimeout(timer);
+  timer=setTimeout(()=>sending=sending.then(upload).catch(e=>{$("cloud").textContent="⚠️ Cloud save nahi hua: "+e.message;$("chatSyncState").textContent="⚠️ Sync Error"}),1000);
+}
+function merge(c){
+  const join=(a,b,key)=>[...new Map([...b,...a].map(x=>[key(x),x])).values()];
+  db.agents=join(c.agents||[],db.agents,x=>x.name).map(a=>({...a,lessons:[...new Set([...a.lessons,...(db.agents.find(x=>x.name===a.name)?.lessons||[])])]}));
+  db.skills=join(c.skills||[],db.skills,x=>x.name);
+  db.projects=join(c.projects||[],db.projects,x=>x.name);
+  db.library=join(c.library||[],db.library,x=>x.agent+"|"+x.task);
+  if(Array.isArray(c.chatSessions)&&c.chatSessions.length){
+    db.chatSessions=join(c.chatSessions,db.chatSessions,x=>x.id);
+    db.activeChatId=c.activeChatId||db.chatSessions[0].id;
+  }
+  pack();
+}
+$("login").onclick=()=>work(async()=>{
+  $("cloud").textContent="Jud raha hai...";session=null;
+  try{
+    await auth("password",{email:$("mail").value.trim(),password:$("pass").value});
+    const rows=await (await rest("brain?select=data")).json();
+    if(rows.length){
+      merge(rows[0].data);
+      if(!$("key").value)$("key").value=rows[0].data.gemini||"";
+      if(!$("repo").value)$("repo").value=rows[0].data.repo||"";
+      if(!$("token").value)$("token").value=rows[0].data.gh_token||"";
+    }
+    await upload();
+    try{
+      localStorage.setItem("mm-url",base());
+      localStorage.setItem("mm-key",$("skey").value.trim());
+      localStorage.setItem("mm-mail",$("mail").value.trim());
+      localStorage.setItem("mm-repo",activeRepo());
+      localStorage.setItem("mm-gh-token",$("token").value.trim());
+    }catch(e){}
+    $("pass").value="";updateRepoBadge();store();list();projects();renderChat();$("project").onchange();
+  }catch(e){session=null;$("cloud").textContent="⚠️ "+e.message}
+});
+$("key").onchange=push;
+try{$("mail").value=localStorage.getItem("mm-mail")||""}catch(e){}
+$("lock").hidden=!($("surl").value&&$("skey").value&&$("mail").value);
+$("open").onclick=async()=>{
+  $("pass").value=$("lpass").value;$("open").disabled=true;$("lmsg").textContent="Khul raha hai...";
+  await $("login").onclick();
+  $("open").disabled=false;
+  if(session){$("lock").hidden=true;$("lpass").value=""}else $("lmsg").textContent=$("cloud").textContent;
+};
+$("lpass").onkeydown=e=>{if(e.key==="Enter")$("open").click()};
+$("skip").onclick=()=>$("lock").hidden=true;
+list();projects();renderChat();showCount();
+</script>
+</body>
+</html>
