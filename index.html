@@ -264,7 +264,7 @@ iframe.phone{width:360px;max-width:100%}
   <section>
     <h3>🧠 Gemini AI & Backup</h3>
     <input id="key" type="password" placeholder="Gemini API key" autocomplete="off">
-    <input id="model" value="gemini-3.8-flash" aria-label="Model">
+    <input id="model" value="gemini-2.5-flash" aria-label="Model">
     <button id="export">Backup Download (.json)</button>
     <input id="import" type="file" accept=".json">
   </section>
@@ -318,7 +318,7 @@ async function loadAllRepos(){
 }
 
 async function createNewRepo(name,isPrivate=false,desc="Created by Mantrimandal AI"){
-  const clean=name.trim().replace(/[^a-zA-Z0-9._-]+/g,"-");
+  const clean=name.trim().replace(/^[^/]+\//,"").replace(/[^a-zA-Z0-9._-]+/g,"-");
   if(!clean)throw new Error("Repo ka sahi naam likhein.");
   const d=await ghApi("/user/repos",{method:"POST",body:JSON.stringify({name:clean,private:isPrivate,description:desc,auto_init:true})});
   $("repo").value=d.full_name;
@@ -502,9 +502,8 @@ async function route(t){
 }
 
 const BASE=`Tum ek expert AI software architect ho. Mobile-first, clean aur error-free code likho. localStorage, alert aur form submit use mat karo.
-ACTIONS (Jab user order de to in tags ka istemal karo):
-1. Nayi GitHub repo banane ke liye sabse upar likho:
-NEW_REPO: repo-name
+STRICT RULES FOR GITHUB ACTIONS:
+1. Kabhi bhi NEW_REPO mat likho jab tak user saaf-saaf "nayi repo banao" ya "new repo create karo" na bole. Pehle se maujood active repo ke andar hi files save/update karo.
 2. Purani file padhne ke liye (agar code pehle se nahi diya gaya) sirf ye likho:
 READ_FILE: path/filename.ext
 3. Files ko GitHub par save karne ke liye har file ke upar likho:
@@ -512,7 +511,9 @@ FILE: path/filename.ext
 \`\`\`lang
 ...complete code...
 \`\`\`
-4. Agar koi galti sudhari ho to aakhir mein likho:
+4. Sirf tab jab user nayi repo banane ko bole:
+NEW_REPO: short-repo-name
+5. Agar koi galti sudhari ho to aakhir mein likho:
 SABAK: <chhota niyam>`;
 
 let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chatSessions:[{id:"default",title:"Mukhiya Chat #1",messages:[]}],activeChatId:"default"};
@@ -521,7 +522,6 @@ try{const s=localStorage.getItem("mm2");if(s)db=JSON.parse(s)}catch(e){canSave=f
 
 function store(){push();if(!canSave)return;try{localStorage.setItem("mm2",JSON.stringify(db))}catch(e){say("Browser mein jagah nahi bachi. Backup download karein.")}}
 
-// Live Status Logger: Banao tab AND Chat Live Card dono ko ek saath update karta hai
 function say(t){
   const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"});
   if(activeLiveCard){
@@ -552,13 +552,13 @@ function pack(){
   "Code":"Code chhote saaf functions mein. Har input jaancho, khaali aur galat bhi. Hisaab mein decimal ka dhyan. Button do baar dabne par gadbad na ho. Jawab dene se pehle har feature dimaag mein chalao.",
   "Suraksha":"User ka text textContent se dikhao. eval mat use karo. Code mein key ya password kabhi mat likho. Bahari script sirf cdnjs se, tay version ke saath.",
   "3D Game":"Delta time se chaal. Har ungli ka alag pointerId. Takkar ka aakaar dikhne wale aakaar jaisa. Geometry dobara istemal karo aur hatne par dispose. Restart sab kuch reset kare. Dushman rukawat mein na phanse.",
-  "GitHub Master":"Multi-file projects ko alag-alag clean files (FILE: index.html, FILE: style.css, FILE: app.js) mein baant kar do. Agar user nayi repo banane ko kahe to NEW_REPO: naam likho."};
+  "GitHub Master":"Multi-file projects ko alag-alag clean files (FILE: index.html, FILE: style.css, FILE: app.js) mein baant kar do. Active repo mein hi kaam karo; jab tak user explicitly nayi repo banane ko na kahe NEW_REPO mat likho."};
   Object.assign(P,{
   "Supabase":"Har table par RLS aur sirf apni row wali policy. Code mein sirf publishable key, secret kabhi nahi. SQL alag se do. Har request ka error dikhao.",
-  "Gemini API":"REST generateContent istemal karo, model gemini-3.8-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
+  "Gemini API":"REST generateContent istemal karo, model gemini-2.5-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
   "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. prefers-reduced-motion maano.",
   "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha."});
-  for(const [name,text] of Object.entries(P)){const k=db.skills.find(k=>k.name===name);if(!k)db.skills.push({name,text});else if(name==="Gemini API")k.text=text}
+  for(const [name,text] of Object.entries(P)){const k=db.skills.find(k=>k.name===name);if(!k)db.skills.push({name,text});else if(name==="Gemini API"||name==="GitHub Master")k.text=text}
   const give={"Code Mantri":["Code","Suraksha","Suvidha","GitHub Master"],"Design Mantri":["Design","Suvidha"],"3D Game Mantri":["3D Game","Code","GitHub Master"]};
   for(const a of db.agents)if(give[a.name]&&!a.pack){a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];a.pack=1}
 }
@@ -572,7 +572,9 @@ const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w
 function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).length;return n/(x.size+y.size-n||1)}
 
 async function ask(system,text,silent=false){
-  const main=$("model").value.trim(),lite="gemini-3.5-flash-lite";
+  let main=$("model").value.trim();
+  if(!main||main==="gemini-3.8-flash")main="gemini-2.5-flash";
+  const lite="gemini-2.5-flash-lite";
   const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase|github|repo/i.test(text);
   const models=[...new Set(hard?[main,lite]:[lite,main])];
   let r;
@@ -649,11 +651,17 @@ onload=()=>{parent.postMessage({ready:1},"*");setTimeout(()=>[...document.queryS
   });
 }
 
+// Check if user actually wants a brand new repo and didn't forbid it
+function isNewRepoAllowed(t){
+  if(/nahee? banan|nahi banan|mat bana|no new repo|don't create.*repo|dont create.*repo|isee? repo|isi repo|same repo/i.test(t))return false;
+  return /\b(new repo|nayi repo|nai repo|create repo)\b/i.test(t);
+}
+
 async function build(prompt){
   const a=db.agents[agent];
   const near=[...a.lessons].reverse().sort((x,y)=>like(task,y)-like(task,x)).slice(0,5);
   const skills=db.skills.filter(k=>a.skills?.includes(k.name)||extra.includes(k.name)).map(k=>k.name+": "+k.text).join("\n");
-  const repoCtx=($("useRepoCtx").checked&&repoFilesCache.length)?("\nActive GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+")\nRepo Files: "+repoFilesCache.join(", ")):"";
+  const repoCtx=($("useRepoCtx").checked&&repoFilesCache.length)?("\nActive GitHub Repo (Yahin save karo, nayi repo mat banao): "+activeRepo()+" (Branch: "+currentBranch+")\nRepo Files: "+repoFilesCache.join(", ")):"";
   const system=a.role+"\n"+skills+"\n"+BASE+repoCtx+(near.length?"\nPichhle sabak:\n- "+near.join("\n- "):"");
   let next=prompt;
 
@@ -663,9 +671,13 @@ async function build(prompt){
 
     const newRepoMatch=raw.match(/NEW_REPO:\s*([a-zA-Z0-9._-]+)/i);
     if(newRepoMatch){
-      say("🐙 Nayi repository bana raha hoon: "+newRepoMatch[1]+" ...");
-      const created=await createNewRepo(newRepoMatch[1]);
-      say("✅ Nayi repo taiyar: "+created.full_name);
+      if(isNewRepoAllowed(task)){
+        say("🐙 Nayi repository bana raha hoon: "+newRepoMatch[1]+" ...");
+        const created=await createNewRepo(newRepoMatch[1]);
+        say("✅ Nayi repo taiyar: "+created.full_name);
+      }else{
+        say("⏭️ Nayi repo skip ki — maujooda repo ("+activeRepo()+") mein hi kaam hoga.");
+      }
     }
 
     const readMatch=raw.match(/READ_FILE:\s*([^\n\r`]+)/i);
@@ -737,7 +749,7 @@ function renderChat(){
   const box=$("chatBox");box.innerHTML="";
   if(!s.messages.length){
     const welcome=document.createElement("div");welcome.className="msg bot";
-    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nAb jab bhi aap koi order denge, main aapko yahin screen par ek-ek live step dikhaunga ki main kaun si file padh raha hoon, kaun sa mantri code likh raha hai, aur GitHub par kya save ho raha hai.";
+    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nAb jab bhi aap koi order denge, main bina poochhe koi nayi repo nahi banaunga—seedhe aapki chuni hui repo ("+(activeRepo()||"Settings mein chunein")+") ke andar hi files save aur update karunga.";
     box.append(welcome);return;
   }
   for(const m of s.messages){
@@ -834,12 +846,14 @@ Context:
 - ${repoInfo}
 - Available Mantri: ${db.agents.map(a=>a.name).join(", ")}
 
+IMPORTANT: Jab user kisi feature ya file ke baare mein bole, to hamesha maujooda Active GitHub Repo mein hi kaam karne ka order do. Nayi repo banane ka order tabhi do jab user saaf bole "new repo banao".
+
 SPECIAL COMMANDS (Sirf tab use karo jab user action maange):
-1. Agar user chat history delete/clear karne ko kahe, to jawab ke aakhir mein ek nayi line par likho:
+1. Agar user chat history delete/clear karne ko kahe:
 CLEAR_CHAT
-2. Agar user nayi chat shuru karne ko kahe, to jawab ke aakhir mein likho:
+2. Agar user nayi chat shuru karne ko kahe:
 NEW_CHAT
-3. Agar user koi app, game, code, ya file banane/padhne/badalne/GitHub par save karne ka order de, to user se pyar se bolo ki kaam shuru kar diya hai, aur jawab ke aakhir mein ek nayi line par bilkul aise likho:
+3. Agar user koi app, game, code, ya file banane/padhne/badalne/GitHub par save karne ka order de:
 ORDER: <poora saaf order jo mantri ko dena hai>`;
 
     try{
@@ -869,7 +883,7 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
         await executeBuildTask(extractedOrder);
         finishLiveCard("✅ Kaam Poora Hua");
         if(cleanReply)addChatMsg("bot",cleanReply);
-        const savedInfo=filesToPush.length?("GitHub par save ho gaya: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
+        const savedInfo=filesToPush.length?("GitHub ["+activeRepo()+"] par save ho gaya: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
         addChatMsg("bot","🎉 "+savedInfo+"\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya agla badlav bata sakte hain.");
       }else{
         activeLiveCard?.remove();
