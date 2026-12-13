@@ -33,6 +33,13 @@ iframe.phone{width:360px;max-width:100%}
 .item-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:var(--soft);font-weight:700}
 
+/* Multi-key blocks in Settings */
+.key-box{margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.key-box-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.key-row{display:flex;gap:6px;align-items:center;margin-top:6px}
+.key-row input{margin-top:0;flex:1}
+.key-row button{margin-top:0;width:auto;padding:8px 10px;font-size:12px}
+
 /* Chat UI, Responsive Chats Sidebar & Live Step Tracker */
 .chat-layout{display:flex;position:relative;height:calc(100vh - 145px);min-height:440px;background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden}
 .chats-sidebar{width:240px;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:transform 0.25s ease;z-index:25;flex-shrink:0}
@@ -292,9 +299,45 @@ iframe.phone{width:360px;max-width:100%}
     <p id="cloud" style="font-size:13px">Cloud se juda nahi hai.</p>
   </section>
   <section>
-    <h3>🧠 Gemini AI & Backup</h3>
-    <input id="key" type="password" placeholder="Gemini API key" autocomplete="off">
-    <input id="model" value="gemini-3.8-flash" aria-label="Model">
+    <h3>🔑 Multi-API Keys & Backup (Gemini, GLM, OpenAI, Tavily)</h3>
+    <input id="model" value="gemini-3.8-flash" aria-label="Primary Model">
+    <div class="row">
+      <input id="glmModel" value="glm-4.5-flash" aria-label="GLM Model" placeholder="GLM Model">
+      <input id="openaiModel" value="gpt-4o-mini" aria-label="OpenAI Model" placeholder="OpenAI Model">
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>✨ Gemini API Keys</b>
+        <button type="button" id="addGeminiKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="geminiKeysList"></div>
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>⚡ GLM API Keys (Fallback)</b>
+        <button type="button" id="addGlmKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="glmKeysList"></div>
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>🤖 OpenAI API Keys (Fallback)</b>
+        <button type="button" id="addOpenaiKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="openaiKeysList"></div>
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>🔎 Tavily Search API Keys</b>
+        <button type="button" id="addTavilyKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="tavilyKeysList"></div>
+    </div>
+
     <button id="export">Backup Download (.json)</button>
     <input id="import" type="file" accept=".json">
   </section>
@@ -548,7 +591,7 @@ NEW_REPO: short-repo-name
 - Agar koi galti sudhari ho to aakhir mein likho: SABAK: <chhota niyam>
 - Agar koi nayi permanent skill seekhi ho ya user ne koi naya rule sikhaya ho, to aakhir mein likho: SKILL_ADD: <Skill Naam> | <Skill ke Niyam>`;
 
-let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chatSessions:[{id:"default",title:"Mukhiya Chat #1",messages:[]}],activeChatId:"default"};
+let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chatSessions:[{id:"default",title:"Mukhiya Chat #1",messages:[]}],activeChatId:"default",apiKeys:{gemini:[""],glm:[""],openai:[""],tavily:[""]}};
 let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
 try{const s=localStorage.getItem("mm2");if(s)db=JSON.parse(s)}catch(e){canSave=false}
 
@@ -571,6 +614,10 @@ const today=()=>new Date().toDateString();
 function norm(){
   db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];
   db.projects??=[];
+  db.apiKeys??={gemini:[""],glm:[""],openai:[""],tavily:[""]};
+  for(const k of ["gemini","glm","openai","tavily"]){
+    if(!Array.isArray(db.apiKeys[k])||!db.apiKeys[k].length)db.apiKeys[k]=[""];
+  }
   if(!Array.isArray(db.chatSessions)||!db.chatSessions.length){
     const oldMsgs=Array.isArray(db.chats)?db.chats:[];
     db.chatSessions=[{id:"default",title:"Mukhiya Chat #1",messages:oldMsgs}];
@@ -578,6 +625,63 @@ function norm(){
   }
   db.activeChatId??=db.chatSessions[0].id;
 }
+
+// --- MULTI-KEY UI HELPERS ---
+const KEY_META=[
+  {type:"gemini",container:"geminiKeysList",label:"Gemini API Key"},
+  {type:"glm",container:"glmKeysList",label:"GLM API Key"},
+  {type:"openai",container:"openaiKeysList",label:"OpenAI API Key"},
+  {type:"tavily",container:"tavilyKeysList",label:"Tavily API Key"}
+];
+
+function getKeys(type){
+  return (db.apiKeys?.[type]||[]).map(k=>(k||"").trim()).filter(Boolean);
+}
+
+function renderKeyInputs(){
+  for(const m of KEY_META){
+    const arr=db.apiKeys[m.type]||[""];
+    const box=$(m.container);
+    box.innerHTML="";
+    arr.forEach((val,idx)=>{
+      const row=document.createElement("div");row.className="key-row";
+      const inp=document.createElement("input");
+      inp.type="password";
+      inp.autocomplete="off";
+      inp.value=val||"";
+      inp.placeholder=m.label+" #"+(idx+1);
+      inp.oninput=()=>{
+        db.apiKeys[m.type][idx]=inp.value;
+        store();
+      };
+      const del=document.createElement("button");
+      del.type="button";
+      del.className="danger";
+      del.textContent="✕";
+      del.title="Key hatayein";
+      del.onclick=()=>{
+        if(db.apiKeys[m.type].length<=1)db.apiKeys[m.type][0]="";
+        else db.apiKeys[m.type].splice(idx,1);
+        store();
+        renderKeyInputs();
+      };
+      row.append(inp,del);
+      box.append(row);
+    });
+  }
+}
+
+function addKeySlot(type){
+  db.apiKeys[type]=db.apiKeys[type]||[""];
+  db.apiKeys[type].push("");
+  store();
+  renderKeyInputs();
+}
+
+$("addGeminiKey").onclick=()=>addKeySlot("gemini");
+$("addGlmKey").onclick=()=>addKeySlot("glm");
+$("addOpenaiKey").onclick=()=>addKeySlot("openai");
+$("addTavilyKey").onclick=()=>addKeySlot("tavily");
 
 function saveSkillToBrain(name,text){
   const cleanName=name.trim(),cleanText=text.trim();
@@ -638,7 +742,7 @@ function pack(){
     }
   }
 }
-norm();pack();
+norm();pack();renderKeyInputs();
 
 function showCount(){$("count").textContent="API calls: "+(db.calls[today()]||0)}
 function list(sel=0){$("agent").replaceChildren(...db.agents.map((a,i)=>new Option(a.name+" ("+a.lessons.length+" sabak)",i)));$("agent").value=sel;fill()}
@@ -647,34 +751,108 @@ $("ticks").replaceChildren(...db.skills.map(k=>{const l=document.createElement("
 const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w.length>2));
 function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).length;return n/(x.size+y.size-n||1)}
 
+async function tavilySearch(query,silent=false){
+  const tKeys=getKeys("tavily");
+  if(!tKeys.length)return "";
+  for(let i=0;i<tKeys.length;i++){
+    try{
+      if(!silent)say("🔎 Tavily search (Key #"+(i+1)+")...");
+      const r=await fetch("https://api.tavily.com/search",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({api_key:tKeys[i],query,max_results:4})
+      });
+      if(!r.ok)continue;
+      const d=await r.json();
+      const lines=(d.results||[]).map(x=>"- "+(x.title||"Result")+": "+(x.content||"").slice(0,220));
+      if(lines.length)return "\nLive Web Search Results:\n"+lines.join("\n");
+    }catch(e){}
+  }
+  return "";
+}
+
+async function callGemini(model,key,system,text,silent){
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+  for(const wait of [5,15,30,0]){
+    db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
+    const r=await fetch(url,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text}]}]})
+    });
+    if((r.status!==503&&r.status!==500)||!wait) {
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)return {ok:false,status:r.status,msg:r.status===429?"Free limit khatam":(d.error?.message||"Request fail ("+r.status+")")};
+      const c=d.candidates?.[0];
+      if(c?.finishReason==="MAX_TOKENS")return {ok:false,status:200,msg:"Jawab adhoora kat gaya. Kaam chhota karein."};
+      const out=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+      if(!out)return {ok:false,status:200,msg:"Model ne khaali jawab diya."};
+      return {ok:true,text:out};
+    }
+    if(!silent)say("⏳ Model vyast hai, "+wait+"s mein dobara...");
+    await new Promise(ok=>setTimeout(ok,wait*1000));
+  }
+}
+
+async function callOpenAICompat(endpoint,apiKey,model,system,text){
+  const r=await fetch(endpoint,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey},
+    body:JSON.stringify({
+      model,
+      messages:[{role:"system",content:system},{role:"user",content:text}]
+    })
+  });
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return {ok:false,msg:d.error?.message||("Request fail ("+r.status+")")};
+  const out=d.choices?.[0]?.message?.content||"";
+  if(!out)return {ok:false,msg:"Khaali jawab aaya."};
+  return {ok:true,text:out};
+}
+
 async function ask(system,text,silent=false){
   let main=$("model").value.trim();
   if(!main||main==="gemini-2.0-flash"||main==="gemini-2.5-flash")main="gemini-3.8-flash";
-  const lite="gemini-3.8-flash";
-  const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase|github|repo/i.test(text);
-  const models=[...new Set(hard?[main,lite]:[lite,main])];
-  let r;
-  for(const model of models){
-    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
-    if(!silent)say("🧠 Model: "+model);
-    for(const wait of [5,15,30,0]){
-      db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
-      r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":$("key").value.trim()},
-        body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text}]}]})});
-      if((r.status!==503&&r.status!==500)||!wait)break;
-      if(!silent)say("⏳ Model vyast hai, "+wait+"s mein dobara...");
-      await new Promise(ok=>setTimeout(ok,wait*1000));
-    }
-    if(![429,500,503,404].includes(r.status))break;
-    if(model!==models.at(-1)&&!silent)say("↪️ "+model+" nahi chala, doosra model try kar raha hoon.");
+  const gKeys=getKeys("gemini");
+  const glmKeys=getKeys("glm");
+  const oaKeys=getKeys("openai");
+
+  if(!gKeys.length&&!glmKeys.length&&!oaKeys.length){
+    throw new Error("Pehle Settings mein kam se kam ek API key dalein.");
   }
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(r.status===429?"Free limit khatam. Thodi der baad chalayein.":d.error?.message||"Request fail ("+r.status+")");
-  const c=d.candidates?.[0];
-  if(c?.finishReason==="MAX_TOKENS")throw new Error("Jawab adhoora kat gaya. Kaam chhota karein.");
-  const out=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
-  if(!out)throw new Error("Model ne khaali jawab diya.");
-  return out;
+
+  let lastErr="Koi key ya model chal nahi paya.";
+
+  // 1. Try Gemini keys
+  for(let i=0;i<gKeys.length;i++){
+    if(!silent)say("🧠 Gemini (Key #"+(i+1)+") -> "+main);
+    const res=await callGemini(main,gKeys[i],system,text,silent);
+    if(res.ok)return res.text;
+    lastErr=res.msg;
+    if(!silent)say("↪️ Gemini Key #"+(i+1)+" fail ("+res.msg+")...");
+  }
+
+  // 2. Fallback to GLM keys
+  const glmModel=($("glmModel")?.value||"glm-4.5-flash").trim();
+  for(let i=0;i<glmKeys.length;i++){
+    if(!silent)say("⚡ GLM Backup (Key #"+(i+1)+") -> "+glmModel);
+    const res=await callOpenAICompat("https://open.bigmodel.cn/api/paas/v4/chat/completions",glmKeys[i],glmModel,system,text);
+    if(res.ok)return res.text;
+    lastErr=res.msg;
+    if(!silent)say("↪️ GLM Key #"+(i+1)+" fail ("+res.msg+")...");
+  }
+
+  // 3. Fallback to OpenAI keys
+  const oaModel=($("openaiModel")?.value||"gpt-4o-mini").trim();
+  for(let i=0;i<oaKeys.length;i++){
+    if(!silent)say("🤖 OpenAI Backup (Key #"+(i+1)+") -> "+oaModel);
+    const res=await callOpenAICompat("https://api.openai.com/v1/chat/completions",oaKeys[i],oaModel,system,text);
+    if(res.ok)return res.text;
+    lastErr=res.msg;
+    if(!silent)say("↪️ OpenAI Key #"+(i+1)+" fail ("+res.msg+")...");
+  }
+
+  throw new Error(lastErr);
 }
 
 async function pushFilesToGitHub(fileList){
@@ -803,8 +981,9 @@ async function work(job){
   try{await job()}catch(e){say("❌ Ruk gaya: "+e.message)}
   busy=false;lock(false);
 }
-const needKey=()=>{if(!$("key").value.trim()){tabs[4].click();alert("Pehle Settings mein Gemini API key likhein.")}
-  if(!$("key").value.trim())throw new Error("Pehle API key likhein.")};
+const hasAnyAiKey=()=>getKeys("gemini").length>0||getKeys("glm").length>0||getKeys("openai").length>0;
+const needKey=()=>{if(!hasAnyAiKey()){tabs[4].click();alert("Pehle Settings mein Gemini, GLM ya OpenAI API key likhein.")}
+  if(!hasAnyAiKey())throw new Error("Pehle API key likhein.")};
 
 // --- MUKHIYA MULTI-CHAT SIDEBAR + LIVE STEP TRACKER ---
 function getActiveChat(){
@@ -942,6 +1121,7 @@ async function handleChatSend(){
     startLiveCard();
     say("🤔 Mukhiya aapki baat samajh raha hai...");
 
+    const webCtx=/search|latest|news|current|update|docs|price|today|2026/i.test(txt)?await tavilySearch(txt,true):"";
     const s=getActiveChat();
     const recentHistory=s.messages.filter(m=>m.role!=="steps").slice(-10).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
     const repoInfo=activeRepo()?("Active GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+"), Files: "+(repoFilesCache.join(", ")||"none")):"No GitHub repo connected yet";
@@ -967,7 +1147,7 @@ SPECIAL COMMANDS:
 ORDER: <poora saaf order jo mantri ko dena hai>`;
 
     try{
-      const reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+"\n\nUser ka naya message: "+txt,true);
+      const reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+webCtx+"\n\nUser ka naya message: "+txt,true);
       const skillSaved=parseAndSaveSkills(reply);
 
       if(/NEW_CHAT/.test(reply)){
@@ -1073,7 +1253,7 @@ $("copy").onclick=async()=>{
 };
 $("dl").onclick=()=>download("project.html",code);
 $("export").onclick=()=>download("mantrimandal-backup.json",JSON.stringify(db));
-$("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();projects();renderChat();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
+$("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();renderKeyInputs();projects();renderChat();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
 
 const cur=()=>db.projects[$("project").value];
 function projects(sel=""){$("project").replaceChildren(new Option("Bina project",""),...db.projects.map((p,i)=>new Option("📁 "+p.name,i)));$("project").value=sel}
@@ -1090,7 +1270,7 @@ tabs.forEach((b,n)=>b.onclick=()=>{
 $("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";filesToPush=code?[{path:(p.name||"index")+".html",content:code}]:[];agent=+$("agent").value;sabak="";$("log").textContent="";show()};
 $("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[1].click()};
 let psure=0;
-$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>$("pdel").textContent="Hatao",3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
+$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>{psure=Date.now();$("pdel").textContent="Hatao"},3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
 $("undo").onclick=()=>{const p=cur();if(!p?.old.length)return say("Undo ke liye project chunein.");code=p.code=p.old.pop();store();show()};
 $("size").onclick=()=>$("view").classList.toggle("phone");
 $("sadd").onclick=()=>{
@@ -1180,7 +1360,8 @@ async function rest(path,opt={},again=true){
 }
 async function upload(){
   const {calls,...data}=db;
-  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:$("key").value.trim(),repo:activeRepo(),gh_token:$("token").value.trim()}})});
+  const firstGem=getKeys("gemini")[0]||"";
+  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:firstGem,repo:activeRepo(),gh_token:$("token").value.trim()}})});
   const t=new Date().toLocaleTimeString();
   $("cloud").textContent="✅ Cloud mein save: "+t;
   $("chatSyncState").textContent="☁️ Synced ("+t+")";
@@ -1195,11 +1376,20 @@ function merge(c){
   db.skills=join(c.skills||[],db.skills,x=>x.name);
   db.projects=join(c.projects||[],db.projects,x=>x.name);
   db.library=join(c.library||[],db.library,x=>x.agent+"|"+x.task);
+  if(c.apiKeys&&typeof c.apiKeys==="object"){
+    for(const k of ["gemini","glm","openai","tavily"]){
+      if(Array.isArray(c.apiKeys[k])){
+        const merged=[...new Set([...(db.apiKeys[k]||[]).filter(Boolean),...c.apiKeys[k].filter(Boolean)])];
+        db.apiKeys[k]=merged.length?merged:[""];
+      }
+    }
+  }
   if(Array.isArray(c.chatSessions)&&c.chatSessions.length){
     db.chatSessions=join(c.chatSessions,db.chatSessions,x=>x.id);
     db.activeChatId=c.activeChatId||db.chatSessions[0].id;
   }
   pack();
+  renderKeyInputs();
 }
 $("login").onclick=()=>work(async()=>{
   $("cloud").textContent="Jud raha hai...";session=null;
@@ -1208,7 +1398,10 @@ $("login").onclick=()=>work(async()=>{
     const rows=await (await rest("brain?select=data")).json();
     if(rows.length){
       merge(rows[0].data);
-      if(!$("key").value)$("key").value=rows[0].data.gemini||"";
+      if(!getKeys("gemini").length&&rows[0].data.gemini){
+        db.apiKeys.gemini=[rows[0].data.gemini];
+        renderKeyInputs();
+      }
       if(!$("repo").value)$("repo").value=rows[0].data.repo||"";
       if(!$("token").value)$("token").value=rows[0].data.gh_token||"";
     }
@@ -1223,7 +1416,6 @@ $("login").onclick=()=>work(async()=>{
     $("pass").value="";updateRepoBadge();store();list();projects();renderChat();$("project").onchange();
   }catch(e){session=null;$("cloud").textContent="⚠️ "+e.message}
 });
-$("key").onchange=push;
 try{$("mail").value=localStorage.getItem("mm-mail")||""}catch(e){}
 $("lock").hidden=!($("surl").value&&$("skey").value&&$("mail").value);
 $("open").onclick=async()=>{
