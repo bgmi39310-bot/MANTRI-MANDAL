@@ -13,7 +13,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:14p
 h1{margin:0;font-size:22px}h1::before{content:"👑 "}
 section{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
 input,textarea,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;margin-top:10px}
-button{background:var(--soft);border:0;font-weight:600}
+button{background:var(--soft);border:0;font-weight:600;cursor:pointer}
 button.main{background:var(--go);color:#fff}
 button:disabled{opacity:.5}
 .row{display:flex;gap:8px}
@@ -36,13 +36,18 @@ iframe.phone{width:360px;max-width:100%}
 <button id="skip">Bina login chalayein</button>
 </section></div>
 <header><h1>Mantrimandal</h1><small id="count"></small></header>
+
 <div data-tab="0">
 <section>
 <label style="display:block"><input type="checkbox" id="auto" checked>👑 Pradhan khud mantri aur skill chune</label>
 <select id="agent" aria-label="Mantri chunein"></select>
 <select id="project" aria-label="Project chunein"></select>
-<textarea id="task" rows="4" placeholder="Kya banana hai?"></textarea>
-<div class="row"><button id="mic">🎤 Bolkar likhein</button><label style="width:100%;margin-top:20px"><input type="checkbox" id="big">Pehle plan dikhao</label></div>
+<textarea id="task" rows="4" placeholder="Kya banana hai? (Jaise: Calculator banao aur GitHub par index.html save karo)"></textarea>
+<div class="row">
+  <button id="mic">🎤 Bolkar likhein</button>
+  <label style="width:100%;margin-top:20px"><input type="checkbox" id="big">Pehle plan dikhao</label>
+</div>
+<label style="display:block;margin-top:10px"><input type="checkbox" id="autogit" checked>🚀 Kaam bante hi khud GitHub par save karo</label>
 <button id="run" class="main">Kaam shuru karo</button>
 </section>
 <div id="log" aria-live="polite"></div>
@@ -54,17 +59,17 @@ iframe.phone{width:360px;max-width:100%}
 <button id="change" class="main">Badlav karo</button>
 <button id="copy" class="main">📋 Code copy karo</button>
 <button id="dl">Code download karo</button>
-<input id="repo" placeholder="GitHub repo: username/repo">
-<input id="token" type="password" placeholder="GitHub token (save nahi hota)" autocomplete="off">
-<button id="push">GitHub par bhejo</button>
+<button id="push">🚀 Abhi GitHub par bhejo</button>
 </section>
 </div>
+
 <div data-tab="1" hidden><section>
 <b>Naya project</b>
 <input id="pname" placeholder="Project ka naam">
 <button id="padd" class="main">Banao</button>
 <button id="pdel">Chuna hua project hatao</button>
 </section></div>
+
 <div data-tab="2" hidden><section>
 <b>Chune hue mantri ko badlein</b>
 <input id="name" placeholder="Naam">
@@ -78,7 +83,13 @@ iframe.phone{width:360px;max-width:100%}
 <textarea id="stext" rows="3" placeholder="Skill ke niyam"></textarea>
 <button id="sadd">Skill jodo</button>
 </section></div>
+
 <div data-tab="3" hidden><section>
+<b>🐙 GitHub Auto-Save Settings</b>
+<input id="repo" placeholder="GitHub repo: username/repo">
+<input id="token" type="password" placeholder="GitHub Personal Access Token (ghp_...)" autocomplete="off">
+<small style="opacity:.75;display:block;margin-top:6px">Token mein 'repo' permission honi chahiye. Cloud login hone par ye Supabase mein safe rahega.</small>
+</section><section>
 <b>Cloud dimaag (Supabase)</b>
 <input id="surl" placeholder="Project URL: https://xxxx.supabase.co">
 <input id="skey" placeholder="Publishable ya anon key (secret key kabhi nahi)">
@@ -87,51 +98,65 @@ iframe.phone{width:360px;max-width:100%}
 <button id="login" class="main">Login aur sync</button>
 <p id="cloud">Cloud se juda nahi hai.</p>
 </section><section>
-<input id="key" type="password" placeholder="Gemini API key (save nahi hoti)" autocomplete="off">
+<b>Gemini AI Settings</b>
+<input id="key" type="password" placeholder="Gemini API key" autocomplete="off">
 <input id="model" value="gemini-3.8-flash" aria-label="Model">
 <button id="export">Backup download</button>
 <input id="import" type="file" accept=".json">
 </section></div>
+
 <nav><button class="on">🛠️ Banao</button><button>📁 Projects</button><button>🤖 Mantri</button><button>⚙️ Settings</button></nav>
+
 <script>
 const $=id=>document.getElementById(id);
 let extra=[];
-// Saaf kaam: 0 API call. Samajh na aaye tabhi Pradhan se poochho (1 call)
+
 async function route(t){
-  extra=[["Supabase",/supabase|database|login/i],["Gemini API",/gemini|chatbot|\bAI\b/i],["Animation",/animat/i],["Marketing",/landing|marketing|promo|advert/i]].filter(x=>x[1].test(t)).map(x=>x[0]);
+  extra=[["Supabase",/supabase|database|login/i],["Gemini API",/gemini|chatbot|\bAI\b/i],["Animation",/animat/i],["Marketing",/landing|marketing|promo|advert/i],["GitHub Auto-Save",/github|repo|commit|push|file/i]].filter(x=>x[1].test(t)).map(x=>x[0]);
   const own=db.agents.some(a=>!["Code Mantri","Design Mantri","3D Game Mantri"].includes(a.name));
   let name=own?null:/\b3d\b|three\.?js/i.test(t)?"3D Game Mantri":/landing|design|poster|portfolio|sundar/i.test(t)?"Design Mantri":/calculator|chess|excel|\bapp\b|\btool\b|bill|todo/i.test(t)?"Code Mantri":null;
   if(!name){needKey();name=(await ask("Tum Pradhan Mantri ho. Neeche diye mantriyon mein se kaam ke liye sabse sahi ek ka sirf naam likho.\n"+db.agents.map(a=>a.name+": "+a.role).join("\n"),t)).trim()}
   const i=db.agents.findIndex(a=>name.includes(a.name));
   return Math.max(i,0);
 }
-const BASE="Ek hi complete HTML file do (CSS aur JS andar), mobile-first, bina placeholder ya adhoore hisse ke. localStorage, alert aur form submit use mat karo. User ka naam ya text innerHTML mein mat daalo. Code ek ```html block mein do. Agar koi galti ya badlav theek kiya ho to block ke baad ek line likho: SABAK: <aage ke liye chhota niyam>.";
+
+const BASE=`Ek hi complete HTML file do (CSS aur JS andar) jab tak user alag-alag files na maange. Mobile-first, bina placeholder ya adhoore hisse ke. localStorage, alert aur form submit use mat karo. User ka naam ya text innerHTML mein mat daalo.
+Agar user ek file banwaye to code ek \`\`\`html block mein do.
+Agar user GitHub par files save karne ka order de ya alag-alag files (jaise index.html, style.css, app.js) maange, to har file ke upar bilkul is format mein likho:
+FILE: folder/filename.ext
+\`\`\`lang
+...file ka poora code...
+\`\`\`
+Agar koi galti ya badlav theek kiya ho to aakhir mein ek line likho: SABAK: <aage ke liye chhota niyam>.`;
+
 let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{}};
-let canSave=true,code="",task="",agent=0,sabak="",busy=false;
+let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
 try{const s=localStorage.getItem("mm2");if(s)db=JSON.parse(s)}catch(e){canSave=false}
 
 function store(){push();if(!canSave)return;try{localStorage.setItem("mm2",JSON.stringify(db))}catch(e){say("Browser mein jagah nahi bachi. Backup download karein.")}}
 function say(t){const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"})}
 const today=()=>new Date().toDateString();
 function norm(){db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];db.projects??=[]}
-// Bani-banayi skills: har mantri ko ek baar apne aap lagti hain
+
 function pack(){
   const P={
   "Design":"Vishay ke hisab se rang aur font chuno, ghisa-pita template nahi. 4-6 rang, zyada se zyada 2 font. Ek hi cheez khaas, baaki saada.",
   "Suvidha":"Sahi button aur label. Focus saaf dikhe. Zoom aur paste band mat karo. Error ke saath theek karne ka tareeka. Mitane par Undo ya confirm (confirm() nahi). Lamba ya khaali text layout na tode.",
   "Code":"Code chhote saaf functions mein. Har input jaancho, khaali aur galat bhi. Hisaab mein decimal ka dhyan. Button do baar dabne par gadbad na ho. Jawab dene se pehle har feature dimaag mein chalao.",
   "Suraksha":"User ka text textContent se dikhao. eval mat use karo. Code mein key ya password kabhi mat likho. Bahari script sirf cdnjs se, tay version ke saath.",
-  "3D Game":"Delta time se chaal. Har ungli ka alag pointerId. Takkar ka aakaar dikhne wale aakaar jaisa. Geometry dobara istemal karo aur hatne par dispose. Restart sab kuch reset kare. Dushman rukawat mein na phanse."};
+  "3D Game":"Delta time se chaal. Har ungli ka alag pointerId. Takkar ka aakaar dikhne wale aakaar jaisa. Geometry dobara istemal karo aur hatne par dispose. Restart sab kuch reset kare. Dushman rukawat mein na phanse.",
+  "GitHub Auto-Save":"Jab user GitHub par save karne ko kahe, to har file ke upar FILE: path/filename likhkar complete code block do taaki system khud GitHub API se save kar sake."};
   Object.assign(P,{
   "Supabase":"Har table par RLS aur sirf apni row wali policy. Code mein sirf publishable key, secret kabhi nahi. SQL alag se do. Har request ka error dikhao.",
   "Gemini API":"REST generateContent istemal karo, model gemini-3.8-flash (1.5 wale band hain), key x-goog-api-key header mein. Key user se password box mein lo, code mein mat likho. 429 aur 503 par saaf message aur ruk kar dobara koshish. Khaali jawab sambhalo.",
   "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. Animation kisi kaam ko batane ke liye ho, har cheez par nahi. prefers-reduced-motion maano.",
   "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha. Jhoothe review, ginti ya offer mat banao; jaankari na ho to khali jagah chhodo."});
   for(const [name,text] of Object.entries(P)){const k=db.skills.find(k=>k.name===name);if(!k)db.skills.push({name,text});else if(name==="Gemini API")k.text=text}
-  const give={"Code Mantri":["Code","Suraksha","Suvidha"],"Design Mantri":["Design","Suvidha"],"3D Game Mantri":["3D Game","Code"]};
+  const give={"Code Mantri":["Code","Suraksha","Suvidha","GitHub Auto-Save"],"Design Mantri":["Design","Suvidha"],"3D Game Mantri":["3D Game","Code","GitHub Auto-Save"]};
   for(const a of db.agents)if(give[a.name]&&!a.pack){a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];a.pack=1}
 }
 norm();pack();
+
 function showCount(){$("count").textContent="Aaj ki API calls: "+(db.calls[today()]||0)}
 function list(sel=0){$("agent").replaceChildren(...db.agents.map((a,i)=>new Option(a.name+" ("+a.lessons.length+" sabak)",i)));$("agent").value=sel;fill()}
 function fill(){const a=db.agents[$("agent").value];$("name").value=a.name;$("role").value=a.role;$("lessons").value=a.lessons.join("\n");
@@ -140,9 +165,8 @@ const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w
 function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).length;return n/(x.size+y.size-n||1)}
 
 async function ask(system,text){
-  // Chhota kaam Lite ko, kathin kaam bade model ko; ek ki limit khatam ho to doosra
   const main=$("model").value.trim(),lite="gemini-3.5-flash-lite";
-  const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase/i.test(task);
+  const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase|github/i.test(task);
   const models=[...new Set(hard?[main,lite]:[lite,main])];
   let r;
   for(const model of models){
@@ -168,6 +192,52 @@ async function ask(system,text){
   return out;
 }
 
+// GitHub par single ya multiple files upload karne ka function
+async function pushFilesToGitHub(fileList){
+  const repo=$("repo").value.trim(),token=$("token").value.trim();
+  if(!repo||!token){
+    say("⚠️ GitHub par save karne ke liye Settings mein Repo aur Token dalein.");
+    return false;
+  }
+  let okCount=0;
+  for(const item of fileList){
+    const cleanPath=item.path.replace(/^\/+/,"");
+    const url="https://api.github.com/repos/"+repo+"/contents/"+encodeURI(cleanPath);
+    const headers={Authorization:"Bearer "+token,"Content-Type":"application/json"};
+    say("🚀 GitHub par bhej raha hoon: "+cleanPath+" ...");
+    const old=await fetch(url,{headers,cache:"no-store"});
+    const sha=old.ok?(await old.json()).sha:undefined;
+    const content=btoa(Array.from(new TextEncoder().encode(item.content),b=>String.fromCharCode(b)).join(""));
+    const r=await fetch(url,{method:"PUT",headers,body:JSON.stringify({message:"Mantrimandal Auto-Save: "+cleanPath,content,sha})});
+    if(r.ok){
+      okCount++;
+      say("✅ GitHub par save ho gaya: "+cleanPath);
+    }else{
+      const errData=await r.json().catch(()=>({}));
+      say("❌ GitHub fail ("+cleanPath+"): "+(errData.message||r.status));
+    }
+  }
+  return okCount>0;
+}
+
+// AI ke jawab se multiple FILE: blocks ya single HTML nikalna
+function extractFiles(raw){
+  const extracted=[];
+  const re=/FILE:\s*([^\n\r`]+)\s*\n```[a-zA-Z0-9_-]*\n([\s\S]*?)```/gi;
+  let m;
+  while((m=re.exec(raw))!==null){
+    extracted.push({path:m[1].trim(),content:m[2].trim()});
+  }
+  if(extracted.length>0)return extracted;
+
+  const page=raw.match(/(?:<!DOCTYPE html|<html)[\s\S]*<\/html>/i);
+  if(page){
+    const defName=(cur()?.name||"index").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html";
+    return [{path:defName,content:page[0].trim()}];
+  }
+  return [];
+}
+
 function runTest(html){
   return new Promise(done=>{
     const errs=[],f=$("view");let loaded=false;
@@ -184,27 +254,46 @@ onload=()=>{parent.postMessage({ready:1},"*");setTimeout(()=>[...document.queryS
   });
 }
 
-// Code mantri se code lo, browser mein jaancho, error ho to hi dobara poochho
 async function build(prompt){
   const a=db.agents[agent];
   const near=[...a.lessons].reverse().sort((x,y)=>like(task,y)-like(task,x)).slice(0,5);
   const skills=db.skills.filter(k=>a.skills?.includes(k.name)||extra.includes(k.name)).map(k=>k.name+": "+k.text).join("\n");
   const system=a.role+"\n"+skills+"\n"+BASE+(near.length?"\nPichhle sabak:\n- "+near.join("\n- "):"");
   let next=prompt;
+
   for(let i=1;i<=3;i++){
     say("💻 "+a.name+" kaam kar raha hai ("+i+"/3)");
     const raw=await ask(system,next);
-    // Code ke andar bhi ``` ho sakta hai, isliye </html> tak lo
-    const page=raw.match(/(?:<!DOCTYPE html>|<html)[\s\S]*<\/html>/i);
-    const m=page?[raw,page[0]]:null;
-    if(!m)throw new Error("Jawab mein code nahi mila. Dobara chalayein.");
-    code=m[1].trim();
+    const parsed=extractFiles(raw);
+    if(!parsed.length)throw new Error("Jawab mein code nahi mila. Dobara chalayein.");
+
+    filesToPush=parsed;
+    const htmlFile=parsed.find(f=>/\.html?$/i.test(f.path))||parsed[0];
+    code=htmlFile.content;
     sabak=raw.match(/SABAK:\s*(.+)/)?.[1].trim()||sabak;
     $("after").hidden=false;
-    const errs=await runTest(code);
-    if(!errs.length){keep();say("✅ Browser jaanch mein error nahi mila. Khud chalakar dekhein.");return}
-    say("🧪 Error mile:\n"+errs.join("\n"));
-    next=prompt+"\nTumhara code:\n"+code+"\nYe errors theek karo:\n"+errs.join("\n");
+
+    // Agar HTML hai to browser mein test karein
+    if(/<html|<!DOCTYPE/i.test(code)){
+      const errs=await runTest(code);
+      if(!errs.length){
+        keep();
+        say("✅ Browser jaanch mein error nahi mila.");
+        if($("autogit").checked||/github|save|push/i.test(task)){
+          await pushFilesToGitHub(filesToPush);
+        }
+        return;
+      }
+      say("🧪 Error mile:\n"+errs.join("\n"));
+      next=prompt+"\nTumhara code:\n"+code+"\nYe errors theek karo:\n"+errs.join("\n");
+    }else{
+      keep();
+      say("✅ "+parsed.length+" file(s) taiyar ho gayi hain.");
+      if($("autogit").checked||/github|save|push/i.test(task)){
+        await pushFilesToGitHub(filesToPush);
+      }
+      return;
+    }
   }
   say("⚠️ Error abhi baaki hain. Neeche badlav likhkar dobara karwayein.");
 }
@@ -215,17 +304,24 @@ async function work(job){
   try{await job()}catch(e){say("Ruk gaya: "+e.message)}
   busy=false;lock(false);
 }
-const needKey=()=>{if(!$("key").value.trim()){tabs[3].click();alert("Pehle Settings mein API key likhein.")}
+const needKey=()=>{if(!$("key").value.trim()){tabs[3].click();alert("Pehle Settings mein Gemini API key likhein.")}
   if(!$("key").value.trim())throw new Error("Pehle API key likhein.")};
 
 $("run").onclick=()=>work(async()=>{
-  task=$("task").value.trim();agent=+$("agent").value;sabak="";code="";
+  task=$("task").value.trim();agent=+$("agent").value;sabak="";code="";filesToPush=[];
   if(!task)return say("Kaam likhein.");
   $("log").textContent="";$("after").hidden=true;extra=[];
   if($("auto").checked){agent=await route(task);$("agent").value=agent;fill();say("👑 Kaam mila: "+db.agents[agent].name+(extra.length?" + "+extra.join(", "):""))}
   const mine=db.library.filter(x=>x.agent===db.agents[agent].name);
   const same=mine.find(x=>x.task.toLowerCase()===task.toLowerCase());
-  if(same){code=same.code;keep();$("after").hidden=false;say("📚 Ye kaam yaad hai. 0 API call.");await runTest(code);return}
+  if(same){
+    code=same.code;
+    filesToPush=[{path:(cur()?.name||"index").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html",content:code}];
+    keep();$("after").hidden=false;say("📚 Ye kaam yaad hai. 0 API call.");
+    await runTest(code);
+    if($("autogit").checked||/github|save|push/i.test(task))await pushFilesToGitHub(filesToPush);
+    return;
+  }
   needKey();
   let prompt="Kaam: "+task;
   if($("big").checked){const plan=await ask("Tum Pradhan Mantri ho. Hinglish mein chhota plan aur jaanch-suchi do, chhooti baatein jodo. Code mat likho.",task);say("👑 Plan\n"+plan);$("yes").hidden=false;await new Promise(ok=>$("yes").onclick=ok);$("yes").hidden=true;prompt+="\nPlan: "+plan}
@@ -265,14 +361,16 @@ $("copy").onclick=async()=>{
 $("dl").onclick=()=>download("project.html",code);
 $("export").onclick=()=>download("mantrimandal-backup.json",JSON.stringify(db));
 $("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();projects();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
+
 const cur=()=>db.projects[$("project").value];
 function projects(sel=""){$("project").replaceChildren(new Option("Bina project",""),...db.projects.map((p,i)=>new Option("📁 "+p.name,i)));$("project").value=sel}
-// Project mein naya code rakho, purana version Undo ke liye
 function keep(){const p=cur();if(!p||p.code===code)return;if(p.code)p.old=[...p.old,p.code].slice(-5);p.code=code;p.task=task;store()}
 function show(){$("after").hidden=$("view").hidden=!code;if(code)runTest(code)}
+
 const tabs=[...document.querySelectorAll("nav button")];
 tabs.forEach((b,n)=>b.onclick=()=>{tabs.forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("[data-tab]").forEach(d=>d.hidden=+d.dataset.tab!==n)});
-$("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";agent=+$("agent").value;sabak="";$("log").textContent="";show()};
+
+$("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";filesToPush=code?[{path:(p.name||"index")+".html",content:code}]:[];agent=+$("agent").value;sabak="";$("log").textContent="";show()};
 $("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[0].click()};
 let psure=0;
 $("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>$("pdel").textContent="Chuna hua project hatao",3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
@@ -281,20 +379,27 @@ $("size").onclick=()=>$("view").classList.toggle("phone");
 $("sadd").onclick=()=>{const n=$("sname").value.trim(),t=$("stext").value.trim();if(!n||!t)return;db.skills=db.skills.filter(k=>k.name!==n).concat({name:n,text:t});store();fill();$("sname").value=$("stext").value=""};
 $("save").addEventListener("click",()=>{if(busy)return;db.agents[$("agent").value].skills=[...document.querySelectorAll("#ticks input:checked")].map(c=>c.value);store()},true);
 $("mic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return say("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>$("task").value+=" "+e.results[0][0].transcript;r.onerror=()=>say("Awaaz nahi sun paya. Mic permission dekhein.");r.start()};
+
 $("push").onclick=()=>work(async()=>{
-  const repo=$("repo").value.trim(),token=$("token").value.trim();
-  if(!repo||!token)return say("Repo aur token likhein.");
-  const path="projects/"+(cur()?.name||"project").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html";
-  const url="https://api.github.com/repos/"+repo+"/contents/"+encodeURI(path),headers={Authorization:"Bearer "+token};
-  const old=await fetch(url,{headers,cache:"no-store"});
-  const sha=old.ok?(await old.json()).sha:undefined;
-  const content=btoa(Array.from(new TextEncoder().encode(code),b=>String.fromCharCode(b)).join(""));
-  const r=await fetch(url,{method:"PUT",headers,body:JSON.stringify({message:"Mantrimandal: "+path,content,sha})});
-  say(r.ok?"✅ GitHub par chala gaya: "+path:"GitHub ne mana kiya ("+r.status+"). Repo ka naam aur token ki permission dekhein.");
+  if(!filesToPush.length&&code){
+    filesToPush=[{path:"projects/"+(cur()?.name||"project").replace(/[^\p{L}\p{M}\p{N}-]+/gu,"-")+".html",content:code}];
+  }
+  if(!filesToPush.length)return say("Bhejne ke liye koi file nahi hai.");
+  await pushFilesToGitHub(filesToPush);
 });
+
 // Cloud sync: login ke baad har badlav Supabase mein jata hai
 let session=null,timer,sending=Promise.resolve();
-try{$("surl").value=localStorage.getItem("mm-url")||"";$("skey").value=localStorage.getItem("mm-key")||""}catch(e){}
+try{
+  $("surl").value=localStorage.getItem("mm-url")||"";
+  $("skey").value=localStorage.getItem("mm-key")||"";
+  $("repo").value=localStorage.getItem("mm-repo")||"";
+  $("token").value=localStorage.getItem("mm-gh-token")||"";
+}catch(e){}
+
+$("repo").onchange=()=>{try{localStorage.setItem("mm-repo",$("repo").value.trim())}catch(e){};push()};
+$("token").onchange=()=>{try{localStorage.setItem("mm-gh-token",$("token").value.trim())}catch(e){};push()};
+
 const base=()=>$("surl").value.trim().replace(/\/(rest\/v1)?\/*$/,"");
 async function auth(type,body){
   const r=await fetch(base()+"/auth/v1/token?grant_type="+type,{method:"POST",headers:{apikey:$("skey").value.trim(),"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -308,14 +413,13 @@ async function rest(path,opt={},again=true){
 }
 async function upload(){
   const {calls,...data}=db;
-  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:$("key").value.trim()}})});
+  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:$("key").value.trim(),repo:$("repo").value.trim(),gh_token:$("token").value.trim()}})});
   $("cloud").textContent="✅ Cloud mein save: "+new Date().toLocaleTimeString();
 }
 function push(){
   if(!session)return;clearTimeout(timer);
   timer=setTimeout(()=>sending=sending.then(upload).catch(e=>$("cloud").textContent="⚠️ Cloud save nahi hua: "+e.message),1000);
 }
-// Login par cloud aur phone ka data jodo, kuch bhi mite nahi
 function merge(c){
   const join=(a,b,key)=>[...new Map([...b,...a].map(x=>[key(x),x])).values()];
   db.agents=join(c.agents||[],db.agents,x=>x.name).map(a=>({...a,lessons:[...new Set([...a.lessons,...(db.agents.find(x=>x.name===a.name)?.lessons||[])])]}));
@@ -329,13 +433,23 @@ $("login").onclick=()=>work(async()=>{
   try{
     await auth("password",{email:$("mail").value.trim(),password:$("pass").value});
     const rows=await (await rest("brain?select=data")).json();
-    if(rows.length){merge(rows[0].data);if(!$("key").value)$("key").value=rows[0].data.gemini||""}
+    if(rows.length){
+      merge(rows[0].data);
+      if(!$("key").value)$("key").value=rows[0].data.gemini||"";
+      if(!$("repo").value)$("repo").value=rows[0].data.repo||"";
+      if(!$("token").value)$("token").value=rows[0].data.gh_token||"";
+    }
     await upload();
-    try{localStorage.setItem("mm-url",base());localStorage.setItem("mm-key",$("skey").value.trim());localStorage.setItem("mm-mail",$("mail").value.trim())}catch(e){}
+    try{
+      localStorage.setItem("mm-url",base());
+      localStorage.setItem("mm-key",$("skey").value.trim());
+      localStorage.setItem("mm-mail",$("mail").value.trim());
+      localStorage.setItem("mm-repo",$("repo").value.trim());
+      localStorage.setItem("mm-gh-token",$("token").value.trim());
+    }catch(e){}
     $("pass").value="";store();list();projects();$("project").onchange();
   }catch(e){session=null;$("cloud").textContent="⚠️ "+e.message}
 });
-// Ek baar setup ke baad sirf password poochho
 $("key").onchange=push;
 try{$("mail").value=localStorage.getItem("mm-mail")||""}catch(e){}
 $("lock").hidden=!($("surl").value&&$("skey").value&&$("mail").value);
