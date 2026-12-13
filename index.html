@@ -102,7 +102,19 @@ function store(){push();if(!canSave)return;try{localStorage.setItem("mm2",JSON.s
 function say(t){const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"})}
 const today=()=>new Date().toDateString();
 function norm(){db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];db.projects??=[]}
-norm();
+// Bani-banayi skills: har mantri ko ek baar apne aap lagti hain
+function pack(){
+  const P={
+  "Design":"Vishay ke hisab se rang aur font chuno, ghisa-pita template nahi. 4-6 rang, zyada se zyada 2 font. Ek hi cheez khaas, baaki saada.",
+  "Suvidha":"Sahi button aur label. Focus saaf dikhe. Zoom aur paste band mat karo. Error ke saath theek karne ka tareeka. Mitane par Undo ya confirm (confirm() nahi). Lamba ya khaali text layout na tode.",
+  "Code":"Code chhote saaf functions mein. Har input jaancho, khaali aur galat bhi. Hisaab mein decimal ka dhyan. Button do baar dabne par gadbad na ho. Jawab dene se pehle har feature dimaag mein chalao.",
+  "Suraksha":"User ka text textContent se dikhao. eval mat use karo. Code mein key ya password kabhi mat likho. Bahari script sirf cdnjs se, tay version ke saath.",
+  "3D Game":"Delta time se chaal. Har ungli ka alag pointerId. Takkar ka aakaar dikhne wale aakaar jaisa. Geometry dobara istemal karo aur hatne par dispose. Restart sab kuch reset kare. Dushman rukawat mein na phanse."};
+  for(const [name,text] of Object.entries(P))if(!db.skills.some(k=>k.name===name))db.skills.push({name,text});
+  const give={"Code Mantri":["Code","Suraksha","Suvidha"],"Design Mantri":["Design","Suvidha"],"3D Game Mantri":["3D Game","Code"]};
+  for(const a of db.agents)if(give[a.name]&&!a.pack){a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];a.pack=1}
+}
+norm();pack();
 function showCount(){$("count").textContent="Aaj ki API calls: "+(db.calls[today()]||0)}
 function list(sel=0){$("agent").replaceChildren(...db.agents.map((a,i)=>new Option(a.name+" ("+a.lessons.length+" sabak)",i)));$("agent").value=sel;fill()}
 function fill(){const a=db.agents[$("agent").value];$("name").value=a.name;$("role").value=a.role;$("lessons").value=a.lessons.join("\n");
@@ -218,7 +230,7 @@ $("del").onclick=()=>{if(busy||db.agents.length<2)return;if(!sure){sure=true;$("
 function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()}
 $("dl").onclick=()=>download("project.html",code);
 $("export").onclick=()=>download("mantrimandal-backup.json",JSON.stringify(db));
-$("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();projects();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
+$("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();projects();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
 const cur=()=>db.projects[$("project").value];
 function projects(sel=""){$("project").replaceChildren(new Option("Bina project",""),...db.projects.map((p,i)=>new Option("📁 "+p.name,i)));$("project").value=sel}
 // Project mein naya code rakho, purana version Undo ke liye
@@ -276,6 +288,7 @@ function merge(c){
   db.skills=join(c.skills||[],db.skills,x=>x.name);
   db.projects=join(c.projects||[],db.projects,x=>x.name);
   db.library=join(c.library||[],db.library,x=>x.agent+"|"+x.task);
+  pack();
 }
 $("login").onclick=()=>work(async()=>{
   $("cloud").textContent="Jud raha hai...";session=null;
