@@ -294,7 +294,7 @@ iframe.phone{width:360px;max-width:100%}
   <section>
     <h3>🧠 Gemini AI & Backup</h3>
     <input id="key" type="password" placeholder="Gemini API key" autocomplete="off">
-    <input id="model" value="gemini-2.0-flash" aria-label="Model">
+    <input id="model" value="gemini-3.8-flash" aria-label="Model">
     <button id="export">Backup Download (.json)</button>
     <input id="import" type="file" accept=".json">
   </section>
@@ -617,7 +617,7 @@ function pack(){
   "GitHub Master":"Multi-file projects ko alag-alag clean files (FILE: index.html, FILE: style.css, FILE: app.js) mein baant kar do. Active repo mein hi kaam karo; jab tak user explicitly nayi repo banane ko na kahe NEW_REPO mat likho."};
   Object.assign(P,{
   "Supabase":"Har table par RLS aur sirf apni row wali policy. Code mein sirf publishable key, secret kabhi nahi. SQL alag se do. Har request ka error dikhao.",
-  "Gemini API":"REST generateContent istemal karo, model gemini-2.0-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
+  "Gemini API":"REST generateContent istemal karo, model gemini-3.8-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
   "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. prefers-reduced-motion maano.",
   "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha."});
   for(const [name,text] of Object.entries(P)){
@@ -649,8 +649,8 @@ function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).leng
 
 async function ask(system,text,silent=false){
   let main=$("model").value.trim();
-  if(!main||main==="gemini-3.8-flash"||main==="gemini-2.5-flash")main="gemini-2.0-flash";
-  const lite="gemini-2.0-flash";
+  if(!main||main==="gemini-2.0-flash"||main==="gemini-2.5-flash")main="gemini-3.8-flash";
+  const lite="gemini-3.8-flash";
   const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase|github|repo/i.test(text);
   const models=[...new Set(hard?[main,lite]:[lite,main])];
   let r;
@@ -1090,7 +1090,7 @@ tabs.forEach((b,n)=>b.onclick=()=>{
 $("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";filesToPush=code?[{path:(p.name||"index")+".html",content:code}]:[];agent=+$("agent").value;sabak="";$("log").textContent="";show()};
 $("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[1].click()};
 let psure=0;
-$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>{psure=Date.now();$("pdel").textContent="Hatao"},3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
+$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>$("pdel").textContent="Hatao",3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
 $("undo").onclick=()=>{const p=cur();if(!p?.old.length)return say("Undo ke liye project chunein.");code=p.code=p.old.pop();store();show()};
 $("size").onclick=()=>$("view").classList.toggle("phone");
 $("sadd").onclick=()=>{
