@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mantrimandal — Full GitHub Control</title>
+<title>Mantrimandal — AI Mukhiya & GitHub Control</title>
 <style>
-:root{--bg:#f3f4fb;--card:#fff;--ink:#171a3d;--line:#dde0f0;--go:#4a3fd1;--soft:#ecebfd;--bad:#d93025;--ok:#1e8e3e}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1126;--card:#191c3a;--ink:#eceeff;--line:#2e335c;--go:#7569f0;--soft:#262a55;--bad:#f28b82;--ok:#81c995}}
+:root{--bg:#f3f4fb;--card:#fff;--ink:#171a3d;--line:#dde0f0;--go:#4a3fd1;--soft:#ecebfd;--bad:#d93025;--ok:#1e8e3e;--user-msg:#4a3fd1;--bot-msg:#ffffff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1126;--card:#191c3a;--ink:#eceeff;--line:#2e335c;--go:#7569f0;--soft:#262a55;--bad:#f28b82;--ok:#81c995;--user-msg:#5b50d6;--bot-msg:#1f2347}}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:760px;padding:0 14px 96px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
-h1{margin:0;font-size:21px}h1::before{content:"👑 "}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 0;position:sticky;top:0;background:var(--bg);z-index:15}
+h1{margin:0;font-size:20px}h1::before{content:"👑 "}
 h3{margin:0 0 8px;font-size:16px}
 section{background:var(--card);border-radius:18px;padding:15px;margin-bottom:12px;border:1px solid var(--line)}
 input,textarea,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px 12px;width:100%;margin-top:8px}
@@ -22,8 +22,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
 input[type=checkbox]{width:auto;margin-right:6px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:20}
-nav button{margin:0;background:none;font-size:12px;padding:9px 4px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:3px;padding:7px 6px calc(7px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:20}
+nav button{margin:0;background:none;font-size:11.5px;padding:9px 2px}
 nav button.on{background:var(--go);color:#fff}
 #log p{background:var(--card);border-radius:12px;padding:11px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--go);margin:8px 0}
 iframe{display:block;width:100%;height:460px;border:1px solid var(--line);border-radius:16px;background:#fff;margin:10px auto}
@@ -32,6 +32,18 @@ iframe.phone{width:360px;max-width:100%}
 .item-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:13px}
 .item-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:var(--soft);font-weight:700}
+
+/* Chat UI Styles */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:420px;background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden}
+.chat-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.chat-box{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.msg.user{align-self:flex-end;background:var(--user-msg);color:#fff;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--bot-msg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg .meta{display:block;font-size:10px;opacity:0.7;margin-top:4px}
+.chat-bar{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line);background:var(--card);align-items:flex-end}
+.chat-bar textarea{margin:0;resize:none;max-height:110px;border-radius:14px;padding:10px 12px}
+.chat-bar button{margin:0;width:44px;height:44px;padding:0;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -55,22 +67,41 @@ iframe.phone{width:360px;max-width:100%}
   </div>
 </header>
 
-<!-- TAB 0: BANAO (AI AGENT WORKSPACE) -->
+<!-- TAB 0: MUKHIYA CHAT (GEMINI-STYLE ASSISTANT UI) -->
 <div data-tab="0">
+  <div class="chat-wrap">
+    <div class="chat-top">
+      <div>
+        <b style="font-size:14px">👑 Pradhan Mukhiya (AI Assistant)</b>
+        <div id="chatSyncState" style="font-size:11px;opacity:.75">Cloud Memory Ready</div>
+      </div>
+      <button id="clearChatBtn" class="sm danger">🗑️ Clear Chat</button>
+    </div>
+    <div id="chatBox" class="chat-box" aria-live="polite"></div>
+    <div class="chat-bar">
+      <button id="chatMic" title="Bolkar likhein">🎤</button>
+      <textarea id="chatInput" rows="1" placeholder="Mukhiya se baat karein ya order dein..."></textarea>
+      <button id="chatSend" class="main" title="Bhejein">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1: BANAO (DIRECT WORKSPACE & PREVIEW) -->
+<div data-tab="1" hidden>
   <section>
     <label style="display:block"><input type="checkbox" id="auto" checked>👑 Pradhan khud mantri aur skill chune</label>
     <div class="row">
       <select id="agent" aria-label="Mantri chunein"></select>
       <select id="project" aria-label="Project chunein"></select>
     </div>
-    <textarea id="task" rows="4" placeholder="Order dein... (Jaise: 'tapu-game naam ki nayi repo banao aur 3D game save karo' ya 'purani index.html padh kar usme dark mode jodo')"></textarea>
+    <textarea id="task" rows="4" placeholder="Direct kaam likhein..."></textarea>
     <div class="row">
       <button id="mic">🎤 Bolkar likhein</button>
       <label style="margin-top:8px;font-size:13px"><input type="checkbox" id="big">Pehle plan dikhao</label>
     </div>
     <div class="row" style="margin-top:6px">
       <label style="font-size:13px"><input type="checkbox" id="autogit" checked>🚀 Kaam bante hi GitHub par save karo</label>
-      <label style="font-size:13px"><input type="checkbox" id="useRepoCtx" checked>📂 Repo ki files ko context mein lo</label>
+      <label style="font-size:13px"><input type="checkbox" id="useRepoCtx" checked>📂 Repo files context</label>
     </div>
     <button id="run" class="main">Kaam shuru karo</button>
   </section>
@@ -95,9 +126,8 @@ iframe.phone{width:360px;max-width:100%}
   </section>
 </div>
 
-<!-- TAB 1: GITHUB CONTROL CENTER (ALL 7 FEATURES) -->
-<div data-tab="1" hidden>
-  <!-- 1. Repo Switcher & Creator -->
+<!-- TAB 2: GITHUB CONTROL CENTER -->
+<div data-tab="2" hidden>
   <section>
     <h3>🐙 1. Repositories Manager</h3>
     <div class="row">
@@ -118,7 +148,6 @@ iframe.phone{width:360px;max-width:100%}
     <p id="ghPagesUrl" style="font-size:13px;margin:8px 0 0;word-break:break-all"></p>
   </section>
 
-  <!-- 2. Branch Manager -->
   <section>
     <h3>🌿 2. Branch Control</h3>
     <div class="row">
@@ -128,7 +157,6 @@ iframe.phone{width:360px;max-width:100%}
     </div>
   </section>
 
-  <!-- 3. File Explorer & Reader -->
   <section>
     <h3>📂 3. Repo Files & Folder Explorer</h3>
     <div class="row">
@@ -147,7 +175,6 @@ iframe.phone{width:360px;max-width:100%}
     </div>
   </section>
 
-  <!-- 4. Binary / 3D Model / Media Uploader -->
   <section>
     <h3>📦 4. 3D Model (.glb) / Image Uploader</h3>
     <input id="ghAssetFolder" value="assets" placeholder="Folder ka naam (jaise: assets ya models)">
@@ -155,14 +182,12 @@ iframe.phone{width:360px;max-width:100%}
     <button id="ghUploadAsset" class="main">⬆️ Seedhe GitHub Par Upload Karo</button>
   </section>
 
-  <!-- 5. Commit History & Rollback -->
   <section>
-    <h3>🕒 5. Commit History & Rollback (Time Machine)</h3>
+    <h3>🕒 5. Commit History & Rollback</h3>
     <button id="ghLoadCommits">📜 Pichhle Commits Dekho</button>
     <div id="ghCommitList" class="item-list"></div>
   </section>
 
-  <!-- 6. GitHub Issues & Tasks -->
   <section>
     <h3>📌 6. GitHub Issues (Project To-Do)</h3>
     <div class="row">
@@ -173,15 +198,14 @@ iframe.phone{width:360px;max-width:100%}
     <div id="ghIssueList" class="item-list"></div>
   </section>
 
-  <!-- Danger Zone -->
   <section style="border-color:var(--bad)">
     <h3 style="color:var(--bad)">⚠️ Danger Zone</h3>
     <button id="ghDeleteRepo" class="danger">🗑️ Chuni Hui Repo Delete Karein</button>
   </section>
 </div>
 
-<!-- TAB 2: MANTRI & SKILLS -->
-<div data-tab="2" hidden>
+<!-- TAB 3: MANTRI & SKILLS -->
+<div data-tab="3" hidden>
   <section>
     <h3>🤖 Chune Hue Mantri Ko Badlein</h3>
     <input id="name" placeholder="Naam">
@@ -210,8 +234,8 @@ iframe.phone{width:360px;max-width:100%}
   </section>
 </div>
 
-<!-- TAB 3: SETTINGS -->
-<div data-tab="3" hidden>
+<!-- TAB 4: SETTINGS -->
+<div data-tab="4" hidden>
   <section>
     <h3>🐙 GitHub Connection</h3>
     <input id="repo" placeholder="Default Repo: username/repo">
@@ -237,7 +261,8 @@ iframe.phone{width:360px;max-width:100%}
 </div>
 
 <nav>
-  <button class="on">🛠️ Banao</button>
+  <button class="on">💬 Chat</button>
+  <button>🛠️ Banao</button>
   <button>🐙 GitHub</button>
   <button>🤖 Mantri</button>
   <button>⚙️ Settings</button>
@@ -269,7 +294,6 @@ async function ghApi(endpoint,opt={}){
   return d;
 }
 
-// 1. Load All User Repos
 async function loadAllRepos(){
   const listEl=$("ghRepoList");
   listEl.innerHTML='<option value="">Loading repos...</option>';
@@ -283,7 +307,6 @@ async function loadAllRepos(){
   await loadRepoTree();
 }
 
-// Create New Repository
 async function createNewRepo(name,isPrivate=false,desc="Created by Mantrimandal AI"){
   const clean=name.trim().replace(/[^a-zA-Z0-9._-]+/g,"-");
   if(!clean)throw new Error("Repo ka sahi naam likhein.");
@@ -298,7 +321,6 @@ async function createNewRepo(name,isPrivate=false,desc="Created by Mantrimandal 
   return d;
 }
 
-// Enable GitHub Pages
 async function enableGitHubPages(){
   const r=activeRepo();if(!r)throw new Error("Pehle repo chunein.");
   try{
@@ -311,7 +333,6 @@ async function enableGitHubPages(){
   }
 }
 
-// 2. Branch Control
 async function loadBranches(){
   const r=activeRepo();if(!r)return;
   const branches=await ghApi("/repos/"+r+"/branches");
@@ -331,7 +352,6 @@ async function createBranch(){
   say("✅ Nayi branch ban gayi: "+nb);
 }
 
-// 3. File Explorer & Reader
 async function loadRepoTree(){
   const r=activeRepo();if(!r)return;
   const sub=$("ghPathFilter").value.trim().replace(/^\/+|\/+$/g,"");
@@ -391,7 +411,6 @@ async function deleteGitHubFile(path,sha){
   await loadRepoTree();
 }
 
-// 4. Upload Binary Assets (.glb, images, audio)
 async function uploadBinaryAssets(){
   const r=activeRepo(),files=$("ghAssetFile").files;
   if(!r||!files.length)return alert("Pehle repo aur file chunein.");
@@ -413,7 +432,6 @@ async function uploadBinaryAssets(){
   await loadRepoTree();
 }
 
-// 5. Commit History & Rollback
 async function loadCommitHistory(){
   const r=activeRepo();if(!r)return;
   const commits=await ghApi("/repos/"+r+"/commits?sha="+encodeURIComponent(currentBranch)+"&per_page=15");
@@ -444,7 +462,6 @@ async function rollbackToCommit(commitSha){
   await loadRepoTree();
 }
 
-// 6. GitHub Issues
 async function loadIssues(){
   const r=activeRepo();if(!r)return;
   const issues=await ghApi("/repos/"+r+"/issues?state=open");
@@ -456,7 +473,7 @@ async function loadIssues(){
     const solveBtn=document.createElement("button");solveBtn.className="sm main";solveBtn.textContent="🤖 Solve";
     solveBtn.onclick=()=>{
       $("task").value="GitHub Issue #"+is.number+" solve karo: "+is.title+(is.body?"\nDetails: "+is.body:"");
-      tabs[0].click();
+      tabs[1].click();
     };
     const closeBtn=document.createElement("button");closeBtn.className="sm";closeBtn.textContent="✓";
     closeBtn.onclick=async()=>{await ghApi("/repos/"+r+"/issues/"+is.number,{method:"PATCH",body:JSON.stringify({state:"closed"})});loadIssues();};
@@ -488,14 +505,14 @@ FILE: path/filename.ext
 4. Agar koi galti sudhari ho to aakhir mein likho:
 SABAK: <chhota niyam>`;
 
-let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{}};
+let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{},chats:[]};
 let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
 try{const s=localStorage.getItem("mm2");if(s)db=JSON.parse(s)}catch(e){canSave=false}
 
 function store(){push();if(!canSave)return;try{localStorage.setItem("mm2",JSON.stringify(db))}catch(e){say("Browser mein jagah nahi bachi. Backup download karein.")}}
 function say(t){const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"})}
 const today=()=>new Date().toDateString();
-function norm(){db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];db.projects??=[]}
+function norm(){db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];db.projects??=[];db.chats??=[]}
 
 function pack(){
   const P={
@@ -523,24 +540,24 @@ $("ticks").replaceChildren(...db.skills.map(k=>{const l=document.createElement("
 const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w.length>2));
 function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).length;return n/(x.size+y.size-n||1)}
 
-async function ask(system,text){
+async function ask(system,text,silent=false){
   const main=$("model").value.trim(),lite="gemini-3.5-flash-lite";
-  const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase|github|repo/i.test(task);
+  const hard=$("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase|github|repo/i.test(text);
   const models=[...new Set(hard?[main,lite]:[lite,main])];
   let r;
   for(const model of models){
     const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
-    say("🧠 Model: "+model);
+    if(!silent)say("🧠 Model: "+model);
     for(const wait of [5,15,30,0]){
       db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
       r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":$("key").value.trim()},
         body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text}]}]})});
       if((r.status!==503&&r.status!==500)||!wait)break;
-      say("⏳ Model vyast hai, "+wait+"s mein dobara...");
+      if(!silent)say("⏳ Model vyast hai, "+wait+"s mein dobara...");
       await new Promise(ok=>setTimeout(ok,wait*1000));
     }
     if(![429,500,503,404].includes(r.status))break;
-    if(model!==models.at(-1))say("↪️ "+model+" nahi chala, doosra model try kar raha hoon.");
+    if(model!==models.at(-1)&&!silent)say("↪️ "+model+" nahi chala, doosra model try kar raha hoon.");
   }
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(r.status===429?"Free limit khatam. Thodi der baad chalayein.":d.error?.message||"Request fail ("+r.status+")");
@@ -613,7 +630,6 @@ async function build(prompt){
     say("💻 "+a.name+" kaam kar raha hai ("+i+"/3)");
     const raw=await ask(system,next);
 
-    // Check if AI asked to create a new GitHub repo
     const newRepoMatch=raw.match(/NEW_REPO:\s*([a-zA-Z0-9._-]+)/i);
     if(newRepoMatch){
       say("🐙 Nayi repository bana raha hoon: "+newRepoMatch[1]+" ...");
@@ -621,7 +637,6 @@ async function build(prompt){
       say("✅ Nayi repo taiyar: "+created.full_name);
     }
 
-    // Check if AI wants to read an existing file from GitHub first
     const readMatch=raw.match(/READ_FILE:\s*([^\n\r`]+)/i);
     if(readMatch&&!extractFiles(raw).length){
       const fpath=readMatch[1].trim();
@@ -662,15 +677,113 @@ async function build(prompt){
 
 async function work(job){
   if(busy)return;
-  busy=true;const lock=v=>["run","change","good","undo","push","project","pdel","agent","import"].forEach(i=>{if($(i))$(i).disabled=v});lock(true);
+  busy=true;const lock=v=>["run","change","good","undo","push","project","pdel","agent","import","chatSend"].forEach(i=>{if($(i))$(i).disabled=v});lock(true);
   try{await job()}catch(e){say("Ruk gaya: "+e.message)}
   busy=false;lock(false);
 }
-const needKey=()=>{if(!$("key").value.trim()){tabs[3].click();alert("Pehle Settings mein Gemini API key likhein.")}
+const needKey=()=>{if(!$("key").value.trim()){tabs[4].click();alert("Pehle Settings mein Gemini API key likhein.")}
   if(!$("key").value.trim())throw new Error("Pehle API key likhein.")};
 
-$("run").onclick=()=>work(async()=>{
-  task=$("task").value.trim();agent=+$("agent").value;sabak="";code="";filesToPush=[];
+// --- MUKHIYA CHAT ENGINE (DATABASE-SYNCED ASSISTANT) ---
+function renderChat(){
+  const box=$("chatBox");box.innerHTML="";
+  if(!db.chats.length){
+    const welcome=document.createElement("div");welcome.className="msg bot";
+    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nAap mujhse kisi bhi project par baat kar sakte hain, ideas le sakte hain, ya seedhe order de sakte hain (jaise: 'Ek 3D game banao aur GitHub par save kar do'). Hamari saari chat database mein safe rahegi.";
+    box.append(welcome);return;
+  }
+  for(const m of db.chats){
+    const div=document.createElement("div");
+    div.className="msg "+(m.role==="user"?"user":"bot");
+    div.textContent=m.text;
+    const meta=document.createElement("span");meta.className="meta";meta.textContent=m.time||"";
+    div.append(meta);
+    box.append(div);
+  }
+  box.scrollTop=box.scrollHeight;
+}
+
+function addChatMsg(role,text){
+  const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  db.chats.push({role,text,time});
+  if(db.chats.length>80)db.chats=db.chats.slice(-80);
+  store();
+  renderChat();
+}
+
+function clearChatHistory(silent=false){
+  db.chats=[];
+  store();
+  renderChat();
+  if(!silent)$("chatSyncState").textContent="🗑️ Chat history delete ho gayi";
+}
+
+$("clearChatBtn").onclick=()=>{
+  if(confirm("Kya aap saari chat history database se delete karna chahte hain?"))clearChatHistory();
+};
+
+async function handleChatSend(){
+  const txt=$("chatInput").value.trim();
+  if(!txt||busy)return;
+  needKey();
+  $("chatInput").value="";
+  addChatMsg("user",txt);
+
+  await work(async()=>{
+    const typing=document.createElement("div");typing.className="msg bot";typing.textContent="Mukhiya soch raha hai...";
+    $("chatBox").append(typing);$("chatBox").scrollTop=$("chatBox").scrollHeight;
+
+    const recentHistory=db.chats.slice(-12).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
+    const repoInfo=activeRepo()?("Active GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+"), Files: "+(repoFilesCache.join(", ")||"none")):"No GitHub repo connected yet";
+
+    const mukhiyaSys=`Tum 'Pradhan Mukhiya' ho — user ke ek samajhdar, dostana aur asli personal AI assistant (bilkul Gemini ki tarah).
+Hinglish mein seedha, saaf aur helpful jawab do.
+Context:
+- ${repoInfo}
+- Available Mantri: ${db.agents.map(a=>a.name).join(", ")}
+
+SPECIAL COMMANDS (Sirf tab use karo jab user action maange):
+1. Agar user chat history delete/clear karne ko kahe, to jawab ke aakhir mein ek nayi line par likho:
+CLEAR_CHAT
+2. Agar user koi app, game, code, ya file banane/badalne/GitHub par save karne ka order de, to user se pyar se bolo ki kaam shuru kar diya hai, aur jawab ke aakhir mein ek nayi line par bilkul aise likho:
+ORDER: <poora saaf order jo mantri ko dena hai>`;
+
+    try{
+      const reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+"\n\nUser ka naya message: "+txt,true);
+      typing.remove();
+
+      if(/CLEAR_CHAT/.test(reply)){
+        clearChatHistory(true);
+        addChatMsg("bot","Ji, maine hamari purani chat history database se saaf kar di hai! 🗑️");
+        return;
+      }
+
+      const orderMatch=reply.match(/ORDER:\s*(.+)/i);
+      const cleanReply=reply.replace(/ORDER:\s*.+/i,"").replace(/CLEAR_CHAT/g,"").trim();
+      if(cleanReply)addChatMsg("bot",cleanReply);
+
+      if(orderMatch){
+        const extractedOrder=orderMatch[1].trim();
+        addChatMsg("bot","⚙️ Mantriyon ko order bhej raha hoon: \""+extractedOrder+"\"...");
+        $("task").value=extractedOrder;
+        await executeBuildTask(extractedOrder);
+        const savedInfo=filesToPush.length?("Files GitHub par save ho gayi hain: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
+        addChatMsg("bot","✅ Kaam poora ho gaya! "+savedInfo+"\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya mujhe agla badlav bata sakte hain.");
+      }
+    }catch(e){
+      typing.remove();
+      addChatMsg("bot","⚠️ Dikkat aayi: "+e.message);
+    }
+  });
+}
+
+$("chatSend").onclick=handleChatSend;
+$("chatInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleChatSend()}};
+$("chatMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>{$("chatInput").value+=($("chatInput").value?" ":"")+e.results[0][0].transcript};r.start()};
+
+// Shared Build Runner (Used by both Chat Orders and Banao Tab)
+async function executeBuildTask(customTask){
+  task=customTask||$("task").value.trim();agent=+$("agent").value;sabak="";code="";filesToPush=[];
   if(!task)return say("Kaam likhein.");
   $("log").textContent="";$("after").hidden=true;extra=[];
   if($("auto").checked){agent=await route(task);$("agent").value=agent;fill();say("👑 Kaam mila: "+db.agents[agent].name+(extra.length?" + "+extra.join(", "):""))}
@@ -686,11 +799,13 @@ $("run").onclick=()=>work(async()=>{
   }
   needKey();
   let prompt="Kaam: "+task;
-  if($("big").checked){const plan=await ask("Tum Pradhan Mantri ho. Hinglish mein chhota plan aur jaanch-suchi do, chhooti baatein jodo. Code mat likho.",task);say("👑 Plan\n"+plan);$("yes").hidden=false;await new Promise(ok=>$("yes").onclick=ok);$("yes").hidden=true;prompt+="\nPlan: "+plan}
+  if($("big").checked){const plan=await ask("Tum Pradhan Mantri ho. Hinglish mein chhota plan aur jaanch-suchi do. Code mat likho.",task);say("👑 Plan\n"+plan);$("yes").hidden=false;await new Promise(ok=>$("yes").onclick=ok);$("yes").hidden=true;prompt+="\nPlan: "+plan}
   const best=mine.sort((x,y)=>like(task,y.task)-like(task,x.task))[0];
   if(best&&like(task,best.task)>=.4){say("📚 Milta-julta purana code saath bhej raha hoon.");prompt+="\nPehle pasand kiya gaya code:\n"+best.code}
   await build(prompt);
-});
+}
+
+$("run").onclick=()=>work(()=>executeBuildTask());
 
 $("change").onclick=()=>work(async()=>{
   const want=$("fix").value.trim();if(!want)return say("Badlav likhein.");
@@ -722,7 +837,7 @@ $("copy").onclick=async()=>{
 };
 $("dl").onclick=()=>download("project.html",code);
 $("export").onclick=()=>download("mantrimandal-backup.json",JSON.stringify(db));
-$("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();projects();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
+$("import").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.agents?.length||!d.library)throw 0;db={...d,calls:d.calls||{}};norm();pack();projects();renderChat();canSave=true;store();list();say("Backup wapas aa gaya.")}catch(x){say("Ye sahi backup file nahi hai.")}};
 
 const cur=()=>db.projects[$("project").value];
 function projects(sel=""){$("project").replaceChildren(new Option("Bina project",""),...db.projects.map((p,i)=>new Option("📁 "+p.name,i)));$("project").value=sel}
@@ -733,11 +848,11 @@ const tabs=[...document.querySelectorAll("nav button")];
 tabs.forEach((b,n)=>b.onclick=()=>{
   tabs.forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("[data-tab]").forEach(d=>d.hidden=+d.dataset.tab!==n);
-  if(n===1&&$("token").value.trim()&&$("ghRepoList").options.length<=1)loadAllRepos().catch(e=>say(e.message));
+  if(n===2&&$("token").value.trim()&&$("ghRepoList").options.length<=1)loadAllRepos().catch(e=>say(e.message));
 });
 
 $("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";filesToPush=code?[{path:(p.name||"index")+".html",content:code}]:[];agent=+$("agent").value;sabak="";$("log").textContent="";show()};
-$("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[0].click()};
+$("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[1].click()};
 let psure=0;
 $("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>$("pdel").textContent="Hatao",3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
 $("undo").onclick=()=>{const p=cur();if(!p?.old.length)return say("Undo ke liye project chunein.");code=p.code=p.old.pop();store();show()};
@@ -777,7 +892,7 @@ $("ghSendToAI").onclick=()=>{
   filesToPush=[{path,content:code}];
   task="File "+path+" ko update karo";
   $("ghFileViewer").hidden=true;
-  tabs[0].click();
+  tabs[1].click();
   $("after").hidden=false;
   say("📄 File "+path+" AI editor mein load ho gayi hai. Neeche badlav likhkar 'Badlav karo' dabayein.");
 };
@@ -824,11 +939,13 @@ async function rest(path,opt={},again=true){
 async function upload(){
   const {calls,...data}=db;
   await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:$("key").value.trim(),repo:activeRepo(),gh_token:$("token").value.trim()}})});
-  $("cloud").textContent="✅ Cloud mein save: "+new Date().toLocaleTimeString();
+  const t=new Date().toLocaleTimeString();
+  $("cloud").textContent="✅ Cloud mein save: "+t;
+  $("chatSyncState").textContent="☁️ Cloud Synced ("+t+")";
 }
 function push(){
   if(!session)return;clearTimeout(timer);
-  timer=setTimeout(()=>sending=sending.then(upload).catch(e=>$("cloud").textContent="⚠️ Cloud save nahi hua: "+e.message),1000);
+  timer=setTimeout(()=>sending=sending.then(upload).catch(e=>{$("cloud").textContent="⚠️ Cloud save nahi hua: "+e.message;$("chatSyncState").textContent="⚠️ Sync Error"}),1000);
 }
 function merge(c){
   const join=(a,b,key)=>[...new Map([...b,...a].map(x=>[key(x),x])).values()];
@@ -836,6 +953,7 @@ function merge(c){
   db.skills=join(c.skills||[],db.skills,x=>x.name);
   db.projects=join(c.projects||[],db.projects,x=>x.name);
   db.library=join(c.library||[],db.library,x=>x.agent+"|"+x.task);
+  if(Array.isArray(c.chats)&&c.chats.length)db.chats=c.chats;
   pack();
 }
 $("login").onclick=()=>work(async()=>{
@@ -857,7 +975,7 @@ $("login").onclick=()=>work(async()=>{
       localStorage.setItem("mm-repo",activeRepo());
       localStorage.setItem("mm-gh-token",$("token").value.trim());
     }catch(e){}
-    $("pass").value="";updateRepoBadge();store();list();projects();$("project").onchange();
+    $("pass").value="";updateRepoBadge();store();list();projects();renderChat();$("project").onchange();
   }catch(e){session=null;$("cloud").textContent="⚠️ "+e.message}
 });
 $("key").onchange=push;
@@ -871,7 +989,7 @@ $("open").onclick=async()=>{
 };
 $("lpass").onkeydown=e=>{if(e.key==="Enter")$("open").click()};
 $("skip").onclick=()=>$("lock").hidden=true;
-list();projects();showCount();
+list();projects();renderChat();showCount();
 </script>
 </body>
 </html>
