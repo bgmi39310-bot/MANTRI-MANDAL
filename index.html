@@ -38,6 +38,7 @@ iframe.phone{width:360px;max-width:100%}
 <header><h1>Mantrimandal</h1><small id="count"></small></header>
 <div data-tab="0">
 <section>
+<label style="display:block"><input type="checkbox" id="auto" checked>👑 Pradhan khud mantri aur skill chune</label>
 <select id="agent" aria-label="Mantri chunein"></select>
 <select id="project" aria-label="Project chunein"></select>
 <textarea id="task" rows="4" placeholder="Kya banana hai?"></textarea>
@@ -93,6 +94,16 @@ iframe.phone{width:360px;max-width:100%}
 <nav><button class="on">🛠️ Banao</button><button>📁 Projects</button><button>🤖 Mantri</button><button>⚙️ Settings</button></nav>
 <script>
 const $=id=>document.getElementById(id);
+let extra=[];
+// Saaf kaam: 0 API call. Samajh na aaye tabhi Pradhan se poochho (1 call)
+async function route(t){
+  extra=[["Supabase",/supabase|database|login/i],["Gemini API",/gemini|chatbot|\bAI\b/i],["Animation",/animat/i],["Marketing",/landing|marketing|promo|advert/i]].filter(x=>x[1].test(t)).map(x=>x[0]);
+  const own=db.agents.some(a=>!["Code Mantri","Design Mantri","3D Game Mantri"].includes(a.name));
+  let name=own?null:/\b3d\b|three\.?js/i.test(t)?"3D Game Mantri":/landing|design|poster|portfolio|sundar/i.test(t)?"Design Mantri":/calculator|chess|excel|\bapp\b|\btool\b|bill|todo/i.test(t)?"Code Mantri":null;
+  if(!name){needKey();name=(await ask("Tum Pradhan Mantri ho. Neeche diye mantriyon mein se kaam ke liye sabse sahi ek ka sirf naam likho.\n"+db.agents.map(a=>a.name+": "+a.role).join("\n"),t)).trim()}
+  const i=db.agents.findIndex(a=>name.includes(a.name));
+  return Math.max(i,0);
+}
 const BASE="Ek hi complete HTML file do (CSS aur JS andar), mobile-first, bina placeholder ya adhoore hisse ke. localStorage, alert aur form submit use mat karo. User ka naam ya text innerHTML mein mat daalo. Code ek ```html block mein do. Agar koi galti ya badlav theek kiya ho to block ke baad ek line likho: SABAK: <aage ke liye chhota niyam>.";
 let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:[]},{name:"Design Mantri",role:"Tum UI designer aur developer ho. Saaf, sundar, padhne mein aasaan design banao.",lessons:[]},{name:"3D Game Mantri",role:"Tum Three.js game developer ho. Touch controls aur speed ka dhyan rakho.",lessons:[]}],library:[],calls:{}};
 let canSave=true,code="",task="",agent=0,sabak="",busy=false;
@@ -110,6 +121,11 @@ function pack(){
   "Code":"Code chhote saaf functions mein. Har input jaancho, khaali aur galat bhi. Hisaab mein decimal ka dhyan. Button do baar dabne par gadbad na ho. Jawab dene se pehle har feature dimaag mein chalao.",
   "Suraksha":"User ka text textContent se dikhao. eval mat use karo. Code mein key ya password kabhi mat likho. Bahari script sirf cdnjs se, tay version ke saath.",
   "3D Game":"Delta time se chaal. Har ungli ka alag pointerId. Takkar ka aakaar dikhne wale aakaar jaisa. Geometry dobara istemal karo aur hatne par dispose. Restart sab kuch reset kare. Dushman rukawat mein na phanse."};
+  Object.assign(P,{
+  "Supabase":"Har table par RLS aur sirf apni row wali policy. Code mein sirf publishable key, secret kabhi nahi. SQL alag se do. Har request ka error dikhao.",
+  "Gemini API":"REST generateContent istemal karo, key x-goog-api-key header mein. Key user se password box mein lo, code mein mat likho. 429 aur 503 par saaf message aur ruk kar dobara koshish. Khaali jawab sambhalo.",
+  "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. Animation kisi kaam ko batane ke liye ho, har cheez par nahi. prefers-reduced-motion maano.",
+  "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha. Jhoothe review, ginti ya offer mat banao; jaankari na ho to khali jagah chhodo."});
   for(const [name,text] of Object.entries(P))if(!db.skills.some(k=>k.name===name))db.skills.push({name,text});
   const give={"Code Mantri":["Code","Suraksha","Suvidha"],"Design Mantri":["Design","Suvidha"],"3D Game Mantri":["3D Game","Code"]};
   for(const a of db.agents)if(give[a.name]&&!a.pack){a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];a.pack=1}
@@ -162,7 +178,7 @@ onload=()=>{parent.postMessage({ready:1},"*");setTimeout(()=>[...document.queryS
 async function build(prompt){
   const a=db.agents[agent];
   const near=[...a.lessons].reverse().sort((x,y)=>like(task,y)-like(task,x)).slice(0,5);
-  const skills=db.skills.filter(k=>a.skills?.includes(k.name)).map(k=>k.name+": "+k.text).join("\n");
+  const skills=db.skills.filter(k=>a.skills?.includes(k.name)||extra.includes(k.name)).map(k=>k.name+": "+k.text).join("\n");
   const system=a.role+"\n"+skills+"\n"+BASE+(near.length?"\nPichhle sabak:\n- "+near.join("\n- "):"");
   let next=prompt;
   for(let i=1;i<=3;i++){
@@ -193,7 +209,8 @@ const needKey=()=>{if(!$("key").value.trim()){tabs[3].click();alert("Pehle Setti
 $("run").onclick=()=>work(async()=>{
   task=$("task").value.trim();agent=+$("agent").value;sabak="";code="";
   if(!task)return say("Kaam likhein.");
-  $("log").textContent="";$("after").hidden=true;
+  $("log").textContent="";$("after").hidden=true;extra=[];
+  if($("auto").checked){agent=await route(task);$("agent").value=agent;fill();say("👑 Kaam mila: "+db.agents[agent].name+(extra.length?" + "+extra.join(", "):""))}
   const mine=db.library.filter(x=>x.agent===db.agents[agent].name);
   const same=mine.find(x=>x.task.toLowerCase()===task.toLowerCase());
   if(same){code=same.code;keep();$("after").hidden=false;say("📚 Ye kaam yaad hai. 0 API call.");await runTest(code);return}
