@@ -1,6 +1,9 @@
 // --- AI ROUTING & TOOLS ---
 async function route(t){
   extra=[["Supabase",/supabase|database|login/i],["Gemini API",/gemini|chatbot|\bAI\b/i],["Animation",/animat/i],["Marketing",/landing|marketing|promo|advert/i],["libraries",/library|chart|graph|pdf|csv|animation|sound|3d/i],["GitHub Master",/github|repo|commit|push|file|branch|issue/i]].filter(x=>x[1].test(t)).map(x=>x[0]);
+  // Kaam ke shabdon se zyada se zyada 3 repo skills
+  const low=t.toLowerCase();
+  extra.push(...db.skills.filter(k=>k.keys).map(k=>[k.name,k.keys.split(",").filter(w=>low.includes(w.trim().toLowerCase())).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]));
   const own=db.agents.some(a=>!["Code Mantri","Design Mantri","3D Game Mantri"].includes(a.name));
   let name=own?null:/\b3d\b|three\.?js/i.test(t)?"3D Game Mantri":/landing|design|poster|portfolio|sundar/i.test(t)?"Design Mantri":/calculator|chess|excel|\bapp\b|\btool\b|bill|todo/i.test(t)?"Code Mantri":null;
   if(!name){needKey();name=(await ask("Tum Pradhan Mantri ho. Neeche diye mantriyon mein se kaam ke liye sabse sahi ek ka sirf naam likho.\n"+db.agents.map(a=>a.name+": "+a.role).join("\n"),t)).trim()}
