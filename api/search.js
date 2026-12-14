@@ -21,6 +21,8 @@ module.exports = async (req, res) => {
         include_answer: true,
         include_images: !!body.images,
         ...(Array.isArray(body.exclude_domains) ? { exclude_domains: body.exclude_domains.slice(0, 20).map(String) } : {}),
+        ...(Array.isArray(body.include_domains) ? { include_domains: body.include_domains.slice(0, 5).map(String) } : {}),
+        ...(["general", "news"].includes(body.topic) ? { topic: body.topic } : {}),
         ...(["day", "week", "month", "year"].includes(body.time_range) ? { time_range: body.time_range } : {})
       })
     });
