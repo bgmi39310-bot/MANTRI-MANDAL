@@ -292,10 +292,11 @@ async function ask(system,text,silent=false){
 async function pushFilesToGitHub(fileList,manual=false){
   const repo=activeRepo(),token=$("token").value.trim();
   if(!repo||!token){say("⚠️ GitHub par save karne ke liye Settings mein Repo aur Token dalein.");return false;}
-  let okCount=0;
+  let okCount=0;lastPushed=[];
   // Website ki apni repo ho to AI ki files sirf projects/ folder mein jayengi
   const own=!manual&&await readGitHubFile("index.html").then(f=>f.text.includes("<title>Mantrimandal"),()=>false);
   for(const item of fileList){
+    if(item.orig===item.content)continue;
     let cleanPath=item.path.replace(/^\/+/,"");
     if(own&&!cleanPath.startsWith("projects/")&&!confirm("Website ki apni file badlein: "+cleanPath+"?\n\nCancel karne par projects/ folder mein jayegi."))cleanPath="projects/"+cleanPath;
     const url="https://api.github.com/repos/"+repo+"/contents/"+encodeURI(cleanPath);
@@ -305,7 +306,7 @@ async function pushFilesToGitHub(fileList,manual=false){
     const sha=old.ok?(await old.json()).sha:undefined;
     const content=btoa(Array.from(new TextEncoder().encode(item.content),b=>String.fromCharCode(b)).join(""));
     const r=await fetch(url,{method:"PUT",headers,body:JSON.stringify({message:"Mantrimandal: "+cleanPath,content,sha,branch:currentBranch})});
-    if(r.ok){okCount++;say("✅ Saved: "+cleanPath);}
+    if(r.ok){okCount++;lastPushed.push(cleanPath);say("✅ Saved: "+cleanPath);}
     else{const errData=await r.json().catch(()=>({}));say("❌ GitHub fail ("+cleanPath+"): "+(errData.message||r.status));}
   }
   if(okCount>0)await loadRepoTree().catch(()=>{});
@@ -370,7 +371,7 @@ function isNewRepoAllowed(t){
   return /\b(new repo|nayi repo|nai repo|create repo)\b/i.test(t);
 }
 
-const wantsPush=t=>/repo|github|commit|push|\bsave\b/i.test(t);
+const wantsPush=t=>/repo|github|commit|push/i.test(t);
 // Repo ki poori file list (folders ke andar tak)
 async function scanRepo(){
   if(!activeRepo()||!$("token").value.trim())return;
@@ -400,13 +401,13 @@ async function build(prompt,pushNow=true){
   let problem="",full=false,lastError="";
   const reads={};
 
-  for(let i=1;i<=3;i++){
+  for(let i=1;i<=4;i++){
     // Undo ya project badalne ke baad HTML ko taaza rakho
     const main=filesToPush.find(f=>/\.html?$/i.test(f.path));
     if(main&&code)main.content=code;
     const current=filesToPush.map(f=>"FILE: "+f.path+"\n```\n"+f.content+"\n```").join("\n");
-    const readText=Object.entries(reads).map(([p,t])=>"\nRepo file "+p+":\n```\n"+t+"\n```").join("");
-    say("💻 "+a.name+" kaam kar raha hai ("+i+"/3)...");
+    const readText="";
+    say("💻 "+a.name+" kaam kar raha hai ("+i+"/4)...");
     const raw=await ask(system,prompt+readText+(current?"\n\nMaujooda files:\n"+current+(full?"\nEDIT mat do, badli hui poori file FILE: se do.":"\nSirf EDIT blocks se badlo."):"")+problem);
     parseAndSaveSkills(raw);
 
@@ -415,8 +416,14 @@ async function build(prompt,pushNow=true){
     const want=[...raw.matchAll(/READ_FILE:\s*([^\n`]+)/gi)].map(m=>m[1].trim()).filter(p=>!(p in reads));
     const edits=applyEdits(raw),whole=extractFiles(raw);
     if(want.length&&!edits.count&&!whole.length){
-      for(const p of want){say("📖 Padh raha hoon: "+p);reads[p]=(await readGitHubFile(p)).text}
+      for(const p of want){say("📖 Padh raha hoon: "+p);reads[p]=(await readGitHubFile(p)).text;if(!filesToPush.some(f=>f.path===p))filesToPush.push({path:p,content:reads[p],orig:reads[p]})}
+      code="";
       continue;
+    }
+    const unread=[...new Set(edits.bad)].filter(p=>repoFilesCache.includes(p)&&!filesToPush.some(f=>f.path===p));
+    if(unread.length){
+      for(const p of unread){say("📖 Padh raha hoon: "+p);const t=(await readGitHubFile(p)).text;reads[p]=t;filesToPush.push({path:p,content:t,orig:t})}
+      code="";continue;
     }
     if(edits.bad.length){full=true;problem="";say("↪️ Chhota badlav fit nahi hua, poori file maang raha hoon.");continue}
     if(!edits.count&&!whole.length)throw new Error("Jawab mein code nahi mila. Dobara chalayein.");
@@ -458,7 +465,7 @@ async function build(prompt,pushNow=true){
     if(pushNow&&($("autogit").checked||wantsPush(task)))await pushFilesToGitHub(filesToPush);
     return true;
   }
-  say("⚠️ 3 koshish ke baad bhi kaam poora nahi hua. Badlav likhkar dobara karwayein.");
+  say("⚠️ 4 koshish ke baad bhi kaam poora nahi hua. Badlav likhkar dobara karwayein.");
   return false;
 }
 
