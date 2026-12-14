@@ -266,11 +266,23 @@ async function handleChatSend(){
       const list=urls.slice(0,6);let note="";
       if(urls.length===1&&/pages?|sabhi|saare|sare|all|any|alag|anya/i.test(txt.replace(urls[0],""))){
         let host="";try{host=new URL(urls[0]).hostname}catch(e){}
-        const more=host?(await sitePages(host)).filter(u=>u.replace(/\/$/,"")!==urls[0].replace(/\/$/,"")).slice(0,3):[];
-        if(more.length)list.push(...more);
-        else note="\n(Site ke baaki pages search mein nahi mile. Kisi page ka poora link likhein, jaise "+urls[0].replace(/\/$/,"")+"/about)";
+        const same=u=>u.replace(/\/$/,"")===urls[0].replace(/\/$/,"");
+        let more=[],title="";
+        // 1) Site ko seedha kholkar uske links padho
+        try{
+          const r=await fetch("/api/crawl",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:urls[0]})});
+          const d=await r.json().catch(()=>({}));
+          if(r.ok){more=(d.pages||[]).filter(u=>!same(u));title=d.title||""}
+          else note="\n(Site padhne mein dikkat: "+(d.error||("status "+r.status))+")";
+        }catch(e){note="\n(/api/crawl nahi mila: repo mein api/crawl.js daalein)"}
+        // 2) Na mile to Tavily search se
+        if(!more.length&&host){try{more=(await sitePages(host)).filter(u=>!same(u))}catch(e){}}
+        more=more.slice(0,5);
+        if(more.length){list.push(...more);note=""}
+        else if(!note)note="\n(Is site ke homepage par koi aur page ka link nahi mila. Ho sakta hai ye ek hi page ki app ho, ya pages button dabane par khulte hon. Kisi page ka poora link likhein, jaise "+urls[0].replace(/\/$/,"")+"/about)";
       }
-      addChatMsg("bot","📸 "+list.length+" page ka screenshot (free service se aata hai, pehli baar 5-10 second lag sakte hain):\n"+list.map((u,i)=>(i+1)+". "+u).join("\n")+note,null,list.map(u=>"https://image.thum.io/get/width/1200/crop/800/"+u));
+      const shotUrl=u=>"https://image.thum.io/get/width/1200/crop/800/wait/6/"+u;
+      addChatMsg("bot","📸 "+list.length+" page ka screenshot (free service se aata hai, 10-20 second lag sakte hain):\n"+list.map((u,i)=>(i+1)+". "+u).join("\n")+note,null,list.map(shotUrl));
     });
   }
   // 🖼️ Images: "images dikhao: taj mahal"
