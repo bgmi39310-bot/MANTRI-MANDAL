@@ -42,24 +42,25 @@ function renderChatSessions(){
 function renderSuggestionChips(container) {
   const chipsWrapper = document.createElement("div");
   chipsWrapper.className = "suggestion-chips-wrapper";
-  chipsWrapper.style.cssText = "display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;";
+  chipsWrapper.style.cssText = "display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;";
   
   const suggestions = [
     { label: "🔎 Web Search", send: "web search: aaj ki taza khabrein" },
     { label: "🖼️ Images", send: "images dikhao: natural beauty" },
     { label: "📸 Screenshot", send: "screenshot https://example.com" },
     { label: "📂 Files", send: "files dikhao" },
-    { label: "🩺 Check Code", send: "code check karo" },
+    { label: "🩺 Check Code", send: "code jaancho" },
     { label: "🕒 Samay", send: "samay kya hai" }
   ];
 
   for (const item of suggestions) {
     const chip = document.createElement("button");
+    chip.type = "button";
     chip.className = "chip";
     chip.textContent = item.label;
-    chip.style.cssText = "background: var(--bg-card, #2d3748); color: var(--text-main, #fff); border: 1px solid var(--border-color, #4a5568); padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; transition: all 0.2s;";
-    chip.onmouseover = () => chip.style.background = "var(--accent, #3182ce)";
-    chip.onmouseout = () => chip.style.background = "var(--bg-card, #2d3748)";
+    chip.style.cssText = "background: var(--bg-elevated, #2b2f48); color: var(--text, #fff); border: 1px solid var(--border, #3b4261); padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; transition: all 0.2s;";
+    chip.onmouseover = () => chip.style.background = "var(--accent, #4a3fd1)";
+    chip.onmouseout = () => chip.style.background = "var(--bg-elevated, #2b2f48)";
     chip.onclick = () => {
       $("chatInput").value = item.send;
       handleChatSend();
