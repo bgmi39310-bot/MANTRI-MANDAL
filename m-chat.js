@@ -199,6 +199,21 @@ async function handleChatSend(){
     $("chatInput").value="";addChatMsg("user",txt);
     return work(async()=>{let r;try{r=await checkRepo()}catch(e){r="⚠️ "+e.message}addChatMsg("bot",r+"\n(0 API call)")});
   }
+  if(/^repo skills? (lao|load karo)$/.test(q)){
+    $("chatInput").value="";addChatMsg("user",txt);
+    return work(async()=>{
+      let names=[];
+      try{
+        await scanRepo();
+        for(const p of repoFilesCache.filter(p=>/^(skills\/[^/]+|skill-[^/]+)\.md$/i.test(p))){
+          const name=p.split("/").pop().replace(/^skill-|\.md$/gi,""),text=(await readGitHubFile(p)).text.trim().slice(0,1500);
+          db.skills=db.skills.filter(k=>k.name!==name).concat({name,text});names.push(name);
+        }
+        store();fill();
+        addChatMsg("bot",names.length?"📚 Skills aa gayi: "+names.join(", ")+"\n(0 API call)":"Repo mein koi skill-*.md file nahi mili.");
+      }catch(e){addChatMsg("bot","⚠️ "+e.message)}
+    });
+  }
   const own=localReply(txt);
   if(own!==null){$("chatInput").value="";addChatMsg("user",txt);addChatMsg("bot",own+"\n(0 API call)");return}
   needKey();
