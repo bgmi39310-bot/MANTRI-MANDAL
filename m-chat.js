@@ -45,7 +45,7 @@ function renderChat(){
   const box=$("chatBox");box.innerHTML="";
   if(!s.messages.length){
     const welcome=document.createElement("div");welcome.className="msg bot";
-    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nUpar '☰ Chats' button se aap purani chats switch kar sakte hain ya nayi chat bana sakte hain.";
+    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nUpar ⋮ button se aap purani chats switch kar sakte hain ya nayi chat bana sakte hain.";
     box.append(welcome);return;
   }
   for(const m of s.messages){
@@ -98,6 +98,7 @@ function clearChatHistory(silent=false){
 }
 
 $("toggleSidebarBtn").onclick=()=>$("chatsSidebar").classList.toggle("open");
+$("chatBox").onclick=()=>$("chatsSidebar").classList.remove("open");
 $("closeSidebarBtn").onclick=()=>$("chatsSidebar").classList.remove("open");
 $("newChatBtn").onclick=()=>{if(!busy)createNewChatSession()};
 $("clearChatBtn").onclick=()=>{
@@ -123,9 +124,38 @@ function finishLiveCard(statusText="✅ Poora Hua"){
   if(savedSteps.length)addChatMsg("steps","",savedSteps);
 }
 
+// --- LOCAL DIMAAG: tay kaam bina kisi API call ke ---
+function calc(t){
+  const k=t.replace(/\s/g,"").match(/\d+(\.\d+)?|[-+*/()]/g)||[];let i=0;
+  const num=()=>{const x=k[i++];if(x==="-")return -num();if(x==="("){const v=sum();i++;return v}return parseFloat(x)};
+  const mul=()=>{let v=num();while(k[i]==="*"||k[i]==="/")v=k[i++]==="*"?v*num():v/num();return v};
+  const sum=()=>{let v=mul();while(k[i]==="+"||k[i]==="-")v=k[i++]==="+"?v+mul():v-mul();return v};
+  const v=sum();return i===k.length&&Number.isFinite(v)?+v.toFixed(8):null;
+}
+const cleanQ=t=>t.toLowerCase().replace(/[?!.।]+/g,"").replace(/\s+/g," ").trim();
+// Jawab mile to text, warna null (tab AI ko bulaya jayega)
+function localReply(txt){
+  const q=cleanQ(txt);db.facts??={};
+  const teach=txt.match(/^\s*(?:sikho|sikhao)\s*:\s*([^=]+)=([\s\S]+)/i);
+  if(teach){db.facts[cleanQ(teach[1])]=teach[2].trim();store();return "📚 Seekh liya. Ab ye poochne par bina API ke bataunga."}
+  if(Object.hasOwn(db.facts,q))return db.facts[q];
+  if(/^(hi|hello|hey|namaste|ram ram)$/.test(q))return "Namaste! 🙏 Batayein kya karna hai?";
+  if(/^(samay|time|kitne baje( hain| hai)?)$/.test(q))return "🕒 "+new Date().toLocaleTimeString("hi-IN");
+  if(/^(tareekh|date|aaj ki tareekh)$/.test(q))return "📅 "+new Date().toLocaleDateString("hi-IN",{dateStyle:"full"});
+  if(/^[\d\s.+*/()-]+$/.test(txt)&&/\d\s*[-+*/]/.test(txt)){const v=calc(txt);if(v!==null)return "= "+v}
+  if(/^(files|files dikhao)$/.test(q)){tabs[2].click();loadRepoTree().catch(e=>say(e.message));return "📂 GitHub tab khol diya."}
+  if(/^(help|madad)$/.test(q))return "Bina API ke: hisaab (25*4), samay, tareekh, files dikhao, nayi chat, chat saaf.\nSikhane ke liye: sikho: sawaal = jawab";
+  return null;
+}
+
 async function handleChatSend(){
   const txt=$("chatInput").value.trim();
   if(!txt||busy)return;
+  const q=cleanQ(txt);
+  if(q==="nayi chat"){$("chatInput").value="";return createNewChatSession()}
+  if(q==="chat saaf"){$("chatInput").value="";if(confirm("Is chat ki history mitayein?"))clearChatHistory();return}
+  const own=localReply(txt);
+  if(own!==null){$("chatInput").value="";addChatMsg("user",txt);addChatMsg("bot",own+"\n(0 API call)");return}
   needKey();
   $("chatInput").value="";
   addChatMsg("user",txt);
