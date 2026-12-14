@@ -16,7 +16,7 @@ async function executeBuildTask(customTask){
     keep();$("after").hidden=false;say("📚 Ye kaam yaad hai (0 extra API call).");
     await runTest(code);
     if($("autogit").checked||/github|save|push/i.test(task))await pushFilesToGitHub(filesToPush);
-    return;
+    return true;
   }
   needKey();
   let prompt="Kaam: "+task;
@@ -29,8 +29,9 @@ async function executeBuildTask(customTask){
   if(steps.length<2)return build(prompt);
   for(let i=0;i<steps.length;i++){
     say("📋 Kadam "+(i+1)+"/"+steps.length+": "+steps[i].trim());
-    if(!await build(prompt+"\nAbhi sirf ye kadam karo: "+steps[i],i===steps.length-1))return;
+    if(!await build(prompt+"\nAbhi sirf ye kadam karo: "+steps[i],i===steps.length-1))return false;
   }
+  return true;
 }
 
 $("run").onclick=()=>work(()=>executeBuildTask());
