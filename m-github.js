@@ -331,11 +331,11 @@ async function pushFilesToGitHub(fileList) {
     say("⚠️ GitHub par bhejne ke liye koi valid file nahi mili.");
     return false;
   }
-  let okCount = 0;
+  const savedPaths = [];
   for (const item of fileList) {
     const cleanPath = sanitizeRepoPath(item?.path || "");
-    if (!cleanPath || typeof item?.content !== "string") {
-      say("⚠️ Invalid file skip ki gayi: " + (item?.path || "unknown"));
+    if (!cleanPath || typeof item?.content !== "string" || !item.content.trim()) {
+      say("⚠️ Invalid ya khaali file skip ki gayi: " + (item?.path || "unknown"));
       continue;
     }
     const url = "https://api.github.com/repos/" + repo + "/contents/" + encodeURI(cleanPath);
@@ -379,7 +379,7 @@ async function pushFilesToGitHub(fileList) {
         })
       });
       if (r.ok) {
-        okCount++;
+        savedPaths.push(cleanPath);
         say("✅ Saved: " + cleanPath);
       } else {
         const errData = await r.json().catch(() => ({}));
@@ -389,6 +389,12 @@ async function pushFilesToGitHub(fileList) {
       say("❌ GitHub upload network fail (" + cleanPath + "): " + e.message);
     }
   }
-  if (okCount > 0) await loadRepoTree().catch(() => {});
-  return okCount > 0;
+  if (savedPaths.length > 0) {
+    window.__lastPushedFiles = [...savedPaths];
+    await loadRepoTree().catch(() => {});
+    return true;
+  }
+  window.__lastPushedFiles = [];
+  say("⚠️ Koi bhi file GitHub par save nahi ho saki.");
+  return false;
 }
