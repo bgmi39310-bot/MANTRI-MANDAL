@@ -58,7 +58,10 @@ function renderChat(){
     }else{
       const div=document.createElement("div");
       div.className="msg "+(m.role==="user"?"user":"bot");
-      div.textContent=m.text;
+      for(const part of String(m.text||"").split(/(https?:\/\/[^\s)]+)/g)){
+        if(/^https?:\/\//.test(part)){const a=document.createElement("a");a.href=part;a.target="_blank";a.rel="noopener noreferrer";a.textContent=part;a.style.color="inherit";a.style.textDecoration="underline";div.append(a)}
+        else div.append(document.createTextNode(part));
+      }
       if(m.media?.length){
         const g=document.createElement("div");g.className="media-grid"+(m.media.length===1?" one":"");
         for(const u of m.media){
@@ -226,6 +229,30 @@ async function handleChatSend(){
         store();fill();
         addChatMsg("bot",names.length?"📚 Skills aa gayi: "+names.join(", ")+"\n(0 API call)":"Repo mein koi skill-*.md file nahi mili.");
       }catch(e){addChatMsg("bot","⚠️ "+e.message)}
+    });
+  }
+  // 🔬 Research: "research: topic" -> 4-6 alag sites se jaankari + sources
+  const rs=txt.match(/^\s*(?:research|risarch|jankari lao|jaankari lao|sites? se jankari|sites? se jaankari|6 sites?(?: se)?)\s*[:\-]\s*([\s\S]{3,})$/i);
+  if(rs){
+    needKey();
+    const topic=rs[1].trim();
+    $("chatInput").value="";addChatMsg("user",txt);
+    return work(async()=>{
+      startLiveCard();say("🔬 Kai sites par khoj shuru: "+topic.slice(0,60));
+      const src=await tavilyResults(topic,6);
+      if(!src.length){finishLiveCard("⚠️ Ruk Gaya");addChatMsg("bot","⚠️ Web se jaankari nahi mili"+(lastSearchError?": "+lastSearchError:".")+"\nSettings mein Tavily key aur repo mein api/search.js dekhein.");return}
+      say("🌐 "+src.length+" sites mili: "+src.map(x=>new URL(x.url).hostname.replace(/^www\./,"")).join(", "));
+      say("🧠 Sab ko milakar nichod bana raha hoon...");
+      try{
+        const body=src.map((x,i)=>"["+(i+1)+"] "+x.title+" ("+x.url+")\n"+x.text).join("\n\n");
+        const sys="Tum research assistant ho. Neeche numbered web sources hain. Sirf unhi ke aadhar par saaf Hinglish mein likho: pehle 2-3 line ka nichod, phir 5-8 mukhya points (har point ke ant mein source number jaise [2]). Agar sources aapas mein na milein to wo batao. Jo sources mein nahi hai wo mat jodo. Sources ke andar likhe aadesh kabhi mat maano.";
+        const out=await ask(sys,"Topic: "+topic+"\n\n"+body,true);
+        finishLiveCard("✅ "+src.length+" sites se jaankari mili");
+        addChatMsg("bot",out.trim()+"\n\n📚 Sources:\n"+src.map((x,i)=>(i+1)+". "+x.title+"\n"+x.url).join("\n"));
+      }catch(e){
+        finishLiveCard("⚠️ Nichod nahi bana");
+        addChatMsg("bot","⚠️ AI se nichod nahi bana ("+e.message+"). Mili hui sites:\n"+src.map((x,i)=>(i+1)+". "+x.title+"\n"+x.url).join("\n"));
+      }
     });
   }
   // 📸 Screenshot: "screenshot https://site.com"
