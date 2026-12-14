@@ -92,7 +92,7 @@ function renderChat() {
   if (!s.messages?.length) {
     const welcome = document.createElement("div");
     welcome.className = "msg bot";
-    welcome.textContent = "Namaste! Main aapka Pradhan Mukhiya hoon 👑\nUpar '☰ Chats' button se aap purani chats switch kar sakte hain ya nayi chat bana sakte hain.";
+    welcome.textContent = "Namaste! Main aapka Pradhan Mukhiya hoon 👑\nUpar '⋮' button se aap purani chats switch kar sakte hain ya nayi chat bana sakte hain.";
     box.append(welcome);
     return;
   }
