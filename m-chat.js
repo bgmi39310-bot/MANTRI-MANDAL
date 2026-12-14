@@ -39,6 +39,36 @@ function renderChatSessions(){
   }
 }
 
+function renderSuggestionChips(container) {
+  const chipsWrapper = document.createElement("div");
+  chipsWrapper.className = "suggestion-chips-wrapper";
+  chipsWrapper.style.cssText = "display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;";
+  
+  const suggestions = [
+    { label: "🔎 Web Search", send: "web search: aaj ki taza khabrein" },
+    { label: "🖼️ Images", send: "images dikhao: natural beauty" },
+    { label: "📸 Screenshot", send: "screenshot https://example.com" },
+    { label: "📂 Files", send: "files dikhao" },
+    { label: "🩺 Check Code", send: "code check karo" },
+    { label: "🕒 Samay", send: "samay kya hai" }
+  ];
+
+  for (const item of suggestions) {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = item.label;
+    chip.style.cssText = "background: var(--bg-card, #2d3748); color: var(--text-main, #fff); border: 1px solid var(--border-color, #4a5568); padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; transition: all 0.2s;";
+    chip.onmouseover = () => chip.style.background = "var(--accent, #3182ce)";
+    chip.onmouseout = () => chip.style.background = "var(--bg-card, #2d3748)";
+    chip.onclick = () => {
+      $("chatInput").value = item.send;
+      handleChatSend();
+    };
+    chipsWrapper.append(chip);
+  }
+  container.append(chipsWrapper);
+}
+
 function renderChat(){
   renderChatSessions();
   const s=getActiveChat();
@@ -46,6 +76,7 @@ function renderChat(){
   if(!s.messages.length){
     const welcome=document.createElement("div");welcome.className="msg bot";
     welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\n\nMain kar sakta hoon:\n🔎 Web par khoj: \"web search: aaj ka mausam\"\n🖼️ Images: \"images dikhao: taj mahal\"\n📸 Screenshot: \"screenshot https://example.com\"\n🛠️ App/game/code banana aur GitHub par save karna\n\nNeeche ke chips dabakar jaldi shuru karein. ⋮ se purani chats khulti hain.";
+    renderSuggestionChips(welcome);
     box.append(welcome);return;
   }
   for(const m of s.messages){
