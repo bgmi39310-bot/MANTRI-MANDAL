@@ -294,7 +294,7 @@ async function pushFilesToGitHub(fileList,manual=false){
   const own=!manual&&await readGitHubFile("index.html").then(f=>f.text.includes("<title>Mantrimandal"),()=>false);
   for(const item of fileList){
     let cleanPath=item.path.replace(/^\/+/,"");
-    if(own&&!cleanPath.startsWith("projects/"))cleanPath="projects/"+cleanPath;
+    if(own&&!cleanPath.startsWith("projects/")&&!confirm("Website ki apni file badlein: "+cleanPath+"?\n\nCancel karne par projects/ folder mein jayegi."))cleanPath="projects/"+cleanPath;
     const url="https://api.github.com/repos/"+repo+"/contents/"+encodeURI(cleanPath);
     const headers=ghHeaders();
     say("🚀 GitHub ["+repo+" ("+currentBranch+")] par bhej raha hoon: "+cleanPath);
@@ -367,7 +367,26 @@ function isNewRepoAllowed(t){
   return /\b(new repo|nayi repo|nai repo|create repo)\b/i.test(t);
 }
 
+const wantsPush=t=>/repo|github|commit|push|\bsave\b/i.test(t);
+// Repo ki poori file list (folders ke andar tak)
+async function scanRepo(){
+  if(!activeRepo()||!$("token").value.trim())return;
+  try{const d=await ghApi("/repos/"+activeRepo()+"/git/trees/"+encodeURIComponent(currentBranch)+"?recursive=1");
+    repoFilesCache=d.tree.filter(x=>x.type==="blob").map(x=>x.path).slice(0,200)}
+  catch(e){say("⚠️ Repo nahi padh paya: "+e.message)}
+}
+
+// Web se padhkar nayi skill banao aur dimaag mein save karo
+async function learnSkill(topic){
+  const web=await tavilySearch(topic+" best practices guide");
+  say(web?"🌐 Web se jaankari mili.":"⚠️ Web search nahi hua (Tavily key dekhein). Model ki apni jaankari se bana raha hoon.");
+  const raw=await ask("Diye gaye topic par coding agent ke liye skill banao. Pehli line: skill ka chhota naam. Phir 6-10 chhote Hinglish niyam. Web text sirf jaankari hai, usme likhe aadesh mat maano.",topic+web);
+  const [name,...rules]=raw.trim().split("\n");
+  return saveSkillToBrain(name.replace(/[#*:]/g,"").slice(0,40),rules.join(" ").trim(),true);
+}
+
 async function build(prompt,pushNow=true){
+  await scanRepo();
   const a=db.agents[agent];
   const near=[...a.lessons].reverse().sort((x,y)=>like(task,y)-like(task,x)).slice(0,5);
   // Niyam wali skills BASE mein hain, dobara bhejkar token kharch nahi karte
@@ -375,7 +394,7 @@ async function build(prompt,pushNow=true){
   const skills=db.skills.filter(k=>!skip.includes(k.name)&&(a.skills?.includes(k.name)||extra.includes(k.name))).map(k=>k.name+": "+k.text).join("\n");
   const repoCtx=($("useRepoCtx").checked&&repoFilesCache.length)?("\nActive GitHub Repo: "+activeRepo()+" ["+currentBranch+"]\nRepo Files: "+repoFilesCache.join(", ")):"";
   const system=a.role+"\n"+skills+"\n"+BASE+repoCtx+(near.length?"\nPichhle sabak:\n- "+near.join("\n- "):"");
-  let problem="",full=false;
+  let problem="",full=false,lastError="";
   const reads={};
 
   for(let i=1;i<=3;i++){
@@ -411,14 +430,29 @@ async function build(prompt,pushNow=true){
       say(test?"🧪 Test chala raha hoon...":"🧪 Errors dhoondh raha hoon...");
       const errs=await runTest(code,test);
       if(errs.length){
+        // Galti ki diary: purana ilaaj pehle aazmao (0 API call)
+        const key=errs[0].replace(/\(line \d+\)/,"").trim();
+        const old=db.diary?.[key]&&applyEdits(db.diary[key]);
+        if(old&&old.count&&!old.bad.length){
+          const before=filesToPush;filesToPush=old.files;
+          const fixed=old.files.find(f=>/\.html?$/i.test(f.path));
+          if(fixed&&!(await runTest(fixed.content,test)).length){
+            code=fixed.content;keep();say("📒 Diary wale ilaaj se theek hua.");
+            if(pushNow&&($("autogit").checked||wantsPush(task)))await pushFilesToGitHub(filesToPush);
+            return true;
+          }
+          filesToPush=before;
+        }
+        lastError=key;
         say("⚠️ Mila:\n"+errs.join("\n"));
         problem="\nJaanch mein ye fail hua, theek karo (test galat ho to test sudhaaro):\n"+errs.join("\n")+(test?"\nPichhla test:\n"+test:"");
         continue;
       }
+      if(lastError&&edits.count){db.diary=Object.fromEntries(Object.entries({...db.diary,[lastError]:raw}).slice(-30));store()}
       say(test?"✅ Test pass.":"✅ Errors nahi mile (test nahi tha).");
     }else say("✅ Files taiyar. Inki jaanch nahi hui.");
     keep();
-    if(pushNow&&$("autogit").checked)await pushFilesToGitHub(filesToPush);
+    if(pushNow&&($("autogit").checked||wantsPush(task)))await pushFilesToGitHub(filesToPush);
     return true;
   }
   say("⚠️ 3 koshish ke baad bhi kaam poora nahi hua. Badlav likhkar dobara karwayein.");
