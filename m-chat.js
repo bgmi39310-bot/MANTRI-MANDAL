@@ -207,7 +207,10 @@ async function handleChatSend(){
         await scanRepo();
         for(const p of repoFilesCache.filter(p=>/^(skills\/[^/]+|skill-[^/]+)\.md$/i.test(p))){
           const name=p.split("/").pop().replace(/^skill-|\.md$/gi,""),text=(await readGitHubFile(p)).text.trim().slice(0,1500);
-          db.skills=db.skills.filter(k=>k.name!==name).concat({name,text});names.push(name);
+          // "## Naam | shabd" wali file mein kai skills ho sakti hain
+          const parts=(await readGitHubFile(p)).text.split(/^## /m).slice(1);
+          const list=parts.length?parts.map(s=>{const [head,...body]=s.split("\n"),[n,keys]=head.split("|");return {name:n.trim(),keys:keys?.trim(),text:body.join(" ").trim()}}):[{name,text}];
+          for(const k of list){db.skills=db.skills.filter(x=>x.name!==k.name).concat(k);names.push(k.name)}
         }
         store();fill();
         addChatMsg("bot",names.length?"📚 Skills aa gayi: "+names.join(", ")+"\n(0 API call)":"Repo mein koi skill-*.md file nahi mili.");
