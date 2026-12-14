@@ -19,7 +19,9 @@ module.exports = async (req, res) => {
         max_results: Math.min(Number(body.max_results) || 5, 8),
         search_depth: body.depth === "advanced" ? "advanced" : "basic",
         include_answer: true,
-        include_images: !!body.images
+        include_images: !!body.images,
+        ...(Array.isArray(body.exclude_domains) ? { exclude_domains: body.exclude_domains.slice(0, 20).map(String) } : {}),
+        ...(["day", "week", "month", "year"].includes(body.time_range) ? { time_range: body.time_range } : {})
       })
     });
     const text = await r.text();
