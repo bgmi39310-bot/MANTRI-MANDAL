@@ -199,8 +199,8 @@ const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w
 function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).length;return n/(x.size+y.size-n||1)}
 
 let lastSearchError="";
-async function tavilyOnce(query,key,images=false){
-  const payload={query,max_results:images?3:5,include_answer:!images,...(images?{include_images:true,images:true}:{})};
+async function tavilyOnce(query,key,images=false,n=0){
+  const payload={query,max_results:n||(images?3:5),include_answer:!images,...(images?{include_images:true,images:true}:{})};
   // 1) Apna Vercel proxy (CORS ka jhanjhat nahi, key server se jati hai)
   try{
     const r=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,key})});
@@ -216,6 +216,26 @@ async function tavilyOnce(query,key,images=false){
     if(r.ok)return {ok:true,d};
     return {ok:false,status:r.status,msg:d.detail?.error||d.error||("Search fail ("+r.status+")")};
   }catch(e){return {ok:false,msg:"Network/CORS dikkat: "+e.message}}
+}
+// 4-6 alag sites ke results (title, url, text)
+async function tavilyResults(query,n=6){
+  lastSearchError="";
+  const tKeys=getKeys("tavily"),keys=tKeys.length?tKeys:[""];
+  for(const k of keys){
+    const res=await tavilyOnce(query,k,false,n);
+    if(res.ok){
+      const seen=new Set(),out=[];
+      for(const x of res.d.results||[]){
+        let host="";try{host=new URL(x.url).hostname.replace(/^www\./,"")}catch(e){continue}
+        if(seen.has(host))continue;seen.add(host);
+        out.push({title:(x.title||host).slice(0,120),url:x.url,text:(x.content||"").replace(/\s+/g," ").slice(0,900)});
+      }
+      if(out.length)return out.slice(0,n);
+      lastSearchError="Koi site nahi mili.";continue;
+    }
+    lastSearchError=res.status===401?"Tavily key galat hai":res.status===429||res.status===432?"Tavily ki free limit khatam":res.msg;
+  }
+  return [];
 }
 async function tavilyImages(query){
   lastSearchError="";
