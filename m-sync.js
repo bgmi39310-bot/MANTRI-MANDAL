@@ -53,6 +53,7 @@ function merge(c){
     db.chatSessions=join(c.chatSessions,db.chatSessions,x=>x.id);
     db.activeChatId=c.activeChatId||db.chatSessions[0].id;
   }
+  db.facts={...c.facts,...db.facts};
   pack();
   renderKeyInputs();
 }
