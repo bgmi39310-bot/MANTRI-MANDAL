@@ -199,8 +199,8 @@ const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w
 function like(a,b){const x=words(a),y=words(b),n=[...x].filter(w=>y.has(w)).length;return n/(x.size+y.size-n||1)}
 
 let lastSearchError="";
-async function tavilyOnce(query,key,images=false,n=0){
-  const payload={query,max_results:n||(images?3:5),include_answer:!images,...(images?{include_images:true,images:true}:{})};
+async function tavilyOnce(query,key,images=false,n=0,extra={}){
+  const payload={query,max_results:n||(images?3:5),include_answer:!images,...(images?{include_images:true,images:true}:{}),...extra};
   // 1) Apna Vercel proxy (CORS ka jhanjhat nahi, key server se jati hai)
   try{
     const r=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,key})});
@@ -218,17 +218,17 @@ async function tavilyOnce(query,key,images=false,n=0){
   }catch(e){return {ok:false,msg:"Network/CORS dikkat: "+e.message}}
 }
 // 4-6 alag sites ke results (title, url, text)
-async function tavilyResults(query,n=6){
+async function tavilyResults(query,n=6,extra={}){
   lastSearchError="";
   const tKeys=getKeys("tavily"),keys=tKeys.length?tKeys:[""];
   for(const k of keys){
-    const res=await tavilyOnce(query,k,false,n);
+    const res=await tavilyOnce(query,k,false,n,extra);
     if(res.ok){
       const seen=new Set(),out=[];
       for(const x of res.d.results||[]){
         let host="";try{host=new URL(x.url).hostname.replace(/^www\./,"")}catch(e){continue}
         if(seen.has(host))continue;seen.add(host);
-        out.push({title:(x.title||host).slice(0,120),url:x.url,text:(x.content||"").replace(/\s+/g," ").slice(0,900)});
+        out.push({date:x.published_date||"",title:(x.title||host).slice(0,120),url:x.url,text:(x.content||"").replace(/\s+/g," ").slice(0,900)});
       }
       if(out.length)return out.slice(0,n);
       lastSearchError="Koi site nahi mili.";continue;
@@ -236,6 +236,23 @@ async function tavilyResults(query,n=6){
     lastSearchError=res.status===401?"Tavily key galat hai":res.status===429||res.status===432?"Tavily ki free limit khatam":res.msg;
   }
   return [];
+}
+// Kai query + kai sites: YouTube/social hata kar 4-6 alag sites, taaza cheez ke liye naye results pehle
+async function researchSites(topic){
+  const fresh=/bhav|bhaav|price|rate|news|khabar|aaj|today|latest|taaza|live|score|mausam|weather|2025|2026/i.test(topic);
+  const bad=["youtube.com","youtu.be","facebook.com","instagram.com","twitter.com","x.com","tiktok.com","pinterest.com","quora.com"];
+  let queries=[topic];
+  try{
+    const q=await ask("Diye topic ke liye web search ke 3 alag chhote English queries do. Har line mein sirf ek query, koi number ya vyakhya nahi. Taaza cheez (daam, khabar, score) ho to query mein 'today' aur saal "+new Date().getFullYear()+" jodo.",topic,true);
+    queries=[...queries,...q.split("\n").map(x=>x.replace(/^[\s\-*\d.)]+/,"").trim()).filter(x=>x&&x.length<120).slice(0,3)];
+  }catch(e){}
+  const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return u}};
+  const merge=(...lists)=>{const seen=new Set(),out=[];for(const l of lists)for(const x of l){const h=host(x.url);if(seen.has(h))continue;seen.add(h);out.push(x)}return out};
+  const run=async extra=>merge(...await Promise.all(queries.map(q=>tavilyResults(q,8,extra))));
+  let out=await run({exclude_domains:bad,...(fresh?{time_range:"week"}:{})});
+  if(out.length<4&&fresh)out=merge(out,await run({exclude_domains:bad,time_range:"month"}));
+  if(out.length<4)out=merge(out,await run({exclude_domains:bad}));
+  return out.slice(0,6);
 }
 async function tavilyImages(query){
   lastSearchError="";
