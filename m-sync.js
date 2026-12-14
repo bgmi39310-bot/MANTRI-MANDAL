@@ -54,6 +54,7 @@ function merge(c){
     db.activeChatId=c.activeChatId||db.chatSessions[0].id;
   }
   db.facts={...c.facts,...db.facts};
+  db.diary={...c.diary,...db.diary};
   pack();
   renderKeyInputs();
 }
