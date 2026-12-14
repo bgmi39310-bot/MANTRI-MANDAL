@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let extra=[],repoFilesCache=[],currentBranch="main",editingFileSha="",activeLiveCard=null,activeLiveSteps=[];
+let lastPushed=[],extra=[],repoFilesCache=[],currentBranch="main",editingFileSha="",activeLiveCard=null,activeLiveSteps=[];
 
 // --- GITHUB REST API HELPER ---
 function ghHeaders(){
