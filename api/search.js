@@ -18,7 +18,8 @@ module.exports = async (req, res) => {
         query,
         max_results: Math.min(Number(body.max_results) || 5, 8),
         search_depth: body.depth === "advanced" ? "advanced" : "basic",
-        include_answer: true
+        include_answer: true,
+        include_images: !!body.images
       })
     });
     const text = await r.text();
