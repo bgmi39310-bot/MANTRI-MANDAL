@@ -249,10 +249,25 @@ async function researchSites(topic){
   const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return u}};
   const merge=(...lists)=>{const seen=new Set(),out=[];for(const l of lists)for(const x of l){const h=host(x.url);if(seen.has(h))continue;seen.add(h);out.push(x)}return out};
   const run=async extra=>merge(...await Promise.all(queries.map(q=>tavilyResults(q,8,extra))));
-  let out=await run({exclude_domains:bad,...(fresh?{time_range:"week"}:{})});
-  if(out.length<4&&fresh)out=merge(out,await run({exclude_domains:bad,time_range:"month"}));
+  const news=/score|match|news|khabar|samachar|result|live/i.test(topic)?{topic:"news"}:{};
+  let out=await run({exclude_domains:bad,...news,...(fresh?{time_range:"week"}:{})});
+  if(out.length<4&&fresh)out=merge(out,await run({exclude_domains:bad,...news,time_range:"month"}));
   if(out.length<4)out=merge(out,await run({exclude_domains:bad}));
   return out.slice(0,6);
+}
+// Kisi site ke andar ke pages (screenshot ke liye)
+async function sitePages(host){
+  const h=host.replace(/^www\./,""),tKeys=getKeys("tavily"),keys=tKeys.length?tKeys:[""];
+  for(const k of keys){
+    const r=await tavilyOnce(h.split(".")[0]+" "+h,k,false,10,{include_domains:[h]});
+    if(r.ok){
+      const seen=new Set();
+      return (r.d.results||[]).map(x=>x.url).filter(u=>{
+        try{if(new URL(u).hostname.replace(/^www\./,"")!==h)return false}catch(e){return false}
+        if(seen.has(u))return false;seen.add(u);return true});
+    }
+  }
+  return [];
 }
 async function tavilyImages(query){
   lastSearchError="";
@@ -348,7 +363,14 @@ async function ask(system,text,silent=false){
   for(const [type,model,url] of plan){
     for(const key of getKeys(type)){
       if(!silent)say("🧠 "+model);
-      const res=url?await callOpenAICompat(url,key,model,system,text):await callGemini(model,key,system,text,silent);
+      const once=()=>url?callOpenAICompat(url,key,model,system,text):callGemini(model,key,system,text,silent);
+      let res;
+      try{res=await once()}
+      catch(e){ // net ka pal bhar ka jhatka: 2 second ruk kar ek baar aur
+        await new Promise(ok=>setTimeout(ok,2000));
+        try{res=await once()}catch(e2){res={ok:false,msg:"Internet dikkat ("+e2.message+")"}}
+      }
+      res=res||{ok:false,msg:"Jawab nahi aaya"};
       if(res.ok){moveKey(type,key,true);return res.text}
       lastErr=res.msg;
       if(res.status===429)moveKey(type,key,false);
