@@ -288,11 +288,12 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
         const extractedOrder=orderMatch[1].trim();
         say("📋 Order tay hua: "+extractedOrder);
         $("task").value=extractedOrder;
-        await executeBuildTask(extractedOrder);
-        finishLiveCard("✅ Kaam Poora Hua");
-        if(cleanReply)addChatMsg("bot",cleanReply);
-        const savedInfo=filesToPush.length?("GitHub ["+activeRepo()+"] par save ho gaya: "+filesToPush.map(f=>f.path).join(", ")):"Code taiyar ho gaya hai.";
-        addChatMsg("bot","🎉 "+savedInfo+"\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya agla badlav bata sakte hain.");
+        lastPushed=[];
+        const ok=await executeBuildTask(extractedOrder);
+        finishLiveCard(ok?"✅ Kaam Poora Hua":"⚠️ Poora nahi hua");
+        if(ok&&cleanReply)addChatMsg("bot",cleanReply);
+        const info=!ok?"⚠️ Kaam poora nahi hua. Upar ki Live Report dekhein.":lastPushed.length?"🎉 GitHub ["+activeRepo()+"] par save hua: "+lastPushed.join(", "):"✅ Code taiyar hai, par GitHub par save NAHI hua.";
+        addChatMsg("bot",info);
       }else{
         if(skillSaved)finishLiveCard("⚡ Skill Saved to Brain");
         else{activeLiveCard?.remove();activeLiveCard=null;activeLiveSteps=[];}
