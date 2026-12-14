@@ -248,54 +248,41 @@ async function callOpenAICompat(endpoint,apiKey,model,system,text){
     })
   });
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)return {ok:false,msg:d.error?.message||("Request fail ("+r.status+")")};
+  if(!r.ok)return {ok:false,status:r.status,msg:d.error?.message||("Request fail ("+r.status+")")};
   const out=d.choices?.[0]?.message?.content||"";
   if(!out)return {ok:false,msg:"Khaali jawab aaya."};
   return {ok:true,text:out};
 }
 
+// Chalne wali key pehle number par, limit khatam wali sabse peeche
+function moveKey(type,key,toFront){
+  const arr=db.apiKeys[type],i=arr.findIndex(k=>(k||"").trim()===key);
+  if(i<0||i===(toFront?0:arr.length-1))return;
+  const [k]=arr.splice(i,1);
+  toFront?arr.unshift(k):arr.push(k);
+  store();renderKeyInputs();
+}
+
 async function ask(system,text,silent=false){
-  let main=$("model").value.trim();
-  if(!main||main==="gemini-2.0-flash"||main==="gemini-2.5-flash")main="gemini-3.8-flash";
-  const gKeys=getKeys("gemini");
-  const glmKeys=getKeys("glm");
-  const oaKeys=getKeys("openai");
-
-  if(!gKeys.length&&!glmKeys.length&&!oaKeys.length){
-    throw new Error("Pehle Settings mein kam se kam ek API key dalein.");
+  // Model website khud chunti hai
+  const hard=!silent&&($("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase/i.test(task));
+  const gem=["gemini-3.8-flash","gemini-3.5-flash-lite"];
+  if(!hard)gem.reverse();
+  const plan=[
+    ...gem.map(m=>["gemini",m]),
+    ["glm","glm-4.5-flash","https://open.bigmodel.cn/api/paas/v4/chat/completions"],
+    ["openai","gpt-4o-mini","https://api.openai.com/v1/chat/completions"]];
+  let lastErr="Pehle Settings mein kam se kam ek API key dalein.";
+  for(const [type,model,url] of plan){
+    for(const key of getKeys(type)){
+      if(!silent)say("🧠 "+model);
+      const res=url?await callOpenAICompat(url,key,model,system,text):await callGemini(model,key,system,text,silent);
+      if(res.ok){moveKey(type,key,true);return res.text}
+      lastErr=res.msg;
+      if(res.status===429)moveKey(type,key,false);
+      if(!silent)say("↪️ Nahi chala ("+res.msg+"), agla try kar raha hoon.");
+    }
   }
-
-  let lastErr="Koi key ya model chal nahi paya.";
-
-  // 1. Try Gemini keys
-  for(let i=0;i<gKeys.length;i++){
-    if(!silent)say("🧠 Gemini (Key #"+(i+1)+") -> "+main);
-    const res=await callGemini(main,gKeys[i],system,text,silent);
-    if(res.ok)return res.text;
-    lastErr=res.msg;
-    if(!silent)say("↪️ Gemini Key #"+(i+1)+" fail ("+res.msg+")...");
-  }
-
-  // 2. Fallback to GLM keys
-  const glmModel=($("glmModel")?.value||"glm-4.5-flash").trim();
-  for(let i=0;i<glmKeys.length;i++){
-    if(!silent)say("⚡ GLM Backup (Key #"+(i+1)+") -> "+glmModel);
-    const res=await callOpenAICompat("https://open.bigmodel.cn/api/paas/v4/chat/completions",glmKeys[i],glmModel,system,text);
-    if(res.ok)return res.text;
-    lastErr=res.msg;
-    if(!silent)say("↪️ GLM Key #"+(i+1)+" fail ("+res.msg+")...");
-  }
-
-  // 3. Fallback to OpenAI keys
-  const oaModel=($("openaiModel")?.value||"gpt-4o-mini").trim();
-  for(let i=0;i<oaKeys.length;i++){
-    if(!silent)say("🤖 OpenAI Backup (Key #"+(i+1)+") -> "+oaModel);
-    const res=await callOpenAICompat("https://api.openai.com/v1/chat/completions",oaKeys[i],oaModel,system,text);
-    if(res.ok)return res.text;
-    lastErr=res.msg;
-    if(!silent)say("↪️ OpenAI Key #"+(i+1)+" fail ("+res.msg+")...");
-  }
-
   throw new Error(lastErr);
 }
 
