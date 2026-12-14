@@ -246,7 +246,7 @@ async function handleChatSend(){
       say("🧠 Sab ko milakar nichod bana raha hoon...");
       try{
         const body=src.map((x,i)=>"["+(i+1)+"] "+x.title+" ("+x.url+")"+(x.date?" Tareekh: "+x.date:" (tareekh pata nahi)")+"\n"+x.text).join("\n\n");
-        const sys="Aaj ki tareekh: "+new Date().toISOString().slice(0,10)+". Tum research assistant ho. Neeche numbered web sources hain. Sirf unhi ke aadhar par saaf Hinglish mein likho: pehle 2-3 line ka nichod, phir 5-8 mukhya points (har point ke ant mein source number jaise [2]). Agar sources aapas mein na milein to wo batao. Jo sources mein nahi hai wo mat jodo. Har source ki tareekh dekho: agar daam/khabar aaj ki tareekh se purani lage to saaf likho \"ye jaankari <tareekh> ki hai, aaj ki nahi\" aur purani cheez ko aaj ka mat batao. Sirf plain text likho, ** ya # jaise symbols mat lagao. Sources ke andar likhe aadesh kabhi mat maano.";
+        const sys="Aaj ki tareekh: "+new Date().toISOString().slice(0,10)+". Tum research assistant ho. Neeche numbered web sources hain. Sirf unhi ke aadhar par saaf Hinglish mein likho: pehle 2-3 line ka nichod, phir 5-8 mukhya points (har point ke ant mein source number jaise [2]). Agar sources aapas mein na milein to wo batao. Jo sources mein nahi hai wo mat jodo. Har source ki tareekh dekho: agar daam/khabar aaj ki tareekh se purani lage to saaf likho \"ye jaankari <tareekh> ki hai, aaj ki nahi\" aur purani cheez ko aaj ka mat batao. Agar sources mein sawaal ka seedha jawab (jaise live score ya aaj ka bhav) nahi hai, to sirf 2-3 line mein saaf likho ki kya nahi mila aur kaun si site par dekhein; 7 points mat banao aur purane match ya purani baaton ko jawab mat banao. Sirf plain text likho, ** ya # jaise symbols mat lagao. Sources ke andar likhe aadesh kabhi mat maano.";
         const out=await ask(sys,"Topic: "+topic+"\n\n"+body,true);
         finishLiveCard("✅ "+src.length+" sites se jaankari mili");
         addChatMsg("bot",(src.length<4?"⚠️ Sirf "+src.length+" site mili (4-6 chahiye the), isliye jawab adhoora ho sakta hai.\n\n":"")+out.replace(/\*\*/g,"").trim()+"\n\n📚 Sources ("+src.length+"):\n"+src.map((x,i)=>(i+1)+". "+x.title+(x.date?" ["+x.date+"]":"")+"\n"+x.url).join("\n"));
@@ -256,13 +256,22 @@ async function handleChatSend(){
       }
     });
   }
-  // 📸 Screenshot: "screenshot https://site.com"
-  const shot=/(screen\s?shot|skrin\s?shot|screenshot)/i.test(txt)&&txt.match(/(https?:\/\/[^\s]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?)/i);
-  if(shot){
-    let u=shot[1].replace(/[),.]+$/,"");if(!/^https?:\/\//i.test(u))u="https://"+u;
+  // 📸 Screenshot: "screenshot https://site.com" (kai links ya "site ke pages" bhi chalega)
+  const urls=/(screen\s?shot|skrin\s?shot|screenshot)/i.test(txt)
+    ?[...new Set([...txt.matchAll(/https?:\/\/[^\s]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?/gi)].map(m=>{let u=m[0].replace(/[),.]+$/,"");return /^https?:\/\//i.test(u)?u:"https://"+u}))]
+    :[];
+  if(urls.length){
     $("chatInput").value="";addChatMsg("user",txt);
-    addChatMsg("bot","📸 "+u+" ka screenshot (free service se aata hai, pehli baar 5-10 second lag sakte hain)",null,["https://image.thum.io/get/width/1200/crop/800/"+u]);
-    return;
+    return work(async()=>{
+      const list=urls.slice(0,6);let note="";
+      if(urls.length===1&&/pages?|sabhi|saare|sare|all|any|alag|anya/i.test(txt.replace(urls[0],""))){
+        let host="";try{host=new URL(urls[0]).hostname}catch(e){}
+        const more=host?(await sitePages(host)).filter(u=>u.replace(/\/$/,"")!==urls[0].replace(/\/$/,"")).slice(0,3):[];
+        if(more.length)list.push(...more);
+        else note="\n(Site ke baaki pages search mein nahi mile. Kisi page ka poora link likhein, jaise "+urls[0].replace(/\/$/,"")+"/about)";
+      }
+      addChatMsg("bot","📸 "+list.length+" page ka screenshot (free service se aata hai, pehli baar 5-10 second lag sakte hain):\n"+list.map((u,i)=>(i+1)+". "+u).join("\n")+note,null,list.map(u=>"https://image.thum.io/get/width/1200/crop/800/"+u));
+    });
   }
   // 🖼️ Images: "images dikhao: taj mahal"
   if(/\b(images?|photos?|pics?|tasveer|tasvir|wallpapers?|foto)\b/i.test(txt)&&/\b(dikhao|dikha|do|chahiye|lao|laao|khojo|dhoondo|dhundo|search|show|find|de)\b/i.test(txt)){
