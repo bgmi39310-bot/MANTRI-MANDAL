@@ -45,7 +45,7 @@ function renderChat(){
   const box=$("chatBox");box.innerHTML="";
   if(!s.messages.length){
     const welcome=document.createElement("div");welcome.className="msg bot";
-    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\nUpar ⋮ button se aap purani chats switch kar sakte hain ya nayi chat bana sakte hain.";
+    welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\n\nMain kar sakta hoon:\n🔎 Web par khoj: \"web search: aaj ka mausam\"\n🖼️ Images: \"images dikhao: taj mahal\"\n📸 Screenshot: \"screenshot https://example.com\"\n🛠️ App/game/code banana aur GitHub par save karna\n\nNeeche ke chips dabakar jaldi shuru karein. ⋮ se purani chats khulti hain.";
     box.append(welcome);return;
   }
   for(const m of s.messages){
@@ -59,6 +59,17 @@ function renderChat(){
       const div=document.createElement("div");
       div.className="msg "+(m.role==="user"?"user":"bot");
       div.textContent=m.text;
+      if(m.media?.length){
+        const g=document.createElement("div");g.className="media-grid"+(m.media.length===1?" one":"");
+        for(const u of m.media){
+          if(!/^https:\/\//i.test(u))continue;
+          const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener noreferrer";
+          const im=document.createElement("img");im.src=u;im.loading="lazy";im.referrerPolicy="no-referrer";im.alt="web image";
+          im.onerror=()=>a.remove();
+          a.append(im);g.append(a);
+        }
+        div.append(g);
+      }
       const meta=document.createElement("span");meta.className="meta";meta.textContent=m.time||"";
       div.append(meta);
       box.append(div);
@@ -67,13 +78,13 @@ function renderChat(){
   box.scrollTop=box.scrollHeight;
 }
 
-function addChatMsg(role,text,steps=null){
+function addChatMsg(role,text,steps=null,media=null){
   const s=getActiveChat();
   if(role==="user"&&s.messages.length===0){
     s.title=text.slice(0,26)+(text.length>26?"...":"");
   }
   const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  s.messages.push(steps?{role:"steps",steps,time}:{role,text,time});
+  s.messages.push(steps?{role:"steps",steps,time}:{role,text,time,...(media?{media}:{})});
   if(s.messages.length>100)s.messages=s.messages.slice(-100);
   store();
   renderChat();
@@ -217,6 +228,25 @@ async function handleChatSend(){
       }catch(e){addChatMsg("bot","⚠️ "+e.message)}
     });
   }
+  // 📸 Screenshot: "screenshot https://site.com"
+  const shot=/(screen\s?shot|skrin\s?shot|screenshot)/i.test(txt)&&txt.match(/(https?:\/\/[^\s]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?)/i);
+  if(shot){
+    let u=shot[1].replace(/[),.]+$/,"");if(!/^https?:\/\//i.test(u))u="https://"+u;
+    $("chatInput").value="";addChatMsg("user",txt);
+    addChatMsg("bot","📸 "+u+" ka screenshot (free service se aata hai, pehli baar 5-10 second lag sakte hain)",null,["https://image.thum.io/get/width/1200/crop/800/"+u]);
+    return;
+  }
+  // 🖼️ Images: "images dikhao: taj mahal"
+  if(/\b(images?|photos?|pics?|tasveer|tasvir|wallpapers?|foto)\b/i.test(txt)&&/\b(dikhao|dikha|do|chahiye|lao|laao|khojo|dhoondo|dhundo|search|show|find|de)\b/i.test(txt)){
+    const qy=txt.replace(/\b(images?|photos?|pics?|tasveer|tasvir|wallpapers?|foto|dikhao|dikha|do|chahiye|lao|laao|khojo|dhoondo|dhundo|search|show|find|de|ki|ke|ka|mujhe|mere|liye|web|se)\b/gi," ").replace(/[:,]/g," ").replace(/\s+/g," ").trim();
+    if(qy){
+      $("chatInput").value="";addChatMsg("user",txt);
+      return work(async()=>{
+        const urls=await tavilyImages(qy);
+        addChatMsg("bot",urls.length?"🖼️ \""+qy+"\" ki images (web se, har image par tap karke bada dekhein):":"⚠️ Images nahi mil payi"+(lastSearchError?": "+lastSearchError:"."),null,urls.length?urls:null);
+      });
+    }
+  }
   const own=localReply(txt);
   if(own!==null){$("chatInput").value="";addChatMsg("user",txt);addChatMsg("bot",own+"\n(0 API call)");return}
   needKey();
@@ -227,7 +257,9 @@ async function handleChatSend(){
     startLiveCard();
     say("🤔 Mukhiya aapki baat samajh raha hai...");
 
-    const webCtx=/search|latest|news|current|update|docs|price|today|2026/i.test(txt)?await tavilySearch(txt,true):"";
+    const wantWeb=/search|web|internet|online|google|latest|news|current|update|docs|price|today|2025|2026|khoj|khoz|dhoond|dhund|jaankari|jankari|khabar|samachar|taaza|taza|naya|nayi|kimat|bhav|dekho|http/i.test(txt);
+    let webCtx=wantWeb?await tavilySearch(txt,true):"";
+    if(wantWeb&&!webCtx&&lastSearchError)say("⚠️ Web se jaankari nahi aayi: "+lastSearchError);
     const s=getActiveChat();
     const recentHistory=s.messages.filter(m=>m.role!=="steps").slice(-10).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
     const repoInfo=activeRepo()?("Active GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+"), Files: "+(repoFilesCache.join(", ")||"none")):"No GitHub repo connected yet";
@@ -250,13 +282,23 @@ SKILL_ADD: <Skill ka Chhota Naam> | <Poora Niyam>
 SPECIAL COMMANDS:
 0. User koi topic ya skill seekhne ko kahe (web search karke): LEARN: <topic>
    Sirf upar likhi skills tumhare paas hain; jo nahi hai use saaf batao.
-1. Chat history clear karne ke liye: CLEAR_CHAT
+1. Agar sawaal ke liye taaza/web ki jaankari chahiye aur upar "Live Web Search Results" mein nahi hai, to sirf ek line likho: SEARCH: <chhota search query>
+   Web results milne ke baad unhi ke aadhar par jawab do aur kaam ke source link bhi do.
+1b. Chat history clear karne ke liye: CLEAR_CHAT
 2. Nayi chat kholne ke liye: NEW_CHAT
 3. App, game, code, ya file banane/padhne/badalne/GitHub par save karne ke liye:
 ORDER: <poora saaf order jo mantri ko dena hai>`;
 
     try{
-      const reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+webCtx+"\n\nUser ka naya message: "+txt,true);
+      let reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+webCtx+"\n\nUser ka naya message: "+txt,true);
+      for(let round=0;round<2;round++){
+        const sm=reply.match(/^\s*SEARCH:\s*(.+)$/im);
+        if(!sm||/ORDER:|LEARN:/i.test(reply))break;
+        say("🔎 Mukhiya web par dhoondh raha hai: "+sm[1].trim());
+        const more=await tavilySearch(sm[1].trim(),true);
+        webCtx+=more||"\n(Web search se kuch nahi mila"+(lastSearchError?": "+lastSearchError:"")+")";
+        reply=await ask(mukhiyaSys+"\n(Ab dobara SEARCH mat likho jab tak bahut zaroori na ho.)","Purani Chat:\n"+recentHistory+webCtx+"\n\nUser ka naya message: "+txt,true);
+      }
       const skillSaved=parseAndSaveSkills(reply);
 
       if(/NEW_CHAT/.test(reply)){
@@ -282,7 +324,7 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
       }
 
       const orderMatch=reply.replace(/SKILL_ADD:.*$/gim,"").match(/ORDER:\s*([\s\S]+)/i);
-      const cleanReply=reply.replace(/ORDER:[\s\S]*/i,"").replace(/SKILL_ADD:\s*.+/gi,"").replace(/CLEAR_CHAT|NEW_CHAT/g,"").trim();
+      const cleanReply=reply.replace(/ORDER:[\s\S]*/i,"").replace(/SKILL_ADD:\s*.+/gi,"").replace(/^\s*SEARCH:.*$/gim,"").replace(/CLEAR_CHAT|NEW_CHAT/g,"").trim();
 
       if(orderMatch){
         const extractedOrder=orderMatch[1].trim();
@@ -311,3 +353,8 @@ $("chatSend").onclick=handleChatSend;
 $("chatInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleChatSend()}};
 $("chatMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>{$("chatInput").value+=($("chatInput").value?" ":"")+e.results[0][0].transcript};r.start()};
 
+
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+  if(c.dataset.send){$("chatInput").value=c.dataset.send;handleChatSend();return}
+  $("chatInput").value=c.dataset.fill||"";$("chatInput").focus();
+});
