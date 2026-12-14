@@ -254,16 +254,30 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
         .trim();
 
       if (orderMatch && typeof executeBuildTask === "function") {
+        window.__lastPushedFiles = [];
         const extractedOrder = orderMatch[1].trim();
         say("📋 Order tay hua: " + extractedOrder);
         if ($("task")) $("task").value = extractedOrder;
         await executeBuildTask(extractedOrder);
-        finishLiveCard("✅ Kaam Poora Hua");
+
+        const pushedList = Array.isArray(window.__lastPushedFiles) ? window.__lastPushedFiles : [];
+        const actuallySaved = pushedList.length > 0;
+
+        finishLiveCard(actuallySaved ? "✅ Kaam Poora Hua" : "⚠️ Save Nahi Hua");
         if (cleanReply) addChatMsg("bot", cleanReply);
-        const savedInfo = filesToPush?.length
-          ? ("GitHub [" + activeRepo() + "] par save ho gaya: " + filesToPush.map(f => f.path).join(", "))
-          : "Code taiyar ho gaya hai.";
-        addChatMsg("bot", "🎉 " + savedInfo + "\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya agla badlav bata sakte hain.");
+
+        if (actuallySaved) {
+          addChatMsg(
+            "bot",
+            "🎉 GitHub [" + activeRepo() + "] par sach mein save ho gaya: " + pushedList.join(", ") +
+            "\nAap '🛠️ Banao' tab mein live preview dekh sakte hain ya agla badlav bata sakte hain."
+          );
+        } else {
+          addChatMsg(
+            "bot",
+            "⚠️ Code taiyar/test hua, lekin GitHub par koi nayi file commit nahi hui. Kripya live report mein upar ka error check karein."
+          );
+        }
       } else {
         if (skillSaved) {
           finishLiveCard("⚡ Skill Saved to Brain");
