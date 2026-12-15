@@ -78,3 +78,53 @@
     finally{attached="";file.textContent="📎 File";stopped=false}
   };
 })();
+
+// pro.js (2): repo list seedhi chat se, aur adhoore code ko pass na hone dena
+(()=>{
+  const el=(tag,css,txt="")=>{const x=document.createElement(tag);x.style.cssText=css;x.textContent=txt;return x};
+  const button=(txt,bg,fn)=>{const b=el("button","width:auto;margin:0;padding:10px 14px;border:0;border-radius:10px;color:#fff;background:"+bg,txt);b.type="button";b.onclick=fn;return b};
+  const showRepos=async()=>{
+    let repos=[];
+    try{
+      for(let page=1;page<=5;page++){
+        const part=await ghApi("/user/repos?affiliation=owner&sort=updated&per_page=100&page="+page);
+        repos.push(...part);if(part.length<100)break;
+      }
+    }catch(e){return addChatMsg("bot","⚠️ Repo list nahi mili: "+e.message)}
+    const box=el("div","position:fixed;inset:0;z-index:10000;background:#fff;color:#111;overflow:auto;padding:12px");
+    box.append(button("✕ Band karein","#444",()=>box.remove()),el("h3","",repos.length+" repositories"));
+    for(const r of repos){
+      const row=el("div","display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd");
+      row.append(el("span","word-break:break-all",(r.private?"🔒 ":"🌐 ")+r.name));
+      if(/^mantri-?mandal$/i.test(r.name))row.append(el("small","","ye aapki app hai"));
+      else row.append(button("🗑️ Delete","#b91c1c",async()=>{
+        const typed=prompt("Delete hone ke baad "+r.name+" app se wapas nahi aayegi.\nPakka karne ke liye repo ka naam likhein:");
+        if(typed?.trim()!==r.name)return;
+        try{await ghApi("/repos/"+r.full_name,{method:"DELETE"});row.remove();addChatMsg("bot","🗑️ Delete ho gayi: "+r.full_name)}
+        catch(e){alert("Delete nahi hui: "+e.message+"\nToken mein delete_repo (classic) ya Administration write ki ijazat chahiye.")}
+      }));
+      box.append(row);
+    }
+    document.body.append(box);
+  };
+  const oldSend=handleChatSend;
+  handleChatSend=function(){
+    const text=$("chatInput").value.trim();
+    if(!busy&&/repo/i.test(text)&&/list|saari|saree|sari|sabhi/i.test(text)&&!/banao|banado|bana do|file/i.test(text)){
+      $("chatInput").value="";addChatMsg("user",text);return showRepos();
+    }
+    return oldSend();
+  };
+  $("chatSend").onclick=()=>handleChatSend();
+  $("chatInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleChatSend()}};
+
+  // HTML jis CSS/JS ko maangta hai wo na ho to test FAIL
+  const oldTest=runTest;
+  runTest=async function(html,test){
+    const need=[...html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)=["'](?![a-z]+:|\/\/)([^"'?#]+\.(?:js|css))/gi)].map(m=>m[1].split("/").pop());
+    const have=[...filesToPush.map(f=>f.path),...repoFilesCache].map(p=>p.split("/").pop());
+    const lost=need.filter(n=>!have.includes(n));
+    const errs=await oldTest(html,test);
+    return lost.length?["Ye file HTML mein maangi hai par bani nahi: "+lost.join(", "),...errs]:errs;
+  };
+})();
