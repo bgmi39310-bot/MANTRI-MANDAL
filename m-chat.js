@@ -7,7 +7,6 @@ function getActiveChat(){
 
 function renderChatSessions(){
   const listEl=$("chatSessionList");
-  if(!listEl) return;
   listEl.innerHTML="";
   for(const s of db.chatSessions){
     const item=document.createElement("div");
@@ -17,7 +16,7 @@ function renderChatSessions(){
     titleSpan.textContent=s.title+" ("+s.messages.length+")";
     titleSpan.onclick=()=>{
       db.activeChatId=s.id;
-      $("chatsSidebar")?.classList.remove("open");
+      $("chatsSidebar").classList.remove("open");
       store();
       renderChat();
     };
@@ -63,11 +62,8 @@ function renderSuggestionChips(container) {
     chip.onmouseover = () => chip.style.background = "var(--accent, #4a3fd1)";
     chip.onmouseout = () => chip.style.background = "var(--bg-elevated, #2b2f48)";
     chip.onclick = () => {
-      const chatInput = $("chatInput");
-      if(chatInput) {
-        chatInput.value = item.send;
-        handleChatSend();
-      }
+      $("chatInput").value = item.send;
+      handleChatSend();
     };
     chipsWrapper.append(chip);
   }
@@ -77,9 +73,7 @@ function renderSuggestionChips(container) {
 function renderChat(){
   renderChatSessions();
   const s=getActiveChat();
-  const box=$("chatBox");
-  if(!box) return;
-  box.innerHTML="";
+  const box=$("chatBox");box.innerHTML="";
   if(!s.messages.length){
     const welcome=document.createElement("div");welcome.className="msg bot";
     welcome.textContent="Namaste! Main aapka Pradhan Mukhiya hoon 👑\n\nMain kar sakta hoon:\n🔎 Web par khoj: \"web search: aaj ka mausam\"\n🖼️ Images: \"images dikhao: taj mahal\"\n📸 Screenshot: \"screenshot https://example.com\"\n🛠️ App/game/code banana aur GitHub par save karna\n\nNeeche ke chips dabakar jaldi shuru karein. ⋮ se purani chats khulti hain.";
@@ -137,7 +131,7 @@ function createNewChatSession(){
   const num=db.chatSessions.length+1;
   db.chatSessions.unshift({id,title:"Nayi Chat #"+num,messages:[]});
   db.activeChatId=id;
-  $("chatsSidebar")?.classList.remove("open");
+  $("chatsSidebar").classList.remove("open");
   store();
   renderChat();
 }
@@ -147,20 +141,14 @@ function clearChatHistory(silent=false){
   s.messages=[];
   store();
   renderChat();
-  const syncState = $("chatSyncState");
-  if(syncState) syncState.textContent="🗑️ Chat saaf";
+  if(!silent)$("chatSyncState").textContent="🗑️ Chat saaf";
 }
 
-const toggleSidebarBtn = $("toggleSidebarBtn");
-if(toggleSidebarBtn) toggleSidebarBtn.onclick=()=>$("chatsSidebar")?.classList.toggle("open");
-const chatBoxEl = $("chatBox");
-if(chatBoxEl) chatBoxEl.onclick=()=>$("chatsSidebar")?.classList.remove("open");
-const closeSidebarBtn = $("closeSidebarBtn");
-if(closeSidebarBtn) closeSidebarBtn.onclick=()=>$("chatsSidebar")?.classList.remove("open");
-const newChatBtn = $("newChatBtn");
-if(newChatBtn) newChatBtn.onclick=()=>{if(!busy)createNewChatSession()};
-const clearChatBtn = $("clearChatBtn");
-if(clearChatBtn) clearChatBtn.onclick=()=>{
+$("toggleSidebarBtn").onclick=()=>$("chatsSidebar").classList.toggle("open");
+$("chatBox").onclick=()=>$("chatsSidebar").classList.remove("open");
+$("closeSidebarBtn").onclick=()=>$("chatsSidebar").classList.remove("open");
+$("newChatBtn").onclick=()=>{if(!busy)createNewChatSession()};
+$("clearChatBtn").onclick=()=>{
   if(confirm("Kya aap is chat ki history delete karna chahte hain?"))clearChatHistory();
 };
 
@@ -169,18 +157,14 @@ function startLiveCard(){
   const card=document.createElement("div");
   card.className="msg live-card";
   card.innerHTML='<div class="live-title"><span>⚡ Mukhiya Live Action</span><span>⏳ Chal raha hai...</span></div><div class="live-steps"></div>';
-  const box = $("chatBox");
-  if(box) {
-    box.append(card);
-    box.scrollTop=box.scrollHeight;
-  }
+  $("chatBox").append(card);
+  $("chatBox").scrollTop=$("chatBox").scrollHeight;
   activeLiveCard=card;
 }
 
 function finishLiveCard(statusText="✅ Poora Hua"){
   if(!activeLiveCard)return;
-  const titleSpan = activeLiveCard.querySelector(".live-title span:last-child");
-  if(titleSpan) titleSpan.textContent=statusText;
+  activeLiveCard.querySelector(".live-title span:last-child").textContent=statusText;
   const savedSteps=[...activeLiveSteps];
   activeLiveCard=null;
   activeLiveSteps=[];
@@ -247,46 +231,45 @@ function localReply(txt){
   if(/^(samay|time|kitne baje( hain| hai)?)$/.test(q))return "🕒 "+new Date().toLocaleTimeString("hi-IN");
   if(/^(tareekh|date|aaj ki tareekh)$/.test(q))return "📅 "+new Date().toLocaleDateString("hi-IN",{dateStyle:"full"});
   if(/^[\d\s.+*/()-]+$/.test(txt)&&/\d\s*[-+*/]/.test(txt)){const v=calc(txt);if(v!==null)return "= "+v}
-  if(/^(files|files dikhao)$/.test(q)){if(typeof tabs !== 'undefined' && tabs[2]) tabs[2].click();loadRepoTree().catch(e=>say(e.message));return "📂 GitHub tab khol diya."}
+  if(/^(files|files dikhao)$/.test(q)){tabs[2].click();loadRepoTree().catch(e=>say(e.message));return "📂 GitHub tab khol diya."}
   if(/^(help|madad)$/.test(q))return "Bina API ke: hisaab (25*4), samay, tareekh, files dikhao, nayi chat, chat saaf.\nSikhane ke liye: sikho: sawaal = jawab";
   return null;
 }
 
 async function handleChatSend(){
-  const chatInputEl = $("chatInput");
-  if(!chatInputEl) return;
-  const txt=chatInputEl.value.trim();
+  const txt=$("chatInput").value.trim();
   if(!txt||busy)return;
   const q=cleanQ(txt);
-  if(q==="nayi chat"){chatInputEl.value="";return createNewChatSession()}
-  if(q==="chat saaf"){chatInputEl.value="";if(confirm("Is chat ki history mitayein?"))clearChatHistory();return}
+  if(q==="nayi chat"){$("chatInput").value="";return createNewChatSession()}
+  if(q==="chat saaf"){$("chatInput").value="";if(confirm("Is chat ki history mitayein?"))clearChatHistory();return}
   if(/^code (jaancho|jancho|check karo|check)$/.test(q)){
-    chatInputEl.value="";addChatMsg("user",txt);
+    $("chatInput").value="";addChatMsg("user",txt);
     return work(async()=>{let r;try{r=await checkRepo()}catch(e){r="⚠️ "+e.message}addChatMsg("bot",r+"\n(0 API call)")});
   }
   if(/^repo skills? (lao|load karo)$/.test(q)){
-    chatInputEl.value="";addChatMsg("user",txt);
+    $("chatInput").value="";addChatMsg("user",txt);
     return work(async()=>{
       let names=[];
       try{
         await scanRepo();
         for(const p of repoFilesCache.filter(p=>/^(skills\/[^/]+|skill-[^/]+)\.md$/i.test(p))){
           const name=p.split("/").pop().replace(/^skill-|\.md$/gi,""),text=(await readGitHubFile(p)).text.trim().slice(0,1500);
+          // "## Naam | shabd" wali file mein kai skills ho sakti hain
           const parts=(await readGitHubFile(p)).text.split(/^## /m).slice(1);
           const list=parts.length?parts.map(s=>{const [head,...body]=s.split("\n"),[n,keys]=head.split("|");return {name:n.trim(),keys:keys?.trim(),text:body.join(" ").trim()}}):[{name,text}];
           for(const k of list){db.skills=db.skills.filter(x=>x.name!==k.name).concat(k);names.push(k.name)}
         }
-        store();if(typeof fill === 'function')fill();
+        store();fill();
         addChatMsg("bot",names.length?"📚 Skills aa gayi: "+names.join(", ")+"\n(0 API call)":"Repo mein koi skill-*.md file nahi mili.");
       }catch(e){addChatMsg("bot","⚠️ "+e.message)}
     });
   }
-  // 🔬 Research
+  // 🔬 Research: "research: topic" -> 4-6 alag sites se jaankari + sources
   const rs=txt.match(/^\s*(?:research|risarch|jankari lao|jaankari lao|sites? se jankari|sites? se jaankari|6 sites?(?: se)?)\s*[:\-]\s*([\s\S]{3,})$/i);
   if(rs){
-    if(typeof needKey === 'function') needKey();
+    needKey();
     const topic=rs[1].trim();
-    chatInputEl.value="";addChatMsg("user",txt);
+    $("chatInput").value="";addChatMsg("user",txt);
     return work(async()=>{
       startLiveCard();say("🔬 Kai sites par khoj shuru: "+topic.slice(0,60));
       const src=await researchSites(topic);
@@ -305,24 +288,26 @@ async function handleChatSend(){
       }
     });
   }
-  // 📸 Screenshot
+  // 📸 Screenshot: "screenshot https://site.com" (kai links ya "site ke pages" bhi chalega)
   const urls=/(screen\s?shot|skrin\s?shot|screenshot)/i.test(txt)
     ?[...new Set([...txt.matchAll(/https?:\/\/[^\s]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?/gi)].map(m=>{let u=m[0].replace(/[),.]+$/,"");return /^https?:\/\//i.test(u)?u:"https://"+u}))]
     :[];
   if(urls.length){
-    chatInputEl.value="";addChatMsg("user",txt);
+    $("chatInput").value="";addChatMsg("user",txt);
     return work(async()=>{
       const list=urls.slice(0,6);let note="";
       if(urls.length===1&&/pages?|sabhi|saare|sare|all|any|alag|anya/i.test(txt.replace(urls[0],""))){
         let host="";try{host=new URL(urls[0]).hostname}catch(e){}
         const same=u=>u.replace(/\/$/,"")===urls[0].replace(/\/$/,"");
         let more=[],title="";
+        // 1) Site ko seedha kholkar uske links padho
         try{
           const r=await fetch("/api/crawl",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:urls[0]})});
           const d=await r.json().catch(()=>({}));
           if(r.ok){more=(d.pages||[]).filter(u=>!same(u));title=d.title||""}
           else note="\n(Site padhne mein dikkat: "+(d.error||("status "+r.status))+")";
         }catch(e){note="\n(/api/crawl nahi mila: repo mein api/crawl.js daalein)"}
+        // 2) Na mile to Tavily search se
         if(!more.length&&host){try{more=(await sitePages(host)).filter(u=>!same(u))}catch(e){}}
         more=more.slice(0,5);
         if(more.length){list.push(...more);note=""}
@@ -332,11 +317,11 @@ async function handleChatSend(){
       addChatMsg("bot","📸 "+list.length+" page ka screenshot (free service se aata hai, 10-20 second lag sakte hain):\n"+list.map((u,i)=>(i+1)+". "+u).join("\n")+note,null,list.map(shotUrl));
     });
   }
-  // 🖼️ Images
+  // 🖼️ Images: "images dikhao: taj mahal"
   if(/\b(images?|photos?|pics?|tasveer|tasvir|wallpapers?|foto)\b/i.test(txt)&&/\b(dikhao|dikha|do|chahiye|lao|laao|khojo|dhoondo|dhundo|search|show|find|de)\b/i.test(txt)){
     const qy=txt.replace(/\b(images?|photos?|pics?|tasveer|tasvir|wallpapers?|foto|dikhao|dikha|do|chahiye|lao|laao|khojo|dhoondo|dhundo|search|show|find|de|ki|ke|ka|mujhe|mere|liye|web|se)\b/gi," ").replace(/[:,]/g," ").replace(/\s+/g," ").trim();
     if(qy){
-      chatInputEl.value="";addChatMsg("user",txt);
+      $("chatInput").value="";addChatMsg("user",txt);
       return work(async()=>{
         const urls=await tavilyImages(qy);
         addChatMsg("bot",urls.length?"🖼️ \""+qy+"\" ki images (web se, har image par tap karke bada dekhein):":"⚠️ Images nahi mil payi"+(lastSearchError?": "+lastSearchError:"."),null,urls.length?urls:null);
@@ -344,9 +329,9 @@ async function handleChatSend(){
     }
   }
   const own=localReply(txt);
-  if(own!==null){chatInputEl.value="";addChatMsg("user",txt);addChatMsg("bot",own+"\n(0 API call)");return}
-  if(typeof needKey === 'function') needKey();
-  chatInputEl.value="";
+  if(own!==null){$("chatInput").value="";addChatMsg("user",txt);addChatMsg("bot",own+"\n(0 API call)");return}
+  needKey();
+  $("chatInput").value="";
   addChatMsg("user",txt);
 
   await work(async()=>{
@@ -357,7 +342,7 @@ async function handleChatSend(){
     let webCtx=wantWeb?await tavilySearch(txt,true):"";
     if(wantWeb&&!webCtx&&lastSearchError)say("⚠️ Web se jaankari nahi aayi: "+lastSearchError);
     const s=getActiveChat();
-    const recentHistory=s.messages.filter(m=>m.role!=="steps").slice(-10).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
+    const recentHistory=s.messages.filter(m=>m.role!=="steps").slice(-30).map(m=>(m.role==="user"?"User: ":"Mukhiya: ")+m.text).join("\n");
     const repoInfo=activeRepo()?("Active GitHub Repo: "+activeRepo()+" (Branch: "+currentBranch+"), Files: "+(repoFilesCache.join(", ")||"none")):"No GitHub repo connected yet";
     await scanRepo();
     const activeSkillsList=db.skills.map(k=>k.name+" ("+k.text.slice(0,60)+")").join("; ");
@@ -425,8 +410,7 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
       if(orderMatch){
         const extractedOrder=orderMatch[1].trim();
         say("📋 Order tay hua: "+extractedOrder);
-        const taskEl = $("task");
-        if(taskEl) taskEl.value=extractedOrder;
+        $("task").value=extractedOrder;
         lastPushed=[];
         const ok=await executeBuildTask(extractedOrder);
         finishLiveCard(ok?"✅ Kaam Poora Hua":"⚠️ Poora nahi hua");
@@ -446,26 +430,12 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
   });
 }
 
-const chatSendBtn = $("chatSend");
-if(chatSendBtn) chatSendBtn.onclick=handleChatSend;
-const chatInputBox = $("chatInput");
-if(chatInputBox) chatInputBox.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleChatSend()}};
-const chatMicBtn = $("chatMic");
-if(chatMicBtn) chatMicBtn.onclick=()=>{
-  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!R)return alert("Is browser mein voice input nahi hai.");
-  const r=new R();
-  r.lang="hi-IN";
-  r.onresult=e=>{
-    const inp = $("chatInput");
-    if(inp) inp.value+=(inp.value?" ":"")+e.results[0][0].transcript;
-  };
-  r.start();
-};
+$("chatSend").onclick=handleChatSend;
+$("chatInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleChatSend()}};
+$("chatMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert("Is browser mein voice input nahi hai.");const r=new R();r.lang="hi-IN";r.onresult=e=>{$("chatInput").value+=($("chatInput").value?" ":"")+e.results[0][0].transcript};r.start()};
+
 
 document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
-  const inp = $("chatInput");
-  if(!inp) return;
-  if(c.dataset.send){inp.value=c.dataset.send;handleChatSend();return}
-  inp.value=c.dataset.fill||"";inp.focus();
+  if(c.dataset.send){$("chatInput").value=c.dataset.send;handleChatSend();return}
+  $("chatInput").value=c.dataset.fill||"";$("chatInput").focus();
 });
