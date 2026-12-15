@@ -236,3 +236,44 @@
   };
   renderChat();
 })();
+
+// app.js (hissa 5): nayi repo code khud banata hai aur sach batata hai
+(()=>{
+  let lastUser="",note="";
+  const oldAsk=ask;
+  ask=async function(system,text,silent){
+    if(system.startsWith("Tum 'Pradhan Mukhiya'")){
+      lastUser=text.split("User ka naya message: ").pop().split("\n")[0];
+      system+="\nORDER ke saath kabhi mat likho ki kaam, repo ya save ho gaya. Sirf batao ki kya karne wale ho.";
+    }
+    return oldAsk(system,text,silent);
+  };
+  const words=/\b(new|naya|nayi|nai|nyi)\s+(repo|repository)|\brepo\s+(new|naya|nayi)\b|create\s+(a\s+)?(new\s+)?repo/gi;
+  const no=/mat bana|nahi banan|nahee banan|no new repo|isi repo|isee repo|same repo/i;
+  const oldExec=executeBuildTask;
+  executeBuildTask=async function(t){
+    const order=t||$("task").value.trim(),said=lastUser+" "+order;
+    lastUser="";
+    if(no.test(said)||!said.match(words))return oldExec(t);
+    const named=said.match(/naam\s*[:=-]?\s*["'`]?([a-z0-9]+[-_][a-z0-9._-]+)/i)?.[1];
+    const name=named||(await ask("Is kaam ke liye GitHub repo ka ek chhota English naam do, jaise neo-calculator. Sirf naam.",order,true)).trim().split(/\s+/)[0].replace(/[^a-zA-Z0-9._-]/g,"");
+    if(!confirm("Nayi PUBLIC repo banayein: "+name+"?")){note="🛑 Nayi repo nahi banayi gayi.";return false}
+    let repo;
+    try{repo=await createNewRepo(name)}
+    catch(e){note="❌ Nayi repo NAHI bani: "+e.message;say(note);return false}
+    say("✅ Nayi repo bani: "+repo.full_name);
+    const box=$("autogit"),before=box.checked;box.checked=true;
+    try{
+      const ok=await oldExec(order.replace(words,"isi repo")+" (GitHub par save karo)");
+      note="📦 Nayi repo bani: "+repo.html_url+(lastPushed.length?"\nFiles save huin: "+lastPushed.join(", "):"\n⚠️ Par usme code save NAHI hua.");
+      return ok;
+    }finally{box.checked=before}
+  };
+  const oldWork=work;
+  work=async function(job){
+    if(busy)return;
+    note="";
+    await oldWork(job);
+    if(note)addChatMsg("bot",note);
+  };
+})();
