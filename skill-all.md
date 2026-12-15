@@ -36,3 +36,14 @@ Kiske liye aur kya karwana hai, pehle tay karo. Chhoti seedhi bhasha. Jhoothe of
 Paise integer paise mein jodo. Laagat, bikri aur laabh alag dikhao. Intl se rupaye. Khaali aur negative rokko.
 ## Awaaz-Anuvaad | voice,awaaz,translate,anuvaad
 Browser mein voice na ho to typing ka raasta do. Mic permission ka error samjhao. Anuvaad mein naam aur ank mat badlo.
+## Chat-Jawab | whatsapp,jawab,reply,chat,message,suggest
+Bhejna hamesha user karta hai, AI kabhi khud nahi bhejta. Har bhejne se pehle "ye bhej doon?" ki pushti. Jawab usi insaan ke andaaz mein, rishte ke hisaab se. Jo asli zindagi ka fact pata nahi use na banao, user se poochho.
+## Tez-Cache | cache,fast,calls,kharcha,tez
+Pehle phone ke andar dhoondho: tayyar jawab, purana milta jawab, pehle se bana anumaan. AI sirf tab jab kuch na mile. Ek call mein kai cheezein maango. Roz ki call seema rakho aur screen par dikhao.
+## Persona-Yaad | persona,andaaz,seekh,yaad,swabhav
+Har insaan ka chhota card: aadar, mazaak, emoji, lambai, bhasha, shuru ka shabd. User ke badlav se seekho, apne andaaze se nahi. Card chhota rakho taaki AI ko tez aur sasta jaye.
+## Thagi-Bachav | otp,scam,thagi,fraud,paise,link
+OTP, PIN, password, bank detail, naya number, jaldi paise, anjaan link par jawab mat banao, laal chetavni dikhao. Pehle phone karke pakka karne ko kaho.
+## Gopniyata | privacy,gopniya,data,key,token
+Dusron ke private message, API key aur token cloud, log ya GitHub par mat bhejo. Sirf isi device mein rakho. AI ko bhejne se pehle user ki ijazat lo aur batao ki kya jayega.
+
