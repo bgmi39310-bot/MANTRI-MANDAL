@@ -320,7 +320,7 @@
 (()=>{
   let errors=[],said="";
   const oldSay=say;
-  say=function(t){if(/^(❌|⚠️ 4 koshish)/.test(t))errors.push(t);return oldSay(t)};
+  say=function(t){if(/^(❌|⚠️ 6 koshish)/.test(t)&&!t.includes("Aapne roka"))errors.push(t);return oldSay(t)};
   const oldWork=work;
   work=async function(job){
     if(busy)return;
