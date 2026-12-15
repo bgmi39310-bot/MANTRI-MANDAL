@@ -1,1 +1,62 @@
-# MANTRI-MANDAL
+# 👑 Mantrimandal
+
+Hinglish mein chalne wali browser app. Do kaam karti hai:
+
+1. **AI Mukhiya**: aap kaam likhte ho, AI code banata hai aur GitHub par save karta hai (Code, Design, 3D Game mantri, skills, sabak yaad rakhna).
+2. **Jawab Saathi** (naya): dost ya papa ka WhatsApp message aaye to AI jawab ke sujhav deta hai. Aap ek chunte ho, WhatsApp khulta hai, **Send aap khud dabate ho**. AI kabhi khud message nahi bhejta.
+
+## Jawab Saathi kaise chalta hai
+
+Jawab teen star mein dhoondha jata hai, taaki AI kam se kam bulana pade:
+
+| Star | Kya | Samay | AI call |
+|---|---|---|---|
+| 0 | Tayyar jawab ("Ram Ram" aaya to "Ram Ram bhai") | turant | 0 |
+| 1 | Aapka purana milta-julta jawab, yaad rakhi baatein | turant | 0 |
+| 2 | Pehle se bane anumaan (agla sawaal kya hoga) | turant | 0 |
+| 3 | AI | 1-2 second | 1 |
+
+- **Persona card:** har insaan ka chhota card (aadar, mazaak, emoji, lambai, bhasha, shuru ka shabd). Aapke jawabon aur badlav se seekhta hai.
+- **Poochh kar jawab:** "wo cheez kahan rakhi thi?" jaise sawaal jo AI ko pata nahi, wo aapse poochhta hai, phir jawab banata hai. Aapka bataya sach "yaad rakhi baatein" mein jud jata hai.
+- **Thagi se bachav:** OTP, PIN, bank detail, naya number, jaldi paise, anjaan link par jawab nahi banta, laal chetavni dikhti hai.
+- **Nazuk topic:** paise, sehat, aur jo topic aap "bachna" mein likho, wahan jawab sochkar hi bhejna.
+- **Purani chat se seekhna:** WhatsApp mein uski chat kholo, ⋮, More, Export chat, Without media. Wo .txt file Saathi mein chuno.
+- **Kharcha:** roz ke AI calls ki seema (shuru mein 25), screen par ginti dikhti hai.
+
+### Zaroori baatein
+- WhatsApp ke message app apne aap nahi padh sakti. Aap paste karte ho ya Android par "Share" se Mantrimandal ko bhejte ho (app install karne ke baad).
+- AI se jawab banwane par dost ka message aur kuch pichhli baatein aapki AI service (Gemini, GLM ya OpenAI) ko jati hain. Saathi pehli baar ijazat maangta hai. Tayyar jawab sab phone ke andar rehte hain.
+- Saathi ka data (contact, chat se seekha hua) **sirf is phone mein** rehta hai, cloud sync mein nahi jata.
+
+## Phone par app ki tarah chalana (PWA)
+
+1. Site ko HTTPS par chalao (Vercel ya GitHub Pages).
+2. Chrome mein kholo, "📲 App install karein" ya menu se "Add to Home screen".
+3. Ek baar net par kholne ke baad app bina net ke bhi khulti hai (tayyar jawab chalte hain, AI aur GitHub nahi).
+
+Naya version dena ho to `sw.js` mein `VERSION` badlo.
+
+## Setup
+
+1. Repo ko GitHub par rakho, Vercel par deploy karo (`api/search.js` aur `api/crawl.js` wahin chalte hain).
+2. Settings mein Gemini, GLM ya OpenAI key daalo. Tavily key web search ke liye (ya Vercel mein `TAVILY_API_KEY`).
+3. GitHub token aur Supabase (agar chahiye) Settings mein.
+
+🔒 **API keys aur GitHub token sirf is phone/browser mein rehte hain, cloud (Supabase) mein nahi jaate.** Browser ka data saaf karoge to dobara daalni hongi. Purani cloud copy login karte hi mita di jati hai.
+
+## Files
+
+| File | Kaam |
+|---|---|
+| `index.html`, `mantri.css` | Main app |
+| `m-*.js`, `app.js`, `pro.js` | Chat, AI, GitHub, sync |
+| `jawab.js` | Jawab Saathi ka dimaag (bina DOM ke) |
+| `jawab-ui.js`, `jawab.css` | Saathi ka screen |
+| `manifest.json`, `sw.js`, `pwa.js`, `icons/` | PWA |
+| `skill-all.md`, `skill-libraries.md` | Chat mein "repo skills lao" se judne wali skills |
+| `api/` | Vercel functions |
+| `tests/jawab.test.js` | `node --test tests/jawab.test.js` |
+
+## Abhi nahi hai
+- Android app jo WhatsApp khula hone par bhi message padh le (Accessibility Service). Ye alag Android project hai aur phone par test chahiye.
+- Dusre phone par Saathi ka data le jana (abhi sirf "data download" se haath se).
