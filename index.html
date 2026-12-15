@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#4a3fd1">
 <title>Mantrimandal — Live AI Mukhiya & GitHub Control</title>
+<meta name="description" content="Mantrimandal: AI Mukhiya, GitHub control aur WhatsApp Jawab Saathi">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mantrimandal">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="mantri.css">
+<link rel="stylesheet" href="jawab.css">
 </head>
 <body>
 
@@ -212,12 +220,16 @@
   </div></details>
 </div>
 
+<!-- TAB 5: JAWAB SAATHI (jawab-ui.js isse bharta hai) -->
+<div data-tab="5" id="saathiTab" hidden></div>
+
 <!-- TAB 4: SETTINGS -->
 <div data-tab="4" hidden>
   <details class="acc" open><summary>🐙 GitHub Connection</summary><div class="acc-body">
     <input id="repo" placeholder="Default Repo: username/repo">
     <input id="token" type="password" placeholder="GitHub Token (ghp_...)" autocomplete="off">
     <small style="opacity:.75;display:block;margin-top:6px">Token mein 'repo' aur 'delete_repo' scope hone par saare features chalenge.</small>
+    <small style="opacity:.75;display:block;margin-top:6px">🔒 Token aur API keys sirf is phone/browser mein rehti hain, cloud mein nahi jaati. Browser ka data saaf karne par dobara daalni hongi.</small>
   </div></details>
   <details class="acc"><summary>☁️ Cloud Dimaag (Supabase)</summary><div class="acc-body">
     <input id="surl" placeholder="Project URL: https://xxxx.supabase.co">
@@ -277,6 +289,7 @@
   <button><i>🐙</i><span>GitHub</span></button>
   <button><i>🤖</i><span>Mantri</span></button>
   <button><i>⚙️</i><span>Settings</span></button>
+  <button id="navSaathi"><i>💬</i><span>Saathi</span></button>
 </nav>
 
 <script src="m-github.js"></script>
@@ -287,5 +300,8 @@
 <script src="m-sync.js"></script>
 <script src="app.js"></script>
 <script src="pro.js"></script>
+<script src="jawab.js"></script>
+<script src="jawab-ui.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>
