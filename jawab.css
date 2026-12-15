@@ -1,0 +1,71 @@
+/* jawab.css: Jawab Saathi ka design (mantri.css ke rang istemal karta hai, dark mode apne aap) */
+#saathiTab{padding-bottom:12px}
+.js-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}
+.js-head h2{margin:0;font-size:18px}
+.js-head small{color:var(--muted);display:block;font-size:12px}
+.js-pill{display:inline-flex;gap:6px;align-items:center;padding:5px 11px;border-radius:999px;background:var(--soft);color:var(--go);font-size:11.5px;font-weight:700;white-space:nowrap}
+
+.js-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.js-chips::-webkit-scrollbar{display:none}
+.js-chip{flex:0 0 auto;width:auto;margin:0;padding:9px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:650}
+.js-chip[aria-pressed="true"]{background:linear-gradient(135deg,var(--go),var(--go2));color:#fff;border-color:transparent;box-shadow:0 4px 12px color-mix(in srgb,var(--go) 35%,transparent)}
+.js-chip.add{background:transparent;border-style:dashed;color:var(--go)}
+
+.js-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.js-card h3{margin:0 0 2px;font-size:14.5px}
+.js-card .hint{color:var(--muted);font-size:12.5px;margin:0 0 4px}
+.js-card textarea{min-height:76px}
+.js-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.js-bar>button{flex:1 1 120px;margin-top:0}
+.js-bar>button.main{flex:2 1 170px}
+
+.js-group{margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.js-opts{display:flex;flex-direction:column;gap:8px}
+.js-opt{display:block;text-align:left;width:100%;margin:0;padding:11px 14px 13px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;font-weight:500;position:relative;overflow:hidden;animation:js-up .22s ease both}
+.js-opt:hover{border-color:color-mix(in srgb,var(--go) 50%,var(--line));filter:none}
+.js-opt[aria-pressed="true"]{border-color:var(--go);background:var(--soft);box-shadow:0 0 0 3px color-mix(in srgb,var(--go) 18%,transparent)}
+.js-opt .t{display:block;font-size:15.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.js-opt .m{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:11.5px;color:var(--muted)}
+.js-opt .b{padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--go);font-weight:700}
+.js-opt .b.tayyar{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.js-opt .b.ai{background:color-mix(in srgb,var(--go2) 18%,transparent);color:var(--go2)}
+.js-opt .bar{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--go),var(--go2));border-radius:0 3px 0 0;opacity:.75}
+@keyframes js-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.js-ban{padding:11px 13px;border-radius:14px;margin:10px 0;font-size:13.5px;border-left:4px solid var(--muted);background:var(--soft)}
+.js-ban b{display:block;margin-bottom:2px}
+.js-ban.danger{background:var(--bad-soft);border-color:var(--bad);color:var(--ink)}
+.js-ban.danger b{color:var(--bad)}
+.js-ban.warn{background:color-mix(in srgb,#f59e0b 16%,var(--card));border-color:#f59e0b}
+.js-ban ul{margin:4px 0 0;padding-left:18px}
+.js-ban button{margin-top:8px;width:auto}
+
+.js-idea{border:1.5px dashed var(--go2);background:color-mix(in srgb,var(--go2) 8%,var(--card));border-radius:14px;padding:11px 14px;margin:10px 0;font-size:14px}
+.js-idea b{color:var(--go)}
+.js-need{border:1px solid var(--go);background:var(--soft);border-radius:14px;padding:12px 14px;margin:10px 0}
+.js-need p{margin:0 0 4px;font-weight:650}
+
+.js-skel{height:54px;border-radius:14px;margin:8px 0;background:linear-gradient(90deg,var(--line),var(--soft),var(--line));background-size:200% 100%;animation:js-sh 1.2s linear infinite}
+@keyframes js-sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.js-skel,.js-opt{animation:none}}
+
+.js-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.js-row>*{margin-top:0}
+.js-row input{flex:1 1 0;min-width:0}
+.js-row button.sm{flex:0 0 auto}
+.js-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.js-item{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.js-item span{overflow-wrap:anywhere;flex:1}
+.js-item small{color:var(--muted)}
+.js-field{display:block;margin-top:10px;font-size:12.5px;color:var(--muted);font-weight:650}
+.js-range{display:flex;align-items:center;gap:10px}
+.js-range input[type=range]{flex:1;margin:0;padding:0;accent-color:var(--go)}
+.js-range output{min-width:28px;text-align:right;color:var(--ink);font-weight:700}
+.js-code{display:block;margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font:12px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--ink)}
+
+.js-modal{position:fixed;inset:0;z-index:70;background:rgba(10,12,30,.55);display:grid;place-items:end center;padding:12px}
+.js-sheet{width:100%;max-width:520px;background:var(--card);border-radius:20px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:js-up .2s ease both}
+.js-sheet h3{margin:0 0 8px}
+.js-bubble{background:var(--user-msg);color:#fff;border-radius:16px 16px 4px 16px;padding:11px 14px;margin:8px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px}
+.js-toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:80;max-width:min(92vw,440px);background:#16183a;color:#fff;padding:11px 16px;border-radius:14px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center}
+.js-toast button{width:auto;margin:0;padding:6px 10px;border-radius:10px;background:#7a5cf0;color:#fff;font-size:12.5px}
