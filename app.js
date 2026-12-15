@@ -1,451 +1,190 @@
-// State Management & Local Storage helpers (Safe fallback)
-const STORAGE_KEY = 'mantri_mandal_chats_v1';
+// app.js: baaki scripts ke BAAD load hota hai aur unki teen kamiyan theek karta hai
+(()=>{
+  let inBuild=false;
+  const missing=new Set(),found={};
 
-let state = {
-    chats: [],
-    currentChatId: null,
-    isSidebarOpen: false
-};
-
-// DOM Elements
-const sidebar = document.getElementById('sidebar');
-const appContainer = document.querySelector('.app-container');
-const toggleSidebarBtn = document.getElementById('toggle-sidebar');
-const closeSidebarBtn = document.getElementById('close-sidebar');
-const newChatBtn = document.getElementById('new-chat-btn');
-const chatListContainer = document.getElementById('chat-list');
-const chatMessagesContainer = document.getElementById('chat-messages');
-const chatForm = document.getElementById('chat-form');
-const chatInput = document.getElementById('chat-input');
-const sendBtn = document.getElementById('send-btn');
-const currentChatTitleEl = document.getElementById('current-chat-title');
-const clearCurrentChatBtn = document.getElementById('clear-current-chat');
-const charCountEl = document.getElementById('char-count');
-const toastContainer = document.getElementById('toast-container');
-
-// Modal Elements
-const deleteModal = document.getElementById('delete-modal');
-const modalCancel = document.getElementById('modal-cancel');
-const modalConfirm = document.getElementById('modal-confirm');
-let chatToDeleteId = null;
-
-// Initialization
-document.addEventListener('DOMContentLoaded', () => {
-    loadState();
-    setupEventListeners();
-    
-    if (state.chats.length === 0) {
-        createNewChat(false); // Create initial chat silently
-    } else {
-        // Load most recent or first chat
-        if (!state.currentChatId || !state.chats.find(c => c.id === state.currentChatId)) {
-            state.currentChatId = state.chats[0].id;
+  // 1) Test fail ho to web par hal dhoondho (Tavily)
+  const oldAsk=ask;
+  ask=async function(system,text,silent){
+    if(inBuild){
+      const at=text.lastIndexOf("\nJaanch mein ye fail hua");
+      if(at>=0){
+        const err=(text.slice(at).split("\n")[2]||"").replace(/\(line \d+\)/,"").trim().slice(0,200);
+        if(err){
+          if(!(err in found))found[err]=await tavilySearch("JavaScript error fix: "+err).catch(()=>"");
+          text+=found[err];
         }
-        render();
+      }
+      if(missing.size)text+="\n\nYe files repo mein nahi hain: "+[...missing].join(", ")+". Repo Files list se sahi naam lo, ya nayi file FILE: se banao.";
     }
-});
+    return oldAsk(system,text,silent);
+  };
 
-function loadState() {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            const parsed = JSON.parse(saved);
-            state.chats = parsed.chats || [];
-            state.currentChatId = parsed.currentChatId || null;
-        }
-    } catch (e) {
-        showToast("Storage load error. Dono chinta karein, naya session shuru hai.", "error");
-        state.chats = [];
+  // 2) Galat file naam par poora kaam na ruke
+  const oldRead=readGitHubFile;
+  readGitHubFile=async function(path){
+    try{return await oldRead(path)}
+    catch(e){
+      if(!inBuild||!e.message.includes("(404)"))throw e;
+      missing.add(path);say("⚠️ File nahi mili: "+path);
+      return {text:"",path};
     }
-}
+  };
 
-function saveState() {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            chats: state.chats,
-            currentChatId: state.currentChatId
-        }));
-    } catch (e) {
-        showToast("Storage save fail ho gaya!", "error");
+  // 3) Preview button
+  const el=(tag,css,txt="")=>{const x=document.createElement(tag);x.style.cssText=css;x.textContent=txt;return x};
+  const btnCss="padding:12px 18px;border:0;border-radius:24px;background:#2563eb;color:#fff;font-size:15px";
+  const open=el("button","position:fixed;right:12px;bottom:90px;z-index:9998;"+btnCss,"👁️ Preview dekho");
+  open.type="button";open.hidden=true;document.body.append(open);
+  open.onclick=()=>{
+    const box=el("div","position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column");
+    const close=el("button","margin:8px;"+btnCss,"✕ Band karein");
+    const frame=el("iframe","flex:1;border:0;width:100%");
+    close.type="button";close.onclick=()=>box.remove();
+    frame.setAttribute("sandbox","allow-scripts");
+    frame.srcdoc=bundle(code);
+    box.append(close,frame);document.body.append(box);
+  };
+  const showButton=ok=>{if(ok&&/<(!doctype|html|body|div|script)/i.test(code))open.hidden=false;return ok};
+
+  const oldBuild=build;
+  build=async function(...args){
+    inBuild=true;missing.clear();
+    try{return showButton(await oldBuild(...args))}
+    finally{inBuild=false}
+  };
+  const oldExec=executeBuildTask;
+  executeBuildTask=async function(...args){open.hidden=true;return showButton(await oldExec(...args))};
+
+  // 4) GitHub par save ke baad live link
+  const oldPush=pushFilesToGitHub;
+  pushFilesToGitHub=async function(...args){
+    const ok=await oldPush(...args);
+    const page=ok&&lastPushed.find(p=>/\.html?$/i.test(p));
+    if(page){
+      try{
+        const api="/repos/"+activeRepo()+"/pages";
+        let info=await ghApi(api).catch(()=>null);
+        if(!info&&confirm("Live link ke liye GitHub Pages chalu karein?\nSite internet par sabko dikhegi."))
+          info=await ghApi(api,{method:"POST",body:JSON.stringify({source:{branch:currentBranch,path:"/"}})});
+        if(info){
+          const url=info.html_url.replace(/\/?$/,"/")+encodeURI(page);
+          say("🌐 Live link (1-2 minute baad): "+url);
+          if(info.source&&info.source.branch!==currentBranch)say("ℹ️ Pages \""+info.source.branch+"\" branch dikhata hai, \""+currentBranch+"\" nahi.");
+          document.getElementById("liveLink")?.remove();
+          const a=el("a","position:fixed;left:12px;bottom:90px;z-index:9998;text-decoration:none;"+btnCss,"🔗 Live link kholein");
+          a.id="liveLink";a.href=url;a.target="_blank";a.rel="noopener";
+          document.body.append(a);
+        }
+      }catch(e){say("ℹ️ Live link nahi ban paya: "+e.message)}
     }
-}
+    return ok;
+  };
+})();
 
-// Event Listeners Setup
-function setupEventListeners() {
-    toggleSidebarBtn.addEventListener('click', () => {
-        appContainer.classList.add('sidebar-open');
-    });
+// app.js (hissa 2): suggestion button, SEARCH, skill safai, file suraksha
+(()=>{
+  // A) Jawab ke baad suggestion button: ek tap mein message chala jata hai
+  let ideas=[];
+  const bar=document.createElement("div");
+  bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0";
+  $("chatBox").after(bar);
+  const chip=text=>{
+    const b=document.createElement("button");b.type="button";b.textContent=text;
+    b.style.cssText="padding:8px 14px;border-radius:20px;border:1px solid #2563eb;background:transparent;color:inherit";
+    b.onclick=()=>{if(busy)return;$("chatInput").value=text;handleChatSend()};
+    return b;
+  };
+  const oldWork=work;
+  work=async function(job){
+    if(busy)return;
+    bar.replaceChildren();ideas=[];
+    await oldWork(job);
+    bar.replaceChildren(...ideas.map(chip));
+  };
 
-    closeSidebarBtn.addEventListener('click', () => {
-        appContainer.classList.remove('sidebar-open');
-    });
+  // B) Pata na ho to web search; chat se suggestion bhi maango
+  const oldAsk=ask;
+  ask=async function(system,text,silent){
+    const chat=system.startsWith("Tum 'Pradhan Mukhiya'");
+    const coder=system.includes("BADLAV KA TAREEKA");
+    if(chat)system+="\n\nKisi library, API, error ya nayi cheez par pakka na ho to andaza mat lagao, SEARCH: likho.\nJawab mein (ORDER se PEHLE) ek line do: SUGGEST: kaam 1 | kaam 2 | kaam 3 (user ki taraf se chhote aadesh).";
+    if(coder)system+="\nKisi library, API ya error par pakka na ho to code se pehle sirf ek line likho: SEARCH: <query>";
+    let out=await oldAsk(system,text,silent);
+    const q=coder&&!/FILE:|EDIT:/.test(out)&&out.match(/^\s*SEARCH:\s*(.+)$/m);
+    if(q){
+      const web=await tavilySearch(q[1].trim());
+      out=await oldAsk(system,text+(web||"\n(Web se kuch nahi mila.)")+"\nAb SEARCH mat likho, code do.",silent);
+    }
+    if(chat){
+      const m=out.match(/^\s*SUGGEST:\s*(.+)$/m);
+      if(m)ideas=m[1].split("|").map(x=>x.trim()).filter(Boolean).slice(0,3);
+      out=out.replace(/^\s*SUGGEST:.*$/gm,"");
+    }
+    return out;
+  };
 
-    // Close sidebar on mobile when clicking outside
-    document.addEventListener('click', (e) => {
-        if (window.innerWidth <= 768 && 
-            appContainer.classList.contains('sidebar-open') &&
-            !sidebar.contains(e.target) && 
-            !toggleSidebarBtn.contains(e.target)) {
-            appContainer.classList.remove('sidebar-open');
-        }
-    });
+  // C) Kharab skills hatana
+  const broken=k=>!k.name?.trim()||(k.text||"").trim().length<25||/```|<{7}|FILE:|EDIT:|SKILL_ADD|\uFFFD/.test(k.name+k.text);
+  const clean=document.createElement("button");
+  clean.type="button";clean.textContent="🧹 Kharab skills hatao";
+  clean.onclick=()=>{
+    const bad=db.skills.filter(broken);
+    if(!bad.length)return alert("Koi kharab skill nahi mili.");
+    if(!confirm("Ye skills hatayein?\n\n"+bad.map(k=>k.name||"(bina naam)").join("\n")))return;
+    db.skills=db.skills.filter(k=>!broken(k));store();fill();
+  };
+  $("sadd").after(clean);
 
-    newChatBtn.addEventListener('click', () => {
-        createNewChat(true);
-        if (window.innerWidth <= 768) {
-            appContainer.classList.remove('sidebar-open');
-        }
-    });
+  // D) File bigadne se pehle rok
+  const oldPush=pushFilesToGitHub;
+  pushFilesToGitHub=async function(list,manual){
+    const safe=[];
+    for(const f of list){
+      const old=f.orig??await readGitHubFile(f.path).then(r=>r.text,()=>"");
+      const why=[];
+      if(old&&f.content.length<old.length*0.6)why.push("file 40% se zyada chhoti ho gayi");
+      const lost=[...old.matchAll(/function\s+(\w+)/g)].map(m=>m[1]).filter(n=>!new RegExp("\\b"+n+"\\b").test(f.content));
+      if(lost.length)why.push("ye function gayab: "+lost.slice(0,5).join(", "));
+      if(/\.js$/i.test(f.path)&&!/^\s*(import|export)\b/m.test(f.content)){
+        try{new Function(f.content)}catch(e){if(e.name==="SyntaxError")why.push("syntax error: "+e.message)}
+      }
+      if(!why.length||confirm("⚠️ "+f.path+"\n"+why.join("\n")+"\n\nPhir bhi save karein?"))safe.push(f);
+      else say("🛑 Save roka: "+f.path);
+    }
+    return oldPush(safe,manual);
+  };
+})();
 
-    chatInput.addEventListener('input', () => {
-        // Auto resize textarea
-        chatInput.style.height = 'auto';
-        chatInput.style.height = Math.min(chatInput.scrollHeight, 150) + 'px';
-        
-        const len = chatInput.value.length;
-        charCountEl.textContent = `${len}/2000`;
-        sendBtn.disabled = len === 0;
-    });
-
-    chatInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            chatForm.dispatchEvent(new Event('submit'));
-        }
-    });
-
-    chatForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const text = chatInput.value.trim();
-        if (!text) return;
-
-        handleSendMessage(text);
-    });
-
-    clearCurrentChatBtn.addEventListener('click', () => {
-        if (!state.currentChatId) return;
-        openDeleteModal(state.currentChatId, true); // true indicates clearing messages, not removing chat entirely
-    });
-
-    // Modal Events
-    modalCancel.addEventListener('click', closeDeleteModalInternal);
-    deleteModal.addEventListener('click', (e) => {
-        if (e.target === deleteModal) closeDeleteModalInternal();
-    });
-}
-
-// Chat Operations
-function createNewChat(switchDirectly = true) {
-    const newChat = {
-        id: 'chat_' + Date.now(),
-        title: 'Nayi Baat-Cheet',
-        messages: [],
-        createdAt: Date.now()
+// app.js (hissa 3): commit se PEHLE dekho, phir Save ya Cancel
+(()=>{
+  const oldPush=pushFilesToGitHub;
+  const review=list=>new Promise(done=>{
+    const el=(tag,css,txt="")=>{const x=document.createElement(tag);x.style.cssText=css;x.textContent=txt;return x};
+    const box=el("div","position:fixed;inset:0;z-index:10000;background:#fff;color:#111;display:flex;flex-direction:column;padding:10px;gap:8px");
+    const info=list.map(f=>{
+      const old=new Set((f.orig||"").split("\n")),now=new Set(f.content.split("\n"));
+      const add=[...now].filter(l=>!old.has(l)).length,cut=[...old].filter(l=>!now.has(l)).length;
+      return f.path+(f.orig==null?" (nayi ya poori file)":" (+"+add+" / -"+cut+" lines)");
+    }).join("\n");
+    box.append(el("b","","GitHub par save karne se pehle jaanchein"),el("div","white-space:pre-wrap;max-height:25vh;overflow:auto",info));
+    const page=list.find(f=>/\.html?$/i.test(f.path));
+    if(page){
+      const frame=el("iframe","flex:1;border:1px solid #999");
+      frame.setAttribute("sandbox","allow-scripts");frame.srcdoc=bundle(page.content);
+      box.append(el("small","","Neeche button dabakar chalayein:"),frame);
+    }else box.append(el("div","flex:1","In files ka preview nahi ban sakta."));
+    const btn=(txt,color,val)=>{
+      const b=el("button","padding:14px;border:0;border-radius:12px;color:#fff;background:"+color,txt);
+      b.type="button";b.onclick=()=>{box.remove();done(val)};box.append(b);
     };
-
-    state.chats.unshift(newChat);
-    
-    if (switchDirectly) {
-        state.currentChatId = newChat.id;
-    }
-    
-    saveState();
-    render();
-}
-
-function switchChat(chatId) {
-    state.currentChatId = chatId;
-    saveState();
-    render();
-    if (window.innerWidth <= 768) {
-        appContainer.classList.remove('sidebar-open');
-    }
-}
-
-function openDeleteModal(chatId, isClearOnly = false) {
-    chatToDeleteId = { id: chatId, isClearOnly };
-    deleteModal.classList.add('show');
-    
-    // Update modal text based on action
-    const modalTitle = deleteModal.querySelector('h3');
-    const modalDesc = deleteModal.querySelector('p');
-    if (isClearOnly) {
-        modalTitle.textContent = "Chat Saaf Karein?";
-        modalDesc.textContent = "Kya aap is chat ke saare sandesh mitana chahte hain?";
-    } else {
-        modalTitle.textContent = "Chat Mitayein?";
-        modalDesc.textContent = "Kya aap waqai is chat ko mitana chahte hain?";
-    }
-
-    // Remove old listener and add new one
-    const newConfirmBtn = modalConfirm.cloneNode(true);
-    modalConfirm.parentNode.replaceChild(newConfirmBtn, modalConfirm);
-    
-    newConfirmBtn.addEventListener('click', () => {
-        executeDelete(chatToDeleteId.id, chatToDeleteId.isClearOnly);
-        closeDeleteModalInternal();
-    });
-}
-
-function closeDeleteModalInternal() {
-    deleteModal.classList.remove('show');
-    chatToDeleteId = null;
-}
-
-function executeDelete(chatId, isClearOnly) {
-    const chatIndex = state.chats.findIndex(c => c.id === chatId);
-    if (chatIndex === -1) return;
-
-    const deletedChatBackup = JSON.parse(JSON.stringify(state.chats[chatIndex]));
-
-    if (isClearOnly) {
-        state.chats[chatIndex].messages = [];
-        state.chats[chatIndex].title = 'Nayi Baat-Cheet';
-        saveState();
-        render();
-        showToast("Chat saaf kar di gayi hai.", "success", () => {
-            state.chats[chatIndex] = deletedChatBackup;
-            saveState();
-            render();
-        });
-    } else {
-        state.chats.splice(chatIndex, 1);
-        
-        // If current chat was deleted, switch to another or create new
-        if (state.currentChatId === chatId) {
-            if (state.chats.length > 0) {
-                state.currentChatId = state.chats[0].id;
-            } else {
-                createNewChat(true);
-                return;
-            }
-        }
-        
-        saveState();
-        render();
-        showToast("Chat mita di gayi hai.", "error", () => {
-            state.chats.splice(chatIndex, 0, deletedChatBackup);
-            state.currentChatId = deletedChatBackup.id;
-            saveState();
-            render();
-        });
-    }
-}
-
-// Messaging Logic
-function handleSendMessage(text) {
-    let currentChat = state.chats.find(c => c.id === state.currentChatId);
-    
-    if (!currentChat) {
-        createNewChat(true);
-        currentChat = state.chats[0];
-    }
-
-    // If first message, update chat title intelligently
-    if (currentChat.messages.length === 0) {
-        currentChat.title = text.length > 25 ? text.substring(0, 25) + '...' : text;
-    }
-
-    const userMessage = {
-        sender: 'user',
-        text: text,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-
-    currentChat.messages.push(userMessage);
-    chatInput.value = '';
-    chatInput.style.height = 'auto';
-    charCountEl.textContent = '0/2000';
-    sendBtn.disabled = true;
-
-    saveState();
-    render();
-    scrollToBottom();
-
-    // Simulate AI Response with Typing Indicator
-    showTypingIndicator();
-
-    setTimeout(() => {
-        removeTypingIndicator();
-        generateAIResponse(currentChat, text);
-    }, 1000 + Math.random() * 1000);
-}
-
-function generateAIResponse(chat, userQuery) {
-    let replyText = "Aapke is sawaal par Mantri Mandal vichar kar raha hai. Kripya thoda dhairya rakhein.";
-    
-    const query = userQuery.toLowerCase();
-    if (query.includes('namaste') || query.includes('hello') || query.includes('hi')) {
-        replyText = "Namaste! Mantri Mandal AI mein aapka swagat hai. Aaj hum desh ya kisi vishay par kaise charcha karein?";
-    } else if (query.includes('kaise ho') || query.includes('how are you')) {
-        replyText = "Main ek AI sahayak hoon aur poori tarah sakriya hoon. Aap bataiye, aapki kya sahayata ki ja sakti hai?";
-    } else if (query.includes('mantri') || query.includes('cabinet')) {
-        replyText = "Mantri Mandal sarkar ka pramukh sanchalan ang hota hai jo neetiyan taiyar karta hai aur unhe laagu karta hai.";
-    }
-
-    const aiMessage = {
-        sender: 'assistant',
-        text: replyText,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-
-    chat.messages.push(aiMessage);
-    saveState();
-    render();
-    scrollToBottom();
-}
-
-function showTypingIndicator() {
-    const typingDiv = document.createElement('div');
-    typingDiv.className = 'message assistant typing-container-msg';
-    typingDiv.id = 'typing-indicator-elem';
-    typingDiv.innerHTML = `
-        <div class="message-avatar"><i class="fa-solid fa-landmark"></i></div>
-        <div class="message-content">
-            <div class="typing-indicator">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-        </div>
-    `;
-    chatMessagesContainer.appendChild(typingDiv);
-    scrollToBottom();
-}
-
-function removeTypingIndicator() {
-    const elem = document.getElementById('typing-indicator-elem');
-    if (elem) elem.remove();
-}
-
-// Rendering UI
-function render() {
-    renderChatList();
-    renderCurrentChat();
-}
-
-function renderChatList() {
-    chatListContainer.innerHTML = '';
-    
-    if (state.chats.length === 0) {
-        chatListContainer.innerHTML = '<div style="padding: 12px; color: #64748b; font-size: 0.85rem; text-align: center;">Koi chat uplabdh nahi hai</div>';
-        return;
-    }
-
-    state.chats.forEach(chat => {
-        const btn = document.createElement('button');
-        btn.className = `chat-list-item ${chat.id === state.currentChatId ? 'active' : ''}`;
-        btn.innerHTML = `
-            <span class="chat-item-title" title="${escapeHtml(chat.title)}">${escapeHtml(chat.title)}</span>
-            <button class="chat-item-delete" title="Chat Mitayein" aria-label="Chat Mitayein">
-                <i class="fa-solid fa-trash-can"></i>
-            </button>
-        `;
-
-        btn.addEventListener('click', (e) => {
-            // If delete button inside list item was clicked
-            const deleteIconBtn = e.target.closest('.chat-item-delete');
-            if (deleteIconBtn) {
-                e.stopPropagation();
-                openDeleteModal(chat.id, false);
-                return;
-            }
-            switchChat(chat.id);
-        });
-
-        chatListContainer.appendChild(btn);
-    });
-}
-
-function renderCurrentChat() {
-    const currentChat = state.chats.find(c => c.id === state.currentChatId);
-    
-    if (!currentChat) {
-        currentChatTitleEl.textContent = 'Mantri Mandal Sahayak';
-        chatMessagesContainer.innerHTML = `
-            <div class="welcome-banner">
-                <div class="welcome-icon"><i class="fa-solid fa-landmark"></i></div>
-                <h3>Mantri Mandal AI Mein Aapka Swagat Hai</h3>
-                <p>Nayi chat shuru karne ke liye upar diye gaye button par click karein.</p>
-            </div>
-        `;
-        return;
-    }
-
-    currentChatTitleEl.textContent = currentChat.title;
-
-    if (currentChat.messages.length === 0) {
-        chatMessagesContainer.innerHTML = `
-            <div class="welcome-banner">
-                <div class="welcome-icon"><i class="fa-solid fa-landmark"></i></div>
-                <h3>Mantri Mandal AI Mein Aapka Swagat Hai</h3>
-                <p>Apne sawaal poochhein ya naye vishay par charcha shuru karein.</p>
-            </div>
-        `;
-        return;
-    }
-
-    chatMessagesContainer.innerHTML = '';
-    currentChat.messages.forEach(msg => {
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `message ${msg.sender}`;
-        
-        const avatarIcon = msg.sender === 'user' ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-landmark"></i>';
-        
-        msgDiv.innerHTML = `
-            <div class="message-avatar">${avatarIcon}</div>
-            <div class="message-body">
-                <div class="message-content">${escapeHtml(msg.text)}</div>
-                <div class="message-time">${msg.time}</div>
-            </div>
-        `;
-        chatMessagesContainer.appendChild(msgDiv);
-    });
-
-    scrollToBottom();
-}
-
-function scrollToBottom() {
-    chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
-}
-
-// Toast System with Undo Feature
-function showToast(message, type = 'success', undoCallback = null) {
-    const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
-    
-    let content = `<span>${escapeHtml(message)}</span>`;
-    if (undoCallback) {
-        content += `<button class="toast-action">Undo</button>`;
-    }
-    
-    toast.innerHTML = content;
-    
-    if (undoCallback) {
-        const undoBtn = toast.querySelector('.toast-action');
-        undoBtn.addEventListener('click', () => {
-            undoCallback();
-            toast.remove();
-        });
-    }
-
-    toastContainer.appendChild(toast);
-
-    setTimeout(() => {
-        if (toast.parentElement) {
-            toast.style.animation = 'slideUp 0.3s ease reverse forwards';
-            setTimeout(() => toast.remove(), 300);
-        }
-    }, 4000);
-}
-
-// Utility to prevent XSS
-function escapeHtml(str) {
-    if (!str) return '';
-    return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
+    btn("✅ Theek hai, save karo","#15803d",true);
+    btn("✕ Save mat karo","#b91c1c",false);
+    document.body.append(box);
+  });
+  pushFilesToGitHub=async function(list,manual){
+    const changed=list.filter(f=>f.orig!==f.content);
+    if(changed.length&&!await review(changed)){say("🛑 Aapne save roka. GitHub mein kuch nahi badla.");return false}
+    return oldPush(list,manual);
+  };
+})();
