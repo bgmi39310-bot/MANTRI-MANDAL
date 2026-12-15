@@ -1,0 +1,29 @@
+{
+  "name": "Mantrimandal - AI Mukhiya aur Jawab Saathi",
+  "short_name": "Mantrimandal",
+  "description": "AI Mukhiya, GitHub control aur WhatsApp jawab saathi",
+  "lang": "hi",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./index.html?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0f24",
+  "theme_color": "#4a3fd1",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Jawab Saathi", "short_name": "Saathi", "url": "./index.html?tab=saathi", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mukhiya Chat", "short_name": "Chat", "url": "./index.html?tab=chat", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}
