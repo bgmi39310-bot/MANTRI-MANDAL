@@ -31,7 +31,7 @@ purani lines
 =======
 nayi lines
 >>>>>>> REPLACE
-TEST: HTML banao ya badlo to aakhir mein \`\`\`mmtest block do. Usme plain JS jo page par asli inputs bhare, buttons dabaye aur nateeja galat ho to throw new Error("kya galat") kare.
+TEST: HTML banao ya badlo to aakhir mein \`\`\`mmtest block do. Usme plain JS jo page par asli inputs bhare, buttons dabaye aur nateeja galat ho to throw new Error("kya galat") kare. Kam se kam 3 alag case jaancho, ek galat ya khaali input bhi.
 PURANI repo file badalne se pehle uski HTML, CSS, JS READ_FILE se maango.
 6. AUTO-LEARNING & DATABASE SKILLS:
 - Agar koi galti sudhari ho to aakhir mein likho: SABAK: <chhota niyam>
@@ -492,13 +492,13 @@ async function build(prompt,pushNow=true){
   let problem="",full=false,lastError="";
   const reads={};
 
-  for(let i=1;i<=4;i++){
+  for(let i=1;i<=6;i++){
     // Undo ya project badalne ke baad HTML ko taaza rakho
     const main=filesToPush.find(f=>/\.html?$/i.test(f.path));
     if(main&&code)main.content=code;
     const current=filesToPush.map(f=>"FILE: "+f.path+"\n```\n"+f.content+"\n```").join("\n");
     const readText="";
-    say("💻 "+a.name+" kaam kar raha hai ("+i+"/4)...");
+    say("💻 "+a.name+" kaam kar raha hai ("+i+"/6)...");
     const raw=await ask(system,prompt+readText+(current?"\n\nMaujooda files:\n"+current+(full?"\nEDIT mat do, badli hui poori file FILE: se do.":"\nSirf EDIT blocks se badlo."):"")+problem);
     parseAndSaveSkills(raw);
 
@@ -556,7 +556,7 @@ async function build(prompt,pushNow=true){
     if(pushNow&&($("autogit").checked||wantsPush(task)))await pushFilesToGitHub(filesToPush);
     return true;
   }
-  say("⚠️ 4 koshish ke baad bhi kaam poora nahi hua. Badlav likhkar dobara karwayein.");
+  say("⚠️ 6 koshish ke baad bhi kaam poora nahi hua. Badlav likhkar dobara karwayein.");
   return false;
 }
 
