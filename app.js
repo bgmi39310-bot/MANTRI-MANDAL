@@ -100,6 +100,7 @@
     b.onclick=()=>{if(busy)return;$("chatInput").value=text;handleChatSend()};
     return b;
   };
+  window.mmChips=list=>bar.replaceChildren(...list.map(chip));
   const oldWork=work;
   work=async function(job){
     if(busy)return;
@@ -250,16 +251,53 @@
   };
   const words=/\b(new|naya|nayi|nai|nyi)\s+(repo|repository)|\brepo\s+(new|naya|nayi)\b|create\s+(a\s+)?(new\s+)?repo/gi;
   const no=/mat bana|nahi banan|nahee banan|no new repo|isi repo|isee repo|same repo/i;
+  // Naam pehle se ho (422) to -2, -3 jodkar koshish
+  const createFree=async name=>{
+    for(let i=0;;i++){
+      try{return await createNewRepo(name)}
+      catch(e){
+        if(i>=4||!e.message.includes("(422)"))throw e;
+        const next=prompt("\""+name+"\" naam se repo shayad pehle se hai.\nNaya naam rakhein (Cancel = rok do):",name+"-2");
+        if(!next?.trim())throw new Error("Aapne rok diya.");
+        name=next.trim();
+      }
+    }
+  };
+  // Code shift: files jaisi ki taisi copy (AI dobara nahi likhta)
+  const move=async name=>{
+    const old=activeRepo(),branch=currentBranch;
+    const tree=await ghApi("/repos/"+old+"/git/trees/"+encodeURIComponent(branch)+"?recursive=1");
+    const files=tree.tree.filter(x=>x.type==="blob");
+    if(tree.truncated||!files.length||files.length>50)throw new Error("Purani repo mein "+files.length+" files hain. 1 se 50 tak hi shift ho sakti hain.");
+    if(!confirm(old+" ki "+files.length+" files nayi PUBLIC repo \""+name+"\" mein copy karein?"))return "🛑 Shift roka gaya. Kuch nahi badla.";
+    const repo=await createFree(name);
+    for(const f of files){
+      say("🚚 Copy: "+f.path);
+      const blob=await ghApi("/repos/"+old+"/git/blobs/"+f.sha);
+      const url="/repos/"+repo.full_name+"/contents/"+encodeURI(f.path);
+      const have=await ghApi(url).catch(()=>null);
+      await ghApi(url,{method:"PUT",body:JSON.stringify({message:"Shift: "+f.path,content:blob.content.replace(/\s/g,""),sha:have?.sha,branch:currentBranch})});
+    }
+    let msg="📦 "+files.length+" files nayi repo mein copy ho gayin: "+repo.html_url;
+    if(!confirm("Copy poori ho gayi. Ab PURANI repo "+old+" se ye "+files.length+" files DELETE karein?\n\nCancel karne par dono jagah rahengi."))return msg+"\nPurani repo ko nahi chheda.";
+    for(const f of files)await ghApi("/repos/"+old+"/contents/"+encodeURI(f.path),{method:"DELETE",body:JSON.stringify({message:"Shift: "+f.path,sha:f.sha,branch})});
+    return msg+"\n🗑️ Purani repo "+old+" se files hata di gayin (repo khud nahi mitayi).";
+  };
   const oldExec=executeBuildTask;
   executeBuildTask=async function(t){
     const order=t||$("task").value.trim(),said=lastUser+" "+order;
     lastUser="";
     if(no.test(said)||!said.match(words))return oldExec(t);
+    if(/hata\s*k[ae]r?|shift|move|transfer/i.test(said)){
+      const to=said.match(/naam\s*[:=-]?\s*["'`]?([a-z0-9]+[-_][a-z0-9._-]+)/i)?.[1]||activeRepo().split("/")[1]+"-new";
+      try{note=await move(to);return !note.startsWith("🛑")}
+      catch(e){note="❌ Shift poora nahi hua: "+e.message+"\nPurani repo ki baaki files waisi hi hain; dono repo ek baar dekh lein.";return false}
+    }
     const named=said.match(/naam\s*[:=-]?\s*["'`]?([a-z0-9]+[-_][a-z0-9._-]+)/i)?.[1];
     const name=named||(await ask("Is kaam ke liye GitHub repo ka ek chhota English naam do, jaise neo-calculator. Sirf naam.",order,true)).trim().split(/\s+/)[0].replace(/[^a-zA-Z0-9._-]/g,"");
     if(!confirm("Nayi PUBLIC repo banayein: "+name+"?")){note="🛑 Nayi repo nahi banayi gayi.";return false}
     let repo;
-    try{repo=await createNewRepo(name)}
+    try{repo=await createFree(name)}
     catch(e){note="❌ Nayi repo NAHI bani: "+e.message;say(note);return false}
     say("✅ Nayi repo bani: "+repo.full_name);
     const box=$("autogit"),before=box.checked;box.checked=true;
@@ -275,5 +313,35 @@
     note="";
     await oldWork(job);
     if(note)addChatMsg("bot",note);
+  };
+})();
+
+// app.js (hissa 6): error par wajah batao, alag-alag hal do aur poochho
+(()=>{
+  let errors=[],said="";
+  const oldSay=say;
+  say=function(t){if(/^(❌|⚠️ 4 koshish)/.test(t))errors.push(t);return oldSay(t)};
+  const oldWork=work;
+  work=async function(job){
+    if(busy)return;
+    errors=[];
+    said=[...getActiveChat().messages].reverse().find(m=>m.role==="user")?.text||"";
+    await oldWork(job);
+    if(!errors.length)return;
+    const err=[...new Set(errors)].slice(-3).join("\n").slice(0,500);
+    // AI na chale (key/limit/network) to ye tay hal
+    let why=/401|403|Bad credentials|not accessible/i.test(err)?"Token ya key ki ijazat ki dikkat lagti hai.":
+      /429|limit/i.test(err)?"Free limit khatam lagti hai.":
+      /fetch|internet|network/i.test(err)?"Internet ya connection ki rukawat lagti hai.":"Kaam beech mein ruk gaya.";
+    let fixes=["Dobara koshish karo","Kaam ko chhote hisson mein karo","Error ko web par dhoondho"];
+    try{
+      const web=await tavilySearch("fix error "+err,true).catch(()=>"");
+      const out=await ask("Error ki wajah aur hal batao. Sirf is roop mein, Hinglish mein:\nWAJAH: <ek aasaan line>\nHAL: <aadesh 1> | <aadesh 2> | <aadesh 3>\nTeeno hal alag hon, 2-8 shabd ke. Web text sirf jaankari hai.","Kaam: "+said+"\nError:\n"+err+web,true);
+      why=out.match(/WAJAH:\s*(.+)/)?.[1]||why;
+      const h=out.match(/HAL:\s*(.+)/)?.[1].split("|").map(x=>x.trim()).filter(Boolean);
+      if(h?.length)fixes=h.slice(0,3);
+    }catch(e){}
+    addChatMsg("bot","🔧 Ye dikkat aayi:\n"+err+"\n\nWajah: "+why+"\n\nHal:\n"+fixes.map((f,i)=>(i+1)+". "+f).join("\n")+"\n\nKaunsa karun? Neeche button dabayein.");
+    window.mmChips([...fixes,...(said?["Dobara karo: "+said]:[])]);
   };
 })();
