@@ -33,6 +33,7 @@ nayi lines
 >>>>>>> REPLACE
 TEST: HTML banao ya badlo to aakhir mein \`\`\`mmtest block do. Usme plain JS jo page par asli inputs bhare, buttons dabaye aur nateeja galat ho to throw new Error("kya galat") kare. Kam se kam 3 alag case jaancho, ek galat ya khaali input bhi.
 PURANI repo file badalne se pehle uski HTML, CSS, JS READ_FILE se maango.
+PRIVACY: Dusre logon ke private message, API key ya GitHub token kabhi cloud, log, ya GitHub repo mein mat bhejo ya likho; sirf user ke device mein rakho. Chat ya message wale feature mein AI kabhi khud message na bheje, hamesha user ki pushti ke baad.
 6. AUTO-LEARNING & DATABASE SKILLS:
 - Agar koi galti sudhari ho to aakhir mein likho: SABAK: <chhota niyam>
 - Agar koi nayi permanent skill seekhi ho ya user ne koi naya rule sikhaya ho, to aakhir mein likho: SKILL_ADD: <Skill Naam> | <Skill ke Niyam>`;
@@ -41,7 +42,7 @@ let db={agents:[{name:"Code Mantri",role:"Tum senior web developer ho.",lessons:
 let canSave=true,code="",filesToPush=[],task="",agent=0,sabak="",busy=false;
 try{const s=localStorage.getItem("mm2");if(s)db=JSON.parse(s)}catch(e){canSave=false}
 
-function store(){push();if(!canSave)return;try{const {apiKeys,...safe}=db;localStorage.setItem("mm2",JSON.stringify(safe))}catch(e){say("Browser mein jagah nahi bachi. Backup download karein.")}}
+function store(){push();if(!canSave)return;try{const {apiKeys,...safe}=db;localStorage.setItem("mm2",JSON.stringify(safe));localStorage.setItem("mm-keys",JSON.stringify(apiKeys||{}))}catch(e){say("Browser mein jagah nahi bachi. Backup download karein.")}}
 
 function say(t){
   const p=document.createElement("p");p.textContent=t;$("log").append(p);p.scrollIntoView({block:"nearest"});
@@ -61,6 +62,11 @@ function norm(){
   db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];
   db.projects??=[];
   db.apiKeys??={gemini:[""],glm:[""],openai:[""],tavily:[""]};
+  // Keys sirf isi device ke browser mein rehti hain (cloud mein nahi jaati)
+  try{const lk=JSON.parse(localStorage.getItem("mm-keys")||"null");
+    if(lk&&typeof lk==="object")for(const k of ["gemini","glm","openai","tavily"])
+      if(Array.isArray(lk[k])&&!(db.apiKeys[k]||[]).some(x=>(x||"").trim()))db.apiKeys[k]=lk[k];
+  }catch(e){}
   for(const k of ["gemini","glm","openai","tavily"]){
     if(!Array.isArray(db.apiKeys[k])||!db.apiKeys[k].length)db.apiKeys[k]=[""];
   }
@@ -170,7 +176,8 @@ function pack(){
   "Supabase":"Har table par RLS aur sirf apni row wali policy. Code mein sirf publishable key, secret kabhi nahi. SQL alag se do. Har request ka error dikhao.",
   "Gemini API":"REST generateContent istemal karo, model gemini-3.8-flash, key x-goog-api-key header mein. 429 aur 503 par saaf message aur ruk kar dobara koshish.",
   "Animation":"Sirf transform aur opacity hilao. 150-300ms, naram easing. prefers-reduced-motion maano.",
-  "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha."});
+  "Marketing":"Pehli screen par saaf batao kya milta hai aur kiske liye. Ek hi mukhya button. Seedhi bhasha.",
+  "Gopniyata":"Dusron ke private message, API key aur token cloud ya log mein mat bhejo, sirf device mein rakho. AI ko kuch bhejne se pehle user ki ijazat lo. Chat feature mein khud message mat bhejo, pushti ke baad hi."});
   for(const [name,text] of Object.entries(P)){
     const k=db.skills.find(k=>k.name===name);
     if(!k)db.skills.push({name,text});
@@ -178,14 +185,14 @@ function pack(){
   }
   const replitCore=["Plan-First Architecture","Zero Deletion Rule","Staging & Compare","Checkpoint & Token Protection","Pre-Flight Self-Debugging"];
   const give={
-    "Code Mantri":[...replitCore,"Code","Suraksha","Suvidha","GitHub Master"],
+    "Code Mantri":[...replitCore,"Code","Suraksha","Gopniyata","Suvidha","GitHub Master"],
     "Design Mantri":[...replitCore,"Design","Suvidha"],
     "3D Game Mantri":[...replitCore,"3D Game","Code","GitHub Master"]
   };
   for(const a of db.agents){
-    if(give[a.name]&&a.pack!==2){
+    if(give[a.name]&&a.pack!==3){
       a.skills=[...new Set([...(a.skills||[]),...give[a.name]])];
-      a.pack=2;
+      a.pack=3;
     }
   }
 }
