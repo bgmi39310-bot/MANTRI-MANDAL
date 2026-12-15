@@ -34,8 +34,8 @@
   // 3) Preview button
   const el=(tag,css,txt="")=>{const x=document.createElement(tag);x.style.cssText=css;x.textContent=txt;return x};
   const btnCss="padding:12px 18px;border:0;border-radius:24px;background:#2563eb;color:#fff;font-size:15px";
-  const open=el("button","position:fixed;right:12px;bottom:90px;z-index:9998;"+btnCss,"👁️ Preview dekho");
-  open.type="button";open.hidden=true;document.body.append(open);
+  const open=el("button","width:auto;margin:0;"+btnCss,"👁️ Preview dekho");
+  open.type="button";open.hidden=true;open.id="mmPreview";window.mmPreviewButton=open;
   open.onclick=()=>{
     const box=el("div","position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column");
     const close=el("button","margin:8px;"+btnCss,"✕ Band karein");
@@ -71,10 +71,7 @@
           const url=info.html_url.replace(/\/?$/,"/")+encodeURI(page);
           say("🌐 Live link (1-2 minute baad): "+url);
           if(info.source&&info.source.branch!==currentBranch)say("ℹ️ Pages \""+info.source.branch+"\" branch dikhata hai, \""+currentBranch+"\" nahi.");
-          document.getElementById("liveLink")?.remove();
-          const a=el("a","position:fixed;left:12px;bottom:90px;z-index:9998;text-decoration:none;"+btnCss,"🔗 Live link kholein");
-          a.id="liveLink";a.href=url;a.target="_blank";a.rel="noopener";
-          document.body.append(a);
+          window.mmLink=url;
         }
       }catch(e){say("ℹ️ Live link nahi ban paya: "+e.message)}
     }
@@ -85,7 +82,15 @@
 // app.js (hissa 2): suggestion button, SEARCH, skill safai, file suraksha
 (()=>{
   // A) Jawab ke baad suggestion button: ek tap mein message chala jata hai
-  let ideas=[];
+  let ideas=[],done=null;
+  const history=[];
+  const oldExec=executeBuildTask;
+  executeBuildTask=async function(t){
+    const ok=await oldExec(t);
+    done={task:t||$("task").value,ok};
+    if(ok)history.push(done.task);
+    return ok;
+  };
   const bar=document.createElement("div");
   bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0";
   $("chatBox").after(bar);
@@ -98,8 +103,18 @@
   const oldWork=work;
   work=async function(job){
     if(busy)return;
-    bar.replaceChildren();ideas=[];
+    bar.replaceChildren();ideas=[];done=null;
     await oldWork(job);
+    if(done){
+      // Kaam ke BAAD agle kadam poochho (1 extra API call)
+      ideas=[];
+      try{
+        const out=await oldAsk("Sirf 3 agle kadam do, ek hi line mein | se alag, 2-6 shabd, Hinglish aadesh. Jo kaam ho chuka hai use dobara banane, jodne ya theek karne ko mat kaho. Aur kuch mat likho.",
+          (done.ok?"Ye kaam poora ho gaya: ":"Ye kaam fail hua: ")+done.task+"\nPehle ho chuke kaam: "+history.slice(-8).join("; "),true);
+        ideas=out.replace(/SUGGEST:/i,"").split(/[|\n]/).map(x=>x.replace(/^[\s\-*\d.)]+/,"").trim()).filter(x=>x&&x.length<60);
+      }catch(e){}
+      ideas=ideas.filter(x=>!history.some(h=>like(x,h)>=.5)).slice(0,3);
+    }
     bar.replaceChildren(...ideas.map(chip));
   };
 
@@ -187,4 +202,37 @@
     if(changed.length&&!await review(changed)){say("🛑 Aapne save roka. GitHub mein kuch nahi badla.");return false}
     return oldPush(list,manual);
   };
+})();
+
+// app.js (hissa 4): link aur preview button chat ke andar
+(()=>{
+  const linkify=box=>{
+    const walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),nodes=[];
+    while(walk.nextNode()){const n=walk.currentNode;if(/https:\/\//.test(n.data)&&!n.parentElement.closest("a,button,pre"))nodes.push(n)}
+    for(const n of nodes){
+      n.replaceWith(...n.data.split(/(https:\/\/[^\s<>"'`)]+)/).map((t,i)=>{
+        if(!(i%2))return t;
+        const a=document.createElement("a");a.href=a.textContent=t;a.target="_blank";a.rel="noopener";
+        a.style.cssText="color:#7ab8ff;text-decoration:underline;word-break:break-all";
+        return a;
+      }));
+    }
+  };
+  const oldRender=renderChat;
+  renderChat=function(...args){
+    oldRender(...args);
+    const box=$("chatBox"),p=$("mmPreview")||window.mmPreviewButton;
+    if(p){window.mmPreviewButton=p;if(!p.hidden){p.style.alignSelf="flex-start";box.append(p)}}
+    linkify(box);
+    box.scrollTop=box.scrollHeight;
+  };
+  const oldWork=work;
+  work=async function(job){
+    if(busy)return;
+    window.mmLink="";
+    await oldWork(job);
+    if(window.mmLink)addChatMsg("bot","🌐 Live link (1-2 minute baad chalega):\n"+window.mmLink);
+    else renderChat();
+  };
+  renderChat();
 })();
