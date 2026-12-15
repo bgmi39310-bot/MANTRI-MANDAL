@@ -4,13 +4,12 @@ try{
   $("surl").value=localStorage.getItem("mm-url")||"";
   $("skey").value=localStorage.getItem("mm-key")||"";
   $("repo").value=localStorage.getItem("mm-repo")||"";
-  $("token").value=localStorage.getItem("mm-gh-token")||"";
-  localStorage.removeItem("mm-gh-token");
+  $("token").value=localStorage.getItem("mm-gh-token")||"";   // token sirf is device mein rehta hai
 }catch(e){}
 updateRepoBadge();
 
 $("repo").onchange=()=>{try{localStorage.setItem("mm-repo",$("repo").value.trim())}catch(e){};updateRepoBadge();push()};
-$("token").onchange=()=>{push()};
+$("token").oninput=()=>{try{localStorage.setItem("mm-gh-token",$("token").value.trim())}catch(e){}};
 
 const base=()=>$("surl").value.trim().replace(/\/(rest\/v1)?\/*$/,"");
 async function auth(type,body){
@@ -24,9 +23,9 @@ async function rest(path,opt={},again=true){
   return r;
 }
 async function upload(){
-  const {calls,...data}=db;
-  const firstGem=getKeys("gemini")[0]||"";
-  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,gemini:firstGem,repo:activeRepo(),gh_token:$("token").value.trim()}})});
+  // API keys aur GitHub token cloud mein NAHI jaate (sirf is device mein). Purani copy is save se mit jati hai.
+  const {calls,apiKeys,...data}=db;
+  await rest("brain?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({user_id:session.user.id,data:{...data,repo:activeRepo()}})});
   const t=new Date().toLocaleTimeString();
   $("cloud").textContent="✅ Cloud mein save: "+t;
   $("chatSyncState").textContent="☁️ Synced ("+t+")";
@@ -41,12 +40,10 @@ function merge(c){
   db.skills=join(c.skills||[],db.skills,x=>x.name);
   db.projects=join(c.projects||[],db.projects,x=>x.name);
   db.library=join(c.library||[],db.library,x=>x.agent+"|"+x.task);
+  // Purani cloud copy se keys sirf tab lo jab is device par koi key nahi. Agla upload() cloud se unhe hata deta hai.
   if(c.apiKeys&&typeof c.apiKeys==="object"){
     for(const k of ["gemini","glm","openai","tavily"]){
-      if(Array.isArray(c.apiKeys[k])){
-        const merged=[...new Set([...(db.apiKeys[k]||[]).filter(Boolean),...c.apiKeys[k].filter(Boolean)])];
-        db.apiKeys[k]=merged.length?merged:[""];
-      }
+      if(!getKeys(k).length&&Array.isArray(c.apiKeys[k])&&c.apiKeys[k].some(Boolean))db.apiKeys[k]=c.apiKeys[k].filter(Boolean);
     }
   }
   if(Array.isArray(c.chatSessions)&&c.chatSessions.length){
@@ -70,8 +67,9 @@ $("login").onclick=()=>work(async()=>{
         renderKeyInputs();
       }
       if(!$("repo").value)$("repo").value=rows[0].data.repo||"";
-      if(!$("token").value)$("token").value=rows[0].data.gh_token||"";
+      if(!$("token").value){$("token").value=rows[0].data.gh_token||"";try{if($("token").value)localStorage.setItem("mm-gh-token",$("token").value.trim())}catch(e){}}
     }
+    store();            // keys is device par pakki karo, phir cloud se purani copy hatao
     await upload();
     try{
       localStorage.setItem("mm-url",base());
