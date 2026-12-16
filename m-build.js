@@ -53,10 +53,10 @@ $("good").onclick=()=>{
 };
 
 $("agent").onchange=fill;
-$("new").onclick=()=>{db.agents.push({name:"Naya Mantri",role:"",lessons:[]});list(db.agents.length-1)};
-$("save").onclick=()=>{if(busy)return;const i=+$("agent").value,a=db.agents[i],n=$("name").value.trim()||a.name;db.library.forEach(x=>{if(x.agent===a.name)x.agent=n});a.name=n;a.role=$("role").value;a.lessons=$("lessons").value.split("\n").filter(s=>s.trim());store();list(i);say("Agent save ho gaya.")};
+$("new").onclick=()=>{db.agents.push({name:"Naya Mantri",role:"",lessons:[]});untomb("agents","Naya Mantri");list(db.agents.length-1)};
+$("save").onclick=()=>{if(busy)return;const i=+$("agent").value,a=db.agents[i],n=$("name").value.trim()||a.name;db.library.forEach(x=>{if(x.agent===a.name)x.agent=n});a.name=n;untomb("agents",n);a.role=$("role").value;a.lessons=$("lessons").value.split("\n").filter(s=>s.trim());store();list(i);say("Agent save ho gaya.")};
 let sure=false;
-$("del").onclick=()=>{if(busy||db.agents.length<2)return;if(!sure){sure=true;$("del").textContent="Pakka? Phir dabayein";setTimeout(()=>{sure=false;$("del").textContent="Hatao"},3000);return}sure=false;$("del").textContent="Hatao";db.agents.splice($("agent").value,1);$("after").hidden=true;code="";store();list()};
+$("del").onclick=()=>{if(busy||db.agents.length<2)return;if(!sure){sure=true;$("del").textContent="Pakka? Phir dabayein";setTimeout(()=>{sure=false;$("del").textContent="Hatao"},3000);return}sure=false;$("del").textContent="Hatao";tomb("agents",db.agents[$("agent").value].name);db.agents.splice($("agent").value,1);$("after").hidden=true;code="";store();list()};
 
 function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()}
 $("copy").onclick=async()=>{
@@ -81,9 +81,9 @@ tabs.forEach((b,n)=>b.onclick=()=>{
 });
 
 $("project").onchange=()=>{const p=cur();code=p?.code||"";task=p?.task||p?.name||"";filesToPush=code?[{path:(p.name||"index")+".html",content:code}]:[];agent=+$("agent").value;sabak="";$("log").textContent="";show()};
-$("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[1].click()};
+$("padd").onclick=()=>{const n=$("pname").value.trim();if(busy||!n)return;db.projects.push({name:n,code:"",old:[]});untomb("projects",n);store();projects(db.projects.length-1);$("project").onchange();$("pname").value="";tabs[1].click()};
 let psure=0;
-$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>{psure=Date.now();$("pdel").textContent="Hatao"},3000);return}db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
+$("pdel").onclick=()=>{if(!cur())return say("Pehle project chunein.");if(Date.now()-psure>3000){psure=Date.now();$("pdel").textContent="Pakka? Phir dabayein";setTimeout(()=>{psure=Date.now();$("pdel").textContent="Hatao"},3000);return}tomb("projects",cur().name);db.projects.splice($("project").value,1);store();projects();$("project").onchange()};
 $("undo").onclick=()=>{const p=cur();if(!p?.old.length)return say("Undo ke liye project chunein.");code=p.code=p.old.pop();store();show()};
 $("size").onclick=()=>$("view").classList.toggle("phone");
 $("sadd").onclick=()=>{

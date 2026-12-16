@@ -36,9 +36,16 @@ function push(){
 }
 function merge(c){
   const join=(a,b,key)=>[...new Map([...b,...a].map(x=>[key(x),x])).values()];
+  // Jo is device par hataya gaya tha wo cloud se wapas na aaye (tombstone, 60 din tak yaad)
+  const tm=new Map();
+  for(const x of [...(c.tomb||[]),...(db.tomb||[])]){if(x&&x.k&&(!tm.has(x.k)||tm.get(x.k).t<x.t))tm.set(x.k,x)}
+  const cut=Date.now()-60*864e5;
+  db.tomb=[...tm.values()].filter(x=>x.t>cut).slice(-200);
+  const gone=(type,key)=>db.tomb.some(x=>x.k===type+":"+key);
   db.agents=join(c.agents||[],db.agents,x=>x.name).map(a=>({...a,lessons:[...new Set([...a.lessons,...(db.agents.find(x=>x.name===a.name)?.lessons||[])])]}));
+  {const keep=db.agents.filter(a=>!gone("agents",a.name));if(keep.length)db.agents=keep}
   db.skills=join(c.skills||[],db.skills,x=>x.name);
-  db.projects=join(c.projects||[],db.projects,x=>x.name);
+  db.projects=join(c.projects||[],db.projects,x=>x.name).filter(p=>!gone("projects",p.name));
   db.library=join(c.library||[],db.library,x=>x.agent+"|"+x.task);
   // Purani cloud copy se keys sirf tab lo jab is device par koi key nahi. Agla upload() cloud se unhe hata deta hai.
   if(c.apiKeys&&typeof c.apiKeys==="object"){
@@ -47,8 +54,8 @@ function merge(c){
     }
   }
   if(Array.isArray(c.chatSessions)&&c.chatSessions.length){
-    db.chatSessions=join(c.chatSessions,db.chatSessions,x=>x.id);
-    db.activeChatId=c.activeChatId||db.chatSessions[0].id;
+    {const all=join(c.chatSessions,db.chatSessions,x=>x.id),keep=all.filter(x=>!gone("chat",x.id));db.chatSessions=keep.length?keep:db.chatSessions}
+    db.activeChatId=db.chatSessions.some(x=>x.id===c.activeChatId)?c.activeChatId:db.chatSessions[0].id;
   }
   db.facts={...c.facts,...db.facts};
   db.diary={...c.diary,...db.diary};

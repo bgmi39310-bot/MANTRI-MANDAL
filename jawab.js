@@ -60,7 +60,7 @@
     const f = t.filter(w => !STOP.has(w) && !FILL.has(w));
     return keep || !f.length ? t : f;
   }
-  const bag = arr => { const m = new Map(); for (const t of arr) m.set(t, (m.get(t) || 0) + 1); return m; };
+  const bag = (arr, idf) => { const m = new Map(); for (const t of arr) m.set(t, (m.get(t) || 0) + (idf ? (idf.get(t) || idf.def) : 1)); return m; };
   const tri = s => { const t = " " + s + " ", m = new Map(); for (let i = 0; i + 3 <= t.length; i++) { const g = t.slice(i, i + 3); m.set(g, (m.get(g) || 0) + 1); } return m; };
   function cosMap(x, y) {
     let d = 0, nx = 0, ny = 0;
@@ -69,13 +69,27 @@
     return nx && ny ? d / Math.sqrt(nx * ny) : 0;
   }
   // 0..1: do message kitne milte hain (shabd + awaaz dono se)
-  function sim(a, b) {
+  function sim(a, b, idf) {
     const la = light(a), lb = light(b);
     if (!la || !lb) return 0;
     if (la === lb) return 1;
-    const w = cosMap(bag(tokensOfLight(la)), bag(tokensOfLight(lb)));
+    const w = cosMap(bag(tokensOfLight(la), idf), bag(tokensOfLight(lb), idf));
     const c = cosMap(tri(skelOfLight(la)), tri(skelOfLight(lb)));
     return 0.55 * w + 0.45 * c;
+  }
+  // aam shabdon (jo har baat mein aate hain) ka wazan kam, khaas shabdon ka zyada. Is insaan ki apni history se banta hai.
+  const idfCache = new WeakMap();
+  function idfOf(hist) {
+    if (!hist || hist.length < 8) return null;
+    const c = idfCache.get(hist);
+    if (c && c.n === hist.length) return c.idf;
+    const df = new Map();
+    for (const h of hist) for (const t of new Set(tokensOfLight(light(h.i)))) df.set(t, (df.get(t) || 0) + 1);
+    const N = hist.length, idf = new Map();
+    for (const [t, d] of df) idf.set(t, Math.log(1 + N / (1 + d)));
+    idf.def = Math.log(1 + N);
+    idfCache.set(hist, { n: hist.length, idf });
+    return idf;
   }
   // canned jawab ki chaabi: filler hata kar
   const trigKey = s => tokensOfLight(light(s)).join(" ");
@@ -266,7 +280,7 @@
   // ---------------------------------------------------------------- state
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   function freshState() {
-    return { v: 1, contacts: {}, order: [], settings: { limit: 25, predict: true, localOnly: false, consent: false, last: "" }, usage: { day: "", ai: 0, local: 0, chosen: 0 }, total: { ai: 0, local: 0 } };
+    return { v: 1, contacts: {}, order: [], settings: { limit: 25, predict: true, localOnly: false, consent: false, last: "" }, usage: { day: "", ai: 0, local: 0, chosen: 0 }, total: { ai: 0, local: 0 }, calib: {} };
   }
   function createStore(storage, key) {
     key = key || "mm-jawab";
@@ -279,6 +293,7 @@
         st.settings = { ...freshState().settings, ...(st.settings || {}) };
         st.usage = { ...freshState().usage, ...(st.usage || {}) };
         st.total = { ...freshState().total, ...(st.total || {}) };
+        st.calib = st.calib || {};
         st.order = (st.order || []).filter(id => st.contacts[id]);
         return st;
       },
@@ -296,7 +311,7 @@
     const base = (name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "c"), id0 = base;
     let id = id0, n = 1; while (st.contacts[id]) id = id0 + "-" + (++n);
     relation = REL[relation] ? relation : "dost";
-    const c = { id, name, relation, call: REL[relation].call, num: "", persona: defaultPersona(relation), canned: [], hist: [], facts: [], turns: [], summary: "", pred: [], created: Date.now() };
+    const c = { id, name, relation, call: REL[relation].call, num: "", persona: defaultPersona(relation), bday: "", canned: [], hist: [], facts: [], turns: [], summary: "", pred: [], created: Date.now() };
     st.contacts[id] = c; st.order.push(id); st.settings.last = id;
     return c;
   }
@@ -357,19 +372,49 @@
     return out.map(t => emo ? t : stripEmoji(t));
   }
 
+  function timeGreet(now, p) {
+    const h = new Date(now).getHours();
+    const t = h >= 5 && h < 11 ? "Good morning ☀️" : h >= 17 && h < 21 ? "Good evening 🌆" : h >= 21 || h < 4 ? "Good night 🌙" : "";
+    return p.e >= 1 ? t : stripEmoji(t);
+  }
+
+  // ---------------------------------------------------------------- aaj ke kaam: janmdin aur tyohar (0 AI call)
+  const FEST = { "01-01": ["Naya saal", ["Naye saal ki bahut bahut shubhkamnayein 🎉", "Happy New Year! 🎉"]], "01-26": ["Gantantra Diwas", ["Gantantra Diwas ki hardik shubhkamnayein 🇮🇳"]], "08-15": ["Swatantrata Diwas", ["Swatantrata Diwas ki hardik shubhkamnayein 🇮🇳"]], "10-02": ["Gandhi Jayanti", ["Gandhi Jayanti par shat shat naman 🙏"]], "12-25": ["Christmas", ["Merry Christmas! 🎄"]] };
+  const pad2 = n => String(n).padStart(2, "0");
+  function bdayOptions(c) {
+    const p = c.persona, call = (c.call || "").trim(), emo = p.e >= 1;
+    const a = p.lang === "english" ? ["Happy birthday! 🎂 Have a great year ahead!", "Many happy returns of the day! 🎉"]
+      : p.f >= 7 ? ["Janmdin ki hardik shubhkamnayein" + (call ? " " + call : "") + " 🙏", "Aapko janmdin ki bahut bahut badhai 🎂"]
+      : p.h >= 6 ? ["Happy Birthday" + (call ? " " + call : " bhai") + "! 🎂🎉 Party kab de raha hai? 😄", "Janmdin mubarak ho! 🥳"]
+      : ["Janmdin mubarak ho" + (call ? " " + call : "") + "! 🎂", "Happy Birthday! 🎉"];
+    return a.map(t => emo ? t : stripEmoji(t));
+  }
+  function todayCards(st, now) {
+    const d = new Date(now || Date.now()), md = pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()), yr = d.getFullYear(), done = st.settings.wishDone || {}, out = [];
+    for (const id of st.order) {
+      const c = st.contacts[id];
+      if (c && c.bday === md && !done["b:" + id + ":" + yr]) out.push({ key: "b:" + id + ":" + yr, cid: id, kind: "bday", title: "🎂 Aaj " + c.name + " ka janmdin hai", opts: bdayOptions(c) });
+    }
+    const f = FEST[md];
+    if (f && !done["f:" + md + ":" + yr]) out.push({ key: "f:" + md + ":" + yr, cid: "", kind: "fest", title: "🎉 Aaj " + f[0] + " hai", opts: f[1] });
+    return out;
+  }
+  function dismissCard(st, key) { st.settings.wishDone = st.settings.wishDone || {}; st.settings.wishDone[key] = 1; const ks = Object.keys(st.settings.wishDone); if (ks.length > 60) for (const k of ks.slice(0, ks.length - 40)) delete st.settings.wishDone[k]; }
+
   // ---------------------------------------------------------------- local suggestion (star 0, 1, 2)
   function localSuggest(c, incoming, st, now, o) {
     now = now || Date.now(); o = o || {};
     const det = detect(incoming), scam = scamCheck(incoming), sens = sensitiveCheck(incoming, c, det);
     const res = { det, scam, sens, opts: [], need: null, blocked: scam.level === 2 && !o.ignoreScam, best: 0 };
     if (res.blocked) return res;
-    const opts = [], add = (text, src, conf, why) => { text = String(text || "").trim(); if (text) opts.push({ text, src, conf: Math.min(0.99, conf), why: why || "" }); };
+    const opts = [], add = (text, src, conf, why, ref) => { text = String(text || "").trim(); if (text) opts.push({ text, src, conf: Math.min(0.99, conf), why: why || "", ref }); };
     const key = trigKey(incoming), timeSens = det.time;
 
     // star 0a: aapke tayyar jawab
     for (const k of c.canned) {
       let conf = 0;
       if (k.k === key) conf = 0.97;
+      else if (k.alts && k.alts.includes(key)) conf = 0.93;   // aapne ise pehle isi tarah chuna tha
       else {
         const kt = k.k.split(" "), it = key.split(" ");
         if (kt.length && it.length <= kt.length + 2 && it.slice(0, kt.length).join(" ") === k.k) conf = 0.88;
@@ -385,11 +430,13 @@
       const hb = bankFor("haal");
       greetOpts.slice(0, 2).forEach((g, i) => hb.slice(0, 2).forEach((h, j) => add(g.replace(/\s*[\p{Extended_Pictographic}]+\s*$/u, "") + ", " + h.charAt(0).toLowerCase() + h.slice(1), "tayyar", 0.83 - (i + j) * 0.02, "salaam + haal")));
     } else if (det.list.includes("salaam")) greetOpts.forEach((g, i) => add(g, "tayyar", 0.9 - i * 0.02, "salaam ka jawab"));
+    if (det.list.includes("salaam") && !det.list.includes("haal")) { const tg = timeGreet(now, p); if (tg && !greetOpts.some(g => light(g) === light(tg))) add(tg, "tayyar", 0.78, "samay ke hisaab se"); }
     for (const n of det.list) if (BANK[n] && n !== "salaam") bankFor(n).forEach((t, i) => add(t, "tayyar", (BANK_CONF[n] || 0.5) - i * 0.02, "aam jawab"));
 
     // star 1: aapke purane jawab jo milte-julte sawaal par diye the (waqt wali baaton mein nahi)
     if (!timeSens) {
-      const scored = c.hist.map(h => ({ h, s: sim(incoming, h.i) })).filter(x => x.s >= 0.62).sort((a, b) => b.s - a.s).slice(0, 3);
+      const idf = idfOf(c.hist);
+      const scored = c.hist.map(h => ({ h, s: sim(incoming, h.i, idf) })).filter(x => x.s >= 0.62).sort((a, b) => b.s - a.s).slice(0, 3);
       for (const x of scored) add(x.h.o, "purana", x.s * 0.95, "pehle aapne ye likha tha");
     }
     // fact cards (umr dekhkar)
@@ -400,11 +447,16 @@
       if (f.r) add(f.r, "fact", s * (fresh ? 0.95 : 0.6), fresh ? "aapne pehle bataya tha" : "purani jaankari, dobara dekh lo");
     }
     // star 2: pehle se bane anumaan
-    if (!timeSens) for (const q of c.pred) { const s = sim(incoming, q.q); if (s >= 0.62) add(q.a, "pehle", s * 0.9, "pehle se taiyar tha"); }
+    if (!timeSens) for (const q of c.pred) { const s = sim(incoming, q.q); if (s >= 0.62) add(q.a, "pehle", s * 0.9, "pehle se taiyar tha", q.q); }
 
     // dedup + sort
     const seen = new Map();
-    for (const o of opts) { const k = light(o.text); const old = seen.get(k); if (!old || old.conf < o.conf) seen.set(k, o); }
+    const cal = (st && st.calib) || {};
+    for (const o of opts) {
+      const cs = cal[o.src];   // kaun sa star sach mein chuna jata hai, uske hisaab se bharosa
+      if (cs && cs.s >= 10) o.conf = Math.min(0.99, o.conf * clamp(0.7 + 1.2 * (cs.p / cs.s), 0.7, 1.05));
+      const k = light(o.text); const old = seen.get(k); if (!old || old.conf < o.conf) seen.set(k, o);
+    }
     res.opts = [...seen.values()].sort((a, b) => b.conf - a.conf).slice(0, 5);
     res.best = res.opts[0] ? res.opts[0].conf : 0;
     // jo pata nahi use aapse poochho
@@ -497,7 +549,25 @@
     c.turns.push({ w: "m", x: final.slice(0, 300) }); c.turns = c.turns.slice(-8);
     updatePersona(c.persona, final, edited ? 1.6 : 1);
     if (edited) { c.persona.ex.push({ a: sel.text.slice(0, 80), b: final.slice(0, 80) }); c.persona.ex = c.persona.ex.slice(-3); }
-    if (sel && sel.src === "tayyar") { const k = c.canned.find(x => light(x.r) === light(sel.text)); if (k) { k.n++; k.t = Date.now(); } }
+    if (sel && sel.src === "tayyar") {
+      const k = c.canned.find(x => light(x.r) === light(sel.text));
+      if (k) {
+        k.n++; k.t = Date.now();
+        const tk2 = trigKey(incoming);   // alag shabdon par bhi yahi chuna to ye bhi chaabi ban jaye
+        if (!edited && tk2 && tk2 !== k.k) { k.alts = k.alts || []; if (!k.alts.includes(tk2) && k.alts.length < 6) k.alts.push(tk2); }
+      }
+    }
+    // kaun sa star sach mein chuna jata hai (bharosa sudharne ke liye) aur galat anumaan hatana
+    st.calib = st.calib || {};
+    shown.forEach((op, i) => {
+      if (["tayyar", "purana", "fact", "pehle"].includes(op.src)) {
+        const k = st.calib[op.src] || (st.calib[op.src] = { s: 0, p: 0 });
+        k.s++; if (i === ch) k.p++;
+        if (k.s > 400) { k.s = Math.round(k.s / 2); k.p = Math.round(k.p / 2); }
+      }
+      if (op.src === "pehle" && op.ref) { const q = c.pred.find(x => x.q === op.ref); if (q) { if (i === ch && !edited) q.h = (q.h || 0) + 1; else q.m = (q.m || 0) + 1; } }
+    });
+    c.pred = c.pred.filter(q => !((q.m || 0) >= 3 && !(q.h || 0)));
     if (o.fact && o.fact.a) addFact(c, incoming, o.fact.a, final, o.fact.ttl);
     st.usage.chosen++; rollDay(st);
     // baar-baar wahi jawab? tayyar jawab banane ka sujhav
@@ -562,6 +632,61 @@
     return { ok: true, mine: mine.length, total: msgs.length, pairs, canned, others: people.filter(n => light(n) !== light(myName || "")).length };
   }
 
+  // ---------------------------------------------------------------- locked backup (dusre phone par le jane ke liye)
+  const b64e = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64d = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+  const SUBTLE = () => { const sb = globalThis.crypto && globalThis.crypto.subtle; if (!sb) throw new Error("Is browser mein locked backup nahi ban sakta (HTTPS chahiye)."); return sb; };
+  async function deriveKey(pass, salt, it) {
+    const sb = SUBTLE(), km = await sb.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return sb.deriveKey({ name: "PBKDF2", salt, iterations: it, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(state, pass) {
+    if (!pass || String(pass).length < 8) throw new Error("Password kam se kam 8 akshar ka rakho.");
+    const it = 250000, salt = globalThis.crypto.getRandomValues(new Uint8Array(16)), iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(String(pass), salt, it);
+    const ct = new Uint8Array(await SUBTLE().encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify({ v: 1, state }))));
+    return JSON.stringify({ mm: "saathi-backup", v: 1, kdf: "PBKDF2-SHA256", it, salt: b64e(salt), iv: b64e(iv), ct: b64e(ct) });
+  }
+  async function unseal(text, pass) {
+    let f; try { f = JSON.parse(text); } catch (e) { throw new Error("Ye Saathi ki backup file nahi hai."); }
+    if (!f || f.mm !== "saathi-backup" || !f.ct) throw new Error("Ye Saathi ki backup file nahi hai.");
+    try {
+      const key = await deriveKey(String(pass || ""), b64d(f.salt), Math.min(+f.it || 250000, 2000000));
+      const pt = await SUBTLE().decrypt({ name: "AES-GCM", iv: b64d(f.iv) }, key, b64d(f.ct));
+      const j = JSON.parse(new TextDecoder().decode(pt));
+      if (!j || !j.state || typeof j.state.contacts !== "object") throw 0;
+      return j.state;
+    } catch (e) { throw new Error("Galat password ya kharab file."); }
+  }
+  // dusre phone ka data apne data mein milao (kuch mitata nahi)
+  function mergeState(st, other) {
+    const r = { added: 0, merged: 0, hist: 0, canned: 0, facts: 0 };
+    const learned = c => Object.values((c.persona && c.persona._c && c.persona._c.g) || {}).reduce((a, b) => a + (+b || 0), 0);
+    for (const id of Object.keys(other.contacts || {})) {
+      const oc = other.contacts[id];
+      if (!oc || typeof oc !== "object") continue;
+      oc.persona = oc.persona || defaultPersona(oc.relation); oc.persona._c = oc.persona._c || { o: {}, p: {}, g: { hi: 0, en: 0, hg: 0 } };
+      for (const k of ["canned", "hist", "facts", "turns", "pred"]) oc[k] = Array.isArray(oc[k]) ? oc[k] : [];
+      const c = st.contacts[id];
+      if (!c) { st.contacts[id] = oc; st.order.push(id); r.added++; continue; }
+      r.merged++;
+      const hk = h => light(h.i) + "\u0001" + light(h.o);
+      const have = new Set(c.hist.map(hk)); for (const h of oc.hist) if (!have.has(hk(h))) { c.hist.push(h); r.hist++; }
+      c.hist = c.hist.sort((a, b) => (a.t || 0) - (b.t || 0)).slice(-300);
+      for (const k of oc.canned) { const ex = c.canned.find(x => x.k === k.k && light(x.r) === light(k.r)); if (ex) { ex.n = Math.max(ex.n || 0, k.n || 0); ex.alts = [...new Set([...(ex.alts || []), ...(k.alts || [])])].slice(0, 6); } else { c.canned.push(k); r.canned++; } }
+      for (const f of oc.facts) { const ex = c.facts.find(x => sim(x.q, f.q) >= 0.9); if (!ex) { c.facts.push(f); r.facts++; } else if ((f.t || 0) > (ex.t || 0)) Object.assign(ex, f); }
+      c.facts = c.facts.slice(-60);
+      if (learned(oc) > learned(c)) { c.persona = oc.persona; }
+      if (!c.bday && oc.bday) c.bday = oc.bday;
+      if (!c.num && oc.num) c.num = oc.num;
+      if (!c.summary && oc.summary) c.summary = oc.summary;
+    }
+    st.order = [...new Set(st.order)].filter(id => st.contacts[id]);
+    if (!st.settings.myName && other.settings && other.settings.myName) st.settings.myName = other.settings.myName;
+    if (other.settings && other.settings.wishDone) st.settings.wishDone = { ...other.settings.wishDone, ...(st.settings.wishDone || {}) };   // jo badhai de chuke wo dobara na dikhe
+    return r;
+  }
+
   const stats = st => { rollDay(st); const u = st.usage, t = u.ai + u.local; return { ai: u.ai, limit: st.settings.limit, local: u.local, pctLocal: t ? Math.round(100 * u.local / t) : 0 }; };
   const noteLocal = st => { rollDay(st); st.usage.local++; st.total.local++; };
 
@@ -570,6 +695,6 @@
     REL, LEN, defaultPersona, personaCard, personaPack, personaUnpack, updatePersona,
     createStore, freshState, newContact, removeContact, setRelation, addCanned, delCanned, addFact,
     localSuggest, buildPrompt, parseAI, aiSuggest, learn, parseWhatsApp, importChat,
-    canCallAI, aiLeft, stats, noteLocal, today, SYSTEM
+    canCallAI, aiLeft, stats, noteLocal, today, SYSTEM, todayCards, dismissCard, bdayOptions, seal, unseal, mergeState
   };
 });

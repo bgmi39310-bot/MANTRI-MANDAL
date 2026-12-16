@@ -60,3 +60,35 @@ Naya version dena ho to `sw.js` mein `VERSION` badlo.
 ## Abhi nahi hai
 - Android app jo WhatsApp khula hone par bhi message padh le (Accessibility Service). Ye alag Android project hai aur phone par test chahiye.
 - Dusre phone par Saathi ka data le jana (abhi sirf "data download" se haath se).
+
+---
+
+## 📱 Android app (WhatsApp khula ho tab bhi madad)
+
+`android/` folder mein ek chhota Android app hai. Ye aapki website ko WebView mein kholta hai aur Accessibility Service se **sirf WhatsApp** ki screen padhta hai. Dost ka naya message aate hi ⚡ bubble dikhta hai. Bubble dabao to jawab ke sujhav khulte hain. Jawab chunte hi message box mein bhar jata hai. **"Bhar ke bhejo" tabhi chalta hai jab aap har baar "haan" kahte ho. Apne aap kabhi nahi bhejta.**
+
+### APK banane ka tareeka (GitHub Actions)
+1. Poora project (`android/` aur `.github/workflows/android.yml` samet) GitHub repo mein daalo.
+2. Repo ke **Actions** tab mein **Android APK** workflow chalao.
+3. Poora hone par **Artifacts** se APK download karo aur phone par install karo.
+4. App kholo, apni website ka URL daalo.
+5. Settings mein Saathi ke andar **Accessibility kholo** aur **Overlay ijazat** dabao aur dono chalu karo.
+6. Android 13 ya naya ho to: App info → ⋮ → **Restricted settings allow karo**, tab Accessibility chalu hoga.
+
+### Sach batata hoon (zaroor padho)
+- Android code **compile nahi hua aur asli phone par test nahi hua**. Pehli build mein chhoti galtiyan nikal sakti hain. Error ho to log bhejo, main thik kar dunga.
+- WhatsApp ke andar ke view-id (`message_text`, `conversation_contact_name`, `entry`, `send`) WhatsApp update se badal sakte hain. Tab padhna ya bharna ruk jayega.
+- "Dost ka message" aur "mera message" ka fark screen ki position se andaza lagakar kiya jata hai, to kabhi galat ho sakta hai.
+- Bubble 25 second baad khud chhup jata hai. Ye pata nahi laga sakta ki aap WhatsApp se bahar gaye.
+
+## ✨ Naya is upgrade mein
+- 🔐 **Dusre phone par data**: password se bandh backup file (`.mmx`) banao aur naye phone par wapas lo. Naya data purane se mil jata hai, kuch mitta nahi.
+- 🎂 **Aaj ke card**: contact ka janmdin aur tyohar par badhai ka sujhav.
+- 🎯 **Calibration**: har tareeke (tayyar, purana, AI) ka bharosa asli chune jane se sudharta hai.
+- 🪦 **Delete fix**: mitaye hue agent, project aur chat cloud sync se wapas nahi aate.
+- 🔑 **Keys cloud mein nahi**: API keys aur GitHub token sirf aapke device par rehte hain.
+
+## 🧪 Test chalana
+```
+node --test tests/jawab.test.js
+```

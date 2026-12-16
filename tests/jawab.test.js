@@ -246,3 +246,106 @@ test("local kaam par AI call nahi", () => {
   for (const m of ["Ram Ram", "thanks", "ok", "good night", "kaise ho"]) assert.ok(J.localSuggest(c, m, st).best >= 0.8, m);
   assert.equal(st.usage.ai, 0);
 });
+
+// ================= upgrade tests =================
+test("alag shabd par wahi tayyar jawab chuna to chaabi ban jati hai", () => {
+  const { st, c } = mk("dost");
+  J.addCanned(c, "ram ram", "Ram Ram bhai 🙏");
+  let r = J.localSuggest(c, "jai siyaram", st);
+  assert.ok(!r.opts.some(o => o.text === "Ram Ram bhai 🙏"));
+  J.learn(st, c.id, { incoming: "jai siyaram", final: "Ram Ram bhai 🙏", shown: [{ text: "Ram Ram bhai 🙏", src: "tayyar", conf: .9 }], chosen: 0 });
+  r = J.localSuggest(c, "jai siyaram", st);
+  assert.equal(r.opts[0].text, "Ram Ram bhai 🙏");
+  assert.ok(r.opts[0].conf >= 0.9);
+});
+
+test("bharosa calibration: jo star chuna nahi jata uska bharosa ghatta hai", () => {
+  const { st, c } = mk("dost");
+  const base = J.localSuggest(c, "thanks", st).opts[0].conf;
+  st.calib = { tayyar: { s: 40, p: 0 } };
+  const low = J.localSuggest(c, "thanks", st).opts[0].conf;
+  assert.ok(low < base * 0.8, base + " -> " + low);
+  st.calib = { tayyar: { s: 40, p: 30 } };
+  assert.ok(J.localSuggest(c, "thanks", st).opts[0].conf >= base);
+});
+
+test("galat anumaan 3 baar chhute to hat jata hai, sahi wala rehta hai", () => {
+  const { st, c } = mk("dost");
+  c.pred = [{ q: "kitne baje aana hai", a: "7 baje", t: 1 }, { q: "kahan milna hai", a: "chowk par", t: 1 }];
+  for (let i = 0; i < 3; i++) {
+    const r = J.localSuggest(c, "kitne baje aana hai", st);
+    const shown = r.opts, idx = shown.findIndex(o => o.src === "pehle");
+    assert.ok(idx >= 0);
+    J.learn(st, c.id, { incoming: "kitne baje aana hai", final: "Shaam ko aaunga", shown, chosen: -1 });
+  }
+  assert.equal(c.pred.some(q => q.q === "kitne baje aana hai"), false);
+  assert.equal(c.pred.some(q => q.q === "kahan milna hai"), true);
+  c.pred.push({ q: "khana kha liya", a: "haan kha liya", t: 1 });
+  const r = J.localSuggest(c, "khana kha liya", st);
+  const i = r.opts.findIndex(o => o.src === "pehle");
+  J.learn(st, c.id, { incoming: "khana kha liya", final: "haan kha liya", shown: r.opts, chosen: i });
+  assert.equal(c.pred.find(q => q.q === "khana kha liya").h, 1);
+});
+
+test("khaas shabd ko zyada wazan (IDF), purane jawab sahi nikalte hain", () => {
+  const { st, c } = mk("dost");
+  for (let i = 0; i < 10; i++) c.hist.push({ i: "kya kar rahe ho aaj " + i, o: "kuch nahi " + i, t: i, s: "khud" });
+  c.hist.push({ i: "kya kar rahe ho cricket match dekhne chalna hai", o: "haan chalo", t: 99, s: "khud" });
+  const r = J.localSuggest(c, "cricket match dekhne chalna hai kya", st);
+  assert.equal(r.opts[0].text, "haan chalo");
+});
+
+test("samay ke hisaab se salaam", () => {
+  const { st, c } = mk("dost");
+  const at = h => new Date(2027, 5, 10, h, 0).getTime();
+  assert.ok(J.localSuggest(c, "hello", st, at(8)).opts.some(o => /Good morning/.test(o.text)));
+  assert.ok(J.localSuggest(c, "hello", st, at(23)).opts.some(o => /Good night/.test(o.text)));
+  assert.ok(!J.localSuggest(c, "hello", st, at(14)).opts.some(o => /Good (morning|night|evening)/.test(o.text)));
+});
+
+test("aaj ke kaam: janmdin aur tyohar, ek baar hi", () => {
+  const { st, c } = mk("dost", "Rohit");
+  c.bday = "06-10";
+  const day = new Date(2027, 5, 10, 9, 0).getTime();
+  let cards = J.todayCards(st, day);
+  assert.equal(cards.length, 1);
+  assert.match(cards[0].title, /Rohit/);
+  assert.ok(cards[0].opts.length >= 2);
+  J.dismissCard(st, cards[0].key);
+  assert.equal(J.todayCards(st, day).length, 0);
+  assert.equal(J.todayCards(st, new Date(2027, 0, 1).getTime()).filter(x => x.kind === "fest").length, 1);
+  assert.equal(J.todayCards(st, new Date(2027, 2, 3).getTime()).length, 0);
+  const p = mk("papa", "Papa"); p.c.bday = "06-10"; p.c.call = "papa";
+  assert.match(J.todayCards(p.st, day)[0].opts[0], /papa/);
+});
+
+test("locked backup: sahi password se wapas, galat se nahi", async () => {
+  const { st, c } = mk("papa", "Papa");
+  J.addCanned(c, "pranam", "Pranam papa 🙏"); J.addFact(c, "chaabi kahan", "almari", "almari mein", 90);
+  const blob = await J.seal(st, "bahut-lamba-password");
+  assert.ok(!blob.includes("Pranam"), "andar ka text khula nahi dikhna chahiye");
+  assert.ok(!blob.includes("Papa"));
+  const back = await J.unseal(blob, "bahut-lamba-password");
+  assert.equal(back.contacts[c.id].canned[0].r, "Pranam papa 🙏");
+  await assert.rejects(() => J.unseal(blob, "galat-password-hai"), /Galat password/);
+  await assert.rejects(() => J.unseal("{}", "x"), /backup file nahi/);
+  await assert.rejects(() => J.seal(st, "short"), /8 akshar/);
+  const t = JSON.parse(blob); t.ct = t.ct.slice(0, -8) + "AAAAAAAA";
+  await assert.rejects(() => J.unseal(JSON.stringify(t), "bahut-lamba-password"), /Galat password/);
+});
+
+test("backup merge: naya phone, dohra nahi, kuch mitta nahi", async () => {
+  const a = mk("dost", "Rohit"), b = mk("dost", "Rohit");
+  J.addCanned(a.c, "ram ram", "Ram Ram 🙏"); J.addCanned(b.c, "ram ram", "Ram Ram 🙏"); J.addCanned(b.c, "jai ho", "Jai ho 🚩");
+  a.c.hist.push({ i: "kaise ho", o: "badhiya", t: 1, s: "khud" }); b.c.hist.push({ i: "kaise ho", o: "badhiya", t: 1, s: "khud" }, { i: "kal milte", o: "haan", t: 2, s: "khud" });
+  J.newContact(b.st, "Papa", "papa");
+  const other = await J.unseal(await J.seal(b.st, "password-12345"), "password-12345");
+  const r = J.mergeState(a.st, other);
+  assert.equal(r.added, 1);
+  assert.equal(r.merged, 1);
+  assert.equal(a.c.canned.length, 2, "dohra nahi");
+  assert.equal(a.c.hist.length, 2);
+  assert.equal(a.st.order.length, 2);
+  const again = J.mergeState(a.st, other);
+  assert.equal(again.hist + again.canned + again.added, 0, "dobara milane par kuch nahi badalna");
+});

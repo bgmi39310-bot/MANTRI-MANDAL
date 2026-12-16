@@ -28,6 +28,7 @@ function renderChatSessions(){
       e.stopPropagation();
       if(db.chatSessions.length<=1){clearChatHistory();return;}
       if(confirm("Is chat ko delete karein?")){
+        tomb("chat",s.id);
         db.chatSessions=db.chatSessions.filter(x=>x.id!==s.id);
         if(db.activeChatId===s.id)db.activeChatId=db.chatSessions[0].id;
         store();

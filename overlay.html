@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saathi bubble</title>
+<style>
+  :root{--bg:#fff;--card:#f4f5fb;--ink:#16183a;--muted:#6b6f93;--line:#e2e4f3;--go:#4a3fd1;--go2:#7a5cf0;--bad:#d93025;--bad-soft:#fdecea;--ok:#1e8e3e}
+  @media(prefers-color-scheme:dark){:root{--bg:#171a38;--card:#1d2148;--ink:#eceeff;--muted:#9a9fc8;--line:#2a2f5c;--go:#8176f5;--go2:#a48bff;--bad:#f28b82;--bad-soft:#3a2330;--ok:#81c995}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;padding:10px 12px 16px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--bg);padding-bottom:6px}
+  header b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  button{font:inherit;color:inherit;border:0;border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer}
+  button.x{width:36px;height:36px;padding:0;border-radius:50%}
+  button.main{background:linear-gradient(135deg,var(--go),var(--go2));color:#fff;font-weight:700}
+  .msg{background:var(--card);border-radius:14px 14px 14px 4px;padding:8px 12px;margin:2px 0 10px;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+  .opt{display:block;width:100%;text-align:left;margin-top:8px;padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+  .opt small{display:block;color:var(--muted);margin-top:3px;font-size:11.5px}
+  .opt[aria-pressed=true]{border-color:var(--go);box-shadow:0 0 0 3px color-mix(in srgb,var(--go) 18%,transparent)}
+  .ban{padding:9px 12px;border-radius:12px;margin:8px 0;font-size:13px;background:var(--card);border-left:4px solid #f59e0b}
+  .ban.danger{background:var(--bad-soft);border-color:var(--bad)}
+  .bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.bar>button{flex:1 1 120px}
+  .note{color:var(--muted);font-size:13px;margin:8px 0}
+  .sheet{position:fixed;inset:0;background:rgba(10,12,30,.55);display:grid;place-items:end center;padding:10px}
+  .sheet>div{background:var(--bg);border-radius:18px;padding:14px;width:100%}
+  .bubble{background:linear-gradient(135deg,var(--go),var(--go2));color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><b id="who">Saathi</b><button class="x" id="close" aria-label="Band karein">✕</button></header>
+<div id="msg" class="msg" hidden></div>
+<div id="out" aria-live="polite"></div>
+<script src="jawab.js"></script>
+<script>
+(() => {
+  "use strict";
+  const J = window.Jawab, B = window.AndroidOverlay;
+  let ls = null; try { ls = localStorage; } catch (e) { /* storage band */ }
+  let store = J.createStore(ls); // har baar naya: app mein badli hui contacts turant dikhein
+  const $ = id => document.getElementById(id), out = $("out");
+  const h = (t, p, ...k) => { const e = document.createElement(t); for (const [a, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (a === "text") e.textContent = v; else if (a === "class") e.className = v; else if (a.startsWith("on")) e.addEventListener(a.slice(2), v); else e.setAttribute(a, v === true ? "" : v); } for (const c of k.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
+  const SRC = { tayyar: "⚡ Tayyar", purana: "📚 Purana jawab", fact: "💾 Yaad rakha", pehle: "⏩ Pehle se bana" };
+  let cur = { name: "", text: "" }, sel = -1, shown = [], contact = null;
+
+  function find(st, name) {
+    const n = J.light(name); if (!n) return null;
+    let best = null, bs = 0;
+    for (const id of st.order) { const c = st.contacts[id]; const s = J.light(c.name) === n ? 1 : J.sim(c.name, name); if (s > bs) { bs = s; best = c; } }
+    return bs >= 0.8 ? best : null;
+  }
+  const ban = (cls, title, txt) => h("div", { class: "ban " + cls, role: cls === "danger" ? "alert" : "note" }, h("b", { text: title + " " }), txt);
+  const appBtn = label => h("button", { type: "button", onclick: () => B && B.openApp(cur.text) }, label);
+
+  function render(name, text) {
+    cur = { name: name || "", text: text || "" }; sel = -1; shown = []; out.replaceChildren();
+    $("who").textContent = name ? "💬 " + name : "💬 Saathi";
+    $("msg").hidden = !text; $("msg").textContent = text || "";
+    if (!B) out.append(ban("", "ℹ️", "Ye page Android app ke andar hi poora chalta hai."));
+    store = J.createStore(ls); const st = store.get(); contact = find(st, name);
+    if (!text) { out.append(h("p", { class: "note", text: "Abhi koi naya message nahi." })); return; }
+    if (!contact) {
+      out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " Saathi mein juda nahi hai. App mein jodo, tab uska andaaz seekhega." }), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
+      return;
+    }
+    const r = J.localSuggest(contact, text, st, Date.now());
+    if (r.opts.length) { J.noteLocal(st); store.save(); }
+    if (r.scam.level) out.append(ban(r.scam.level === 2 ? "danger" : "", r.scam.level === 2 ? "🚨 Thagi ka khatra." : "⚠️ Dhyan se.", r.scam.reasons.join(", ") + ". Pehle phone karke pakka karo."));
+    if (r.blocked) return;
+    if (r.sens.on) out.append(ban("", "🤐 Nazuk baat:", r.sens.why.join(", ") + ". Sochkar hi bhejna."));
+    shown = r.opts.slice(0, 4);
+    for (const [i, o] of shown.entries()) out.append(h("button", { type: "button", class: "opt", "aria-pressed": "false", onclick: () => pick(i) }, o.text, h("small", { text: (SRC[o.src] || "") + " · " + Math.round(o.conf * 100) + "%" })));
+    if (!shown.length) out.append(h("p", { class: "note", text: r.need ? r.need.q : "Is message ka tayyar jawab nahi mila." }));
+    out.append(h("div", { class: "bar" }, appBtn("🤖 AI se sujhav (app mein)")));
+  }
+
+  function pick(i) {
+    sel = i;
+    [...out.querySelectorAll(".opt")].forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+    const ok = B ? B.fill(shown[i].text) : false;
+    out.querySelectorAll(".status,.sendbar").forEach(x => x.remove());
+    out.append(h("p", { class: "note status", text: ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho, ya jawab copy karo." }),
+      h("div", { class: "bar sendbar" }, h("button", { type: "button", onclick: () => copy(shown[i].text) }, "📋 Copy"), ok ? h("button", { type: "button", class: "main", onclick: () => confirmSend(shown[i].text) }, "📤 Bhar ke bhejo") : null));
+  }
+  async function copy(t) { try { await navigator.clipboard.writeText(t); } catch (e) { /* band */ } }
+
+  function confirmSend(text) {
+    const close = () => sheet.remove();
+    const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" }, h("div", {}, h("b", { text: "Ye bhej doon?" }), h("div", { class: "bubble", text }),
+      h("p", { class: "note", text: "WhatsApp ke box mein jo likha hai wahi jayega." }),
+      h("div", { class: "bar" }, h("button", { type: "button", onclick: close }, "✕ Raho"), h("button", { type: "button", class: "main", onclick: () => { close(); doSend(text); } }, "✅ Haan, bhejo"))));
+    document.body.append(sheet);
+  }
+  function doSend(text) {
+    const sent = B ? B.send() : false;
+    if (!sent) { out.append(h("p", { class: "note", text: "⚠️ Send nahi dab paya. WhatsApp mein khud Send dabao." })); return; }
+    const st = store.get();
+    if (contact) { J.learn(st, contact.id, { incoming: cur.text, final: text, shown, chosen: sel }); store.save(); }
+    out.replaceChildren(h("p", { class: "note", text: "✅ Bhej diya aur yaad rakh liya." }));
+    setTimeout(() => B && B.close(), 1200);
+  }
+
+  window.onWa = render;
+  $("close").onclick = () => B && B.close();
+  let p = {}; try { p = JSON.parse(B ? B.pending() : "{}"); } catch (e) { /* khaali */ }
+  render(p.contact, p.text);
+})();
+</script>
+</body>
+</html>

@@ -57,10 +57,10 @@
     root.replaceChildren();
     ui.stat = h("span", { class: "js-pill" });
     root.append(h("div", { class: "js-head" }, h("div", {}, h("h2", { text: "💬 Jawab Saathi" }), h("small", { text: "Dost ka message aao, jawab ke sujhav pao. Bhejna aap hi karte ho." })), ui.stat));
-    ui.cons = h("div"); ui.chips = h("div", { class: "js-chips", role: "tablist", "aria-label": "Kisse baat ho rahi hai" }); ui.add = h("div");
-    root.append(ui.cons, ui.chips, ui.add);
+    ui.cons = h("div"); ui.today = h("div"); ui.chips = h("div", { class: "js-chips", role: "tablist", "aria-label": "Kisse baat ho rahi hai" }); ui.add = h("div");
+    root.append(ui.cons, ui.today, ui.chips, ui.add);
     ui.main = h("div"); root.append(ui.main);
-    renderChips(); renderStats();
+    renderChips(); renderStats(); renderToday();
     if (!st.order.length) { ui.add.append(addForm(true)); return; }
     buildMain();
   }
@@ -107,6 +107,23 @@
       name, rel, h("div", { class: "js-bar" }, btn("Jodo", "main", go)));
   }
 
+  // ---------- aaj ke kaam (janmdin, tyohar): 0 AI call
+  let activeCard = null;
+  function renderToday() {
+    if (!ui.today) return; ui.today.replaceChildren();
+    for (const cd of J.todayCards(st)) {
+      ui.today.append(h("div", { class: "js-card", style: "border-color:var(--go2)" }, h("h3", { text: cd.title }),
+        h("p", { class: "hint", text: cd.cid ? "Ek tap mein jawab box mein aa jata hai. Bhejna aap karoge." : "Kisi ko bhejna ho to chuno, phir us insaan ko chuno." }),
+        h("div", { class: "js-opts" }, cd.opts.map(t => h("button", { type: "button", class: "js-opt", onclick: () => useCard(cd, t) }, h("span", { class: "t", text: t })))),
+        h("div", { class: "js-bar" }, btn("Aaj ke liye chhodo", "ghost", () => { J.dismissCard(st, cd.key); save(); renderToday(); }))));
+    }
+  }
+  function useCard(cd, t) {
+    if (!st.order.length) return toast("Pehle ek insaan jodo.");
+    if (cd.cid && st.contacts[cd.cid] && st.settings.last !== cd.cid) { st.settings.last = cd.cid; res = null; sel = null; renderChips(); buildMain(); }
+    activeCard = cd; ui.out.value = t; ui.out.scrollIntoView({ behavior: "smooth", block: "center" }); toast("Jawab box mein aa gaya. WhatsApp mein bhejo dabao.");
+  }
+
   // ---------- input
   const WA_PREFIX = /^\s*(\[[^\]]{4,30}\]|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},?\s+\d{1,2}[:.]\d{2}[^-:]{0,12}-)\s*[^:\n]{1,40}:\s*/;
   async function pasteIn() {
@@ -117,7 +134,7 @@
       run();
     } catch (e) { toast("Paste ki ijazat nahi mili. Box par long-press karke paste karein."); ui.in.focus(); }
   }
-  function clearAll() { ui.in.value = ""; ui.out.value = ""; res = null; sel = null; pendingFact = null; runId++; renderRes(); ui.in.focus(); }
+  function clearAll() { ui.in.value = ""; ui.out.value = ""; activeCard = null; res = null; sel = null; pendingFact = null; runId++; renderRes(); ui.in.focus(); }
   const pickText = raw => { const lines = raw.split("\n").map(x => x.trim()).filter(Boolean); return raw.length <= 90 ? lines.join(" ") : (lines[lines.length - 1] || raw).slice(0, 300); };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("AI ne bahut der laga di. Dobara koshish karo.")), ms))]);
 
@@ -234,7 +251,8 @@
     const w = window.open(url, "_blank", "noopener");   // click ke turant baad, taaki popup na rukey
     const shown = allOpts();
     const r = J.learn(st, c.id, { incoming: res ? res.text : "", final: text, shown, chosen: sel == null ? -1 : sel, fact: pendingFact });
-    pendingFact = null; save(); renderStats(); renderEditor();
+    pendingFact = null; if (activeCard) { J.dismissCard(st, activeCard.key); activeCard = null; renderToday(); }
+    save(); renderStats(); renderEditor();
     if (!w) toast("WhatsApp nahi khula. Jawab copy karke khud bhejo.");
     else if (r.promote) toast("Ye jawab baar-baar bheja hai. Tayyar jawab bana lun?", { label: "Haan, bana do", fn: () => { J.addCanned(c, r.promote.trig, r.promote.reply); save(); renderEditor(); toast("⚡ Tayyar jawab ban gaya."); } });
     else toast(r.edited ? "✅ Aapka badlav yaad rakha." : "✅ Yaad rakh liya. Send aap dabao.");
@@ -251,6 +269,19 @@
   function twoTap(label, fn) { let t = 0, b; b = btn(label, "danger", () => { if (Date.now() - t > 3000) { t = Date.now(); b.textContent = "Pakka? Phir dabao"; setTimeout(() => { b.textContent = label; t = 0; }, 3000); return; } fn(); }); return b; }
   const acc = (title, ...kids) => h("details", { class: "acc" }, h("summary", { text: title }), h("div", { class: "acc-body" }, kids));
 
+  // Android app ke andar chalne par hi dikhta hai (window.Android MainActivity deta hai)
+  function androidBox() {
+    if (!window.Android) return null;
+    let s = {}; try { s = JSON.parse(window.Android.status()); } catch (e) { /* purana app version */ }
+    const row = (ok, txt) => h("div", { class: "js-item" }, h("span", { text: (ok ? "✅ " : "❌ ") + txt }));
+    const bub = h("input", { type: "checkbox", onchange: () => { window.Android.setBubble(bub.checked); } }); bub.checked = s.bubble !== false;
+    return acc("📱 Android app: WhatsApp khula ho tab bhi", row(s.a11y, "Accessibility chalu (sirf WhatsApp ki screen padhta hai)"), row(s.overlay, "Dusre apps ke upar dikhane ki ijazat"),
+      h("p", { class: "hint", text: "WhatsApp mein dost ka naya message aate hi ⚡ bubble dikhega. Dabao to jawab ke sujhav khulenge. Jawab chunne par message box mein bhar jata hai, aur \"Bhar ke bhejo\" tabhi chalta hai jab aap pushti dete ho." }),
+      h("p", { class: "hint", text: "Android 13 ya naya ho aur APK bahar se install kiya ho to: App info → ⋮ → Restricted settings allow karo, tab Accessibility chalu hoga." }),
+      h("label", { class: "toggle" }, bub, h("span", { text: "⚡ Bubble dikhao" })),
+      h("div", { class: "js-bar" }, btn("♿ Accessibility kholo", "ghost", () => window.Android.openAccessibility()), btn("🪟 Overlay ijazat", "ghost", () => window.Android.openOverlay()), btn("ℹ️ App info", "ghost", () => window.Android.openAppInfo()), btn("🔄 Dobara jaanch", "ghost", () => renderEditor())));
+  }
+
   function renderEditor() {
     const box = ui.edit; if (!box) return; const c = cur(); if (!c) return;
     const open = new Set([...box.querySelectorAll("details[open]")].map(d => d.firstChild.textContent));
@@ -265,11 +296,12 @@
     const num = h("input", { value: c.num || "", inputmode: "tel", placeholder: "91XXXXXXXXXX (khaali chhodo to aap chat chunoge)", maxlength: 16, "aria-label": "WhatsApp number", oninput: () => { c.num = num.value.replace(/[^\d+]/g, ""); save(); } });
     const len = h("select", { "aria-label": "Jawab ki lambai", onchange: () => { p.l = +len.value; save(); preview(); } }, [1, 2, 3, 4].map(i => h("option", { value: i, text: J.LEN[i] })));
     len.value = String(Math.round(p.l));
+    const bd = h("input", { type: "date", value: c.bday ? "2000-" + c.bday : "", "aria-label": "Janmdin", onchange: () => { c.bday = bd.value ? bd.value.slice(5) : ""; save(); renderToday(); } });
     const lang = h("select", { "aria-label": "Bhasha", onchange: () => { p.lang = lang.value; save(); preview(); } }, [["hinglish", "Hinglish"], ["hindi", "Hindi (devanagari)"], ["english", "English"]].map(([v, t]) => h("option", { value: v, text: t })));
     lang.value = p.lang;
     const open1 = h("input", { value: p.open || "", placeholder: "jaise: Pranam papa", maxlength: 30, "aria-label": "Shuru ka shabd", oninput: () => { p.open = open1.value.trim(); p.openLocked = !!p.open; save(); preview(); } });
     const avoid = h("input", { value: (p.avoid || []).join(", "), placeholder: "jaise: shaadi, naukri, paisa", maxlength: 120, "aria-label": "In topics se bachna", oninput: () => { p.avoid = avoid.value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 12); save(); preview(); } });
-    box.append(acc("👤 " + c.name + " ke baare mein", h("label", { class: "js-field" }, "Naam", name), h("label", { class: "js-field" }, "Rishta", rel), h("label", { class: "js-field" }, "Aap unhe kya bulate ho", call), h("label", { class: "js-field" }, "WhatsApp number (seedha unki chat kholne ke liye)", num),
+    box.append(acc("👤 " + c.name + " ke baare mein", h("label", { class: "js-field" }, "Naam", name), h("label", { class: "js-field" }, "Rishta", rel), h("label", { class: "js-field" }, "Aap unhe kya bulate ho", call), h("label", { class: "js-field" }, "WhatsApp number (seedha unki chat kholne ke liye)", num), h("label", { class: "js-field" }, "Janmdin (us din badhai ka sujhav aayega)", bd),
       slider("Aadar (0 dostana, 10 bahut adab)", () => p.f, v => p.f = v), slider("Mazaak", () => p.h, v => p.h = v), slider("Emoji", () => p.e, v => p.e = v),
       h("label", { class: "js-field" }, "Jawab ki lambai", len), h("label", { class: "js-field" }, "Bhasha", lang), h("label", { class: "js-field" }, "Shuru ka shabd (aapke jawabon se khud seekhta hai)", open1), h("label", { class: "js-field" }, "In baaton par jawab khud na bane", avoid),
       h("label", { class: "js-field" }, "Persona card (AI ko yahi chhota text jata hai)"), previewEl,
@@ -304,8 +336,23 @@
     // 5) settings
     const lim = h("input", { type: "number", min: 0, max: 500, value: st.settings.limit, "aria-label": "Roz ke AI calls ki seema", oninput: () => { st.settings.limit = Math.max(0, Math.min(500, +lim.value || 0)); save(); renderStats(); } });
     const tog = (txt, key, inv) => { const i = h("input", { type: "checkbox", onchange: () => { st.settings[key] = inv ? !i.checked : i.checked; save(); } }); i.checked = inv ? !st.settings[key] : !!st.settings[key]; return h("label", { class: "toggle" }, i, h("span", { text: txt })); };
+    const bp = h("input", { type: "password", placeholder: "Backup ka password (8+ akshar)", autocomplete: "new-password", "aria-label": "Backup password", maxlength: 80 });
+    const bfile = h("input", { type: "file", accept: ".mmx,application/json,.json", "aria-label": "Saathi backup file" });
+    bfile.onchange = async () => {
+      const f = bfile.files[0]; if (!f) return;
+      try { const r = J.mergeState(st, await J.unseal(await f.text(), bp.value)); save(); renderChips(); renderEditor(); renderToday(); toast("✅ Mil gaya: " + r.added + " naye insaan, " + r.hist + " jawab, " + r.canned + " tayyar jawab, " + r.facts + " facts."); }
+      catch (e) { toast("⚠️ " + e.message); } finally { bfile.value = ""; }
+    };
+    const dl = (name, text) => { const a = h("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name }); a.click(); };
+    const CAL = { tayyar: "Tayyar jawab", purana: "Purane jawab", fact: "Yaad rakhi baatein", pehle: "Pehle se bane anumaan" };
+    const learnRows = Object.entries(CAL).filter(([k]) => st.calib[k] && st.calib[k].s > 0).map(([k, v]) => h("div", { class: "js-item" }, h("span", { text: v }), h("small", { text: st.calib[k].s + " dikhaye, " + st.calib[k].p + " chune" })));
+    const ab = androidBox(); if (ab) box.append(ab);
+    box.append(acc("🔐 Dusre phone par data le jao", h("p", { class: "hint", text: "Data password se lock hokar ek file banta hai. Naye phone par yahi password daalkar file chuno. Purana data mitta nahi, milta hai. Password bhool gaye to file khul nahi sakti." }), bp,
+      h("div", { class: "js-bar" }, btn("🔐 Locked backup banao", "main", async () => { try { dl("saathi-backup-" + J.today() + ".mmx", await J.seal(st, bp.value)); toast("✅ Backup ban gaya. Password yaad rakho."); } catch (e) { toast("⚠️ " + e.message); } })),
+      h("label", { class: "js-field" }, "Backup se wapas lao (upar wala password daalo)"), bfile),
+      acc("📊 Saathi kitna seekha", h("div", { class: "js-list" }, learnRows.length ? learnRows : h("p", { class: "hint", text: "Abhi kuch nahi seekha. Jawab chunte rahoge to yahan dikhega kaun sa tareeka aapko kaam aata hai. Isi se bharosa (%) sudharta hai." }))));
     box.append(acc("⚙️ Saathi settings", h("label", { class: "js-field" }, "Roz ke zyada se zyada AI calls", lim), tog("AI ko message bhejne ki ijazat", "consent"), tog("AI bulao jab tayyar jawab na mile", "localOnly", true), tog("Agle sambhav sawaalon ke jawab pehle se banao (extra kharcha nahi)", "predict"),
-      btn("⬇️ Saathi ka data download (.json)", "ghost", () => { const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(st)], { type: "application/json" })), download: "saathi-data.json" }); a.click(); toast("Is file mein aapki chat ka data hai, sambhal kar rakho."); }),
+      btn("⬇️ Data download (bina lock ke, sirf khud ke liye)", "ghost", () => { const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(st)], { type: "application/json" })), download: "saathi-data.json" }); a.click(); toast("Is file mein aapki chat ka data hai, sambhal kar rakho."); }),
       twoTap("🗑️ Saathi ka poora data hatao", () => { store.reset(); Object.assign(st, store.get()); res = null; sel = null; build(); toast("Poora data hata diya."); })));
     box.querySelectorAll("details").forEach(d => { if (open.has(d.firstChild.textContent)) d.open = true; });
   }

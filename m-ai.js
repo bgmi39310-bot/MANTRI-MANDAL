@@ -57,6 +57,9 @@ function say(t){
   }
 }
 
+// Hataye gaye mantri/project/chat ki yaad (cloud se wapas na aayein)
+function tomb(type,key){db.tomb=(db.tomb||[]).filter(x=>x.k!==type+":"+key).concat({k:type+":"+key,t:Date.now()}).slice(-200)}
+function untomb(type,key){db.tomb=(db.tomb||[]).filter(x=>x.k!==type+":"+key)}
 const today=()=>new Date().toDateString();
 function norm(){
   db.skills??=[{name:"Mobile-first",text:"Chhoti screen pehle, bade buttons."}];
