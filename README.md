@@ -67,7 +67,10 @@ Naya version dena ho to `sw.js` mein `VERSION` badlo.
 
 `android/` folder mein ek chhota Android app hai. Ye aapki website ko WebView mein kholta hai aur Accessibility Service se **sirf WhatsApp** ki screen padhta hai. Dost ka naya message aate hi ⚡ bubble dikhta hai. Bubble dabao to jawab ke sujhav khulte hain. Jawab chunte hi message box mein bhar jata hai. **"Bhar ke bhejo" tabhi chalta hai jab aap har baar "haan" kahte ho. Apne aap kabhi nahi bhejta.**
 
-### APK banane ka tareeka (GitHub Actions)
+### APK lene ka tareeka (GitHub Actions, ab apne aap)
+`android/` badalte hi APK khud banta hai (build pehle se test ho chuki hai aur compile hui). Phone par repo ke **Releases** mein **Mantrimandal Saathi (taaza APK)** se seedha download karo. Haath se chalana ho to Actions tab mein **Android APK → Run workflow**.
+
+### Purana tareeka (agar zarurat ho)
 1. Poora project (`android/` aur `.github/workflows/android.yml` samet) GitHub repo mein daalo.
 2. Repo ke **Actions** tab mein **Android APK** workflow chalao.
 3. Poora hone par **Artifacts** se APK download karo aur phone par install karo.
@@ -76,7 +79,7 @@ Naya version dena ho to `sw.js` mein `VERSION` badlo.
 6. Android 13 ya naya ho to: App info → ⋮ → **Restricted settings allow karo**, tab Accessibility chalu hoga.
 
 ### Sach batata hoon (zaroor padho)
-- Android code **compile nahi hua aur asli phone par test nahi hua**. Pehli build mein chhoti galtiyan nikal sakti hain. Error ho to log bhejo, main thik kar dunga.
+- Android code GitHub par **compile ho chuka hai**, par **asli phone par abhi test nahi hua**. Phone par kuch ata-pata na chale to batao.
 - WhatsApp ke andar ke view-id (`message_text`, `conversation_contact_name`, `entry`, `send`) WhatsApp update se badal sakte hain. Tab padhna ya bharna ruk jayega.
 - "Dost ka message" aur "mera message" ka fark screen ki position se andaza lagakar kiya jata hai, to kabhi galat ho sakta hai.
 - Bubble 25 second baad khud chhup jata hai. Ye pata nahi laga sakta ki aap WhatsApp se bahar gaye.

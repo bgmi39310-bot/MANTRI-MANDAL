@@ -3,6 +3,8 @@ on:
   workflow_dispatch: {}
   push:
     paths: ["android/**", ".github/workflows/android.yml", "overlay.html"]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,3 +23,10 @@ jobs:
         with:
           name: mantrimandal-saathi-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+      # Phone se seedha download ke liye: Releases mein "latest" naam se APK rakhta hai
+      - name: Release mein APK daalo
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp android/app/build/outputs/apk/debug/*.apk Mantrimandal-Saathi.apk
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest Mantrimandal-Saathi.apk --title "Mantrimandal Saathi (taaza APK)" --notes "Commit ${{ github.sha }} se bana debug APK. Install karke Accessibility aur Overlay ijazat do."
