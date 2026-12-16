@@ -40,8 +40,8 @@
   let store = J.createStore(ls); // har baar naya: app mein badli hui contacts turant dikhein
   const $ = id => document.getElementById(id), out = $("out");
   const h = (t, p, ...k) => { const e = document.createElement(t); for (const [a, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (a === "text") e.textContent = v; else if (a === "class") e.className = v; else if (a.startsWith("on")) e.addEventListener(a.slice(2), v); else e.setAttribute(a, v === true ? "" : v); } for (const c of k.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
-  const SRC = { tayyar: "⚡ Tayyar", purana: "📚 Purana jawab", fact: "💾 Yaad rakha", pehle: "⏩ Pehle se bana" };
-  let cur = { name: "", text: "" }, sel = -1, shown = [], contact = null;
+  const SRC = { tayyar: "⚡ Tayyar", purana: "📚 Purana jawab", fact: "💾 Yaad rakha", pehle: "⏩ Pehle se bana", ai: "🤖 AI" };
+  let cur = { name: "", text: "" }, sel = -1, shown = [], contact = null, runId = 0;
 
   function find(st, name) {
     const n = J.light(name); if (!n) return null;
@@ -52,7 +52,34 @@
   const ban = (cls, title, txt) => h("div", { class: "ban " + cls, role: cls === "danger" ? "alert" : "note" }, h("b", { text: title + " " }), txt);
   const appBtn = label => h("button", { type: "button", onclick: () => B && B.openApp(cur.text) }, label);
 
+  // ---- AI (panel ke andar, app kholne ki zarurat nahi). Keys wahi hain jo app ne is phone par rakhi hain.
+  function keys(t) { try { return (JSON.parse(localStorage.getItem("mm-keys") || "{}")[t] || []).map(k => String(k || "").trim()).filter(Boolean); } catch (e) { return []; } }
+  const hasKey = () => keys("gemini").length + keys("glm").length + keys("openai").length > 0;
+  async function post(url, headers, body) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+    try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal: ctl.signal }); const d = await r.json().catch(() => ({})); return { r, d }; } finally { clearTimeout(t); }
+  }
+  async function ask(system, text) {
+    let last = "AI ki key nahi mili. App ki Settings mein daalo.";
+    const plan = [["gemini", "gemini-3.5-flash-lite"], ["gemini", "gemini-3.8-flash"], ["glm", "glm-4.5-flash", "https://open.bigmodel.cn/api/paas/v4/chat/completions"], ["openai", "gpt-4o-mini", "https://api.openai.com/v1/chat/completions"]];
+    for (const [type, model, url] of plan) for (const key of keys(type)) {
+      try {
+        if (!url) {
+          const { r, d } = await post("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { "x-goog-api-key": key }, { system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text }] }] });
+          const out = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
+          if (r.ok && out) return out; last = r.status === 429 ? "Free limit khatam" : (d.error && d.error.message) || "AI nahi chala";
+        } else {
+          const { r, d } = await post(url, { Authorization: "Bearer " + key }, { model, messages: [{ role: "system", content: system }, { role: "user", content: text }] });
+          const out = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+          if (r.ok && out) return out; last = (d.error && d.error.message) || "AI nahi chala";
+        }
+      } catch (e) { last = e.name === "AbortError" ? "AI ko der lag gayi" : "Internet dikkat"; }
+    }
+    throw new Error(last);
+  }
+
   function render(name, text) {
+    const id = ++runId;
     cur = { name: name || "", text: text || "" }; sel = -1; shown = []; out.replaceChildren();
     $("who").textContent = name ? "💬 " + name : "💬 Saathi";
     $("msg").hidden = !text; $("msg").textContent = text || "";
@@ -68,36 +95,65 @@
     if (r.scam.level) out.append(ban(r.scam.level === 2 ? "danger" : "", r.scam.level === 2 ? "🚨 Thagi ka khatra." : "⚠️ Dhyan se.", r.scam.reasons.join(", ") + ". Pehle phone karke pakka karo."));
     if (r.blocked) return;
     if (r.sens.on) out.append(ban("", "🤐 Nazuk baat:", r.sens.why.join(", ") + ". Sochkar hi bhejna."));
-    shown = r.opts.slice(0, 4);
-    for (const [i, o] of shown.entries()) out.append(h("button", { type: "button", class: "opt", "aria-pressed": "false", onclick: () => pick(i) }, o.text, h("small", { text: (SRC[o.src] || "") + " · " + Math.round(o.conf * 100) + "%" })));
-    if (!shown.length) out.append(h("p", { class: "note", text: r.need ? r.need.q : "Is message ka tayyar jawab nahi mila." }));
-    out.append(h("div", { class: "bar" }, appBtn("🤖 AI se sujhav (app mein)")));
+    shown = r.opts.slice(0, 4); drawOpts();
+    if (r.need) { needBox(r.need.q); return; }              // sirf aapki apni zindagi ki jaankari aapse poochhte hain
+    if (!shown.length || r.best < 0.8) runAI(id, "");        // baaki sab: AI khud (ek call)
   }
 
+  function drawOpts() {
+    out.querySelectorAll(".opt").forEach(x => x.remove());
+    const anchor = out.querySelector(".aistate,.sendbar,.needbox");
+    for (const [i, o] of shown.entries()) {
+      const b = h("button", { type: "button", class: "opt", "aria-pressed": String(i === sel), onclick: () => pick(i) }, o.text, h("small", { text: (SRC[o.src] || "") + (o.tag ? " · " + o.tag : "") + " · " + Math.round(o.conf * 100) + "%" }));
+      anchor ? out.insertBefore(b, anchor) : out.append(b);
+    }
+  }
+
+  function needBox(q) {
+    const inp = h("input", { type: "text", placeholder: "Ek line mein sach batao…", style: "width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit" });
+    const go = () => { const v = inp.value.trim(); if (!v) return; box.remove(); runAI(++runId, v); };
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    const box = h("div", { class: "needbox" }, h("p", { class: "note", text: "❓ " + q }), inp, h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: go }, "✍️ Jawab banao")));
+    out.append(box);
+  }
+
+  async function runAI(id, answer) {
+    out.querySelectorAll(".aistate").forEach(x => x.remove());
+    const st = store.get(), say = t => { out.querySelectorAll(".aistate").forEach(x => x.remove()); out.append(h("div", { class: "note aistate" }, t)); };
+    if (!st.settings.consent) { say(h("span", {}, "🤖 AI ko message bhejne ki ijazat nahi hai. ", appBtn("App mein ijazat do"))); return; }
+    if (st.settings.localOnly) { say("🤖 \"Sirf local\" mode chalu hai."); return; }
+    if (!J.canCallAI(st)) { say("🤖 Aaj ke AI calls poore ho gaye."); return; }
+    if (!hasKey()) { say(h("span", {}, "🔑 AI key nahi mili. ", appBtn("App mein key daalo"))); return; }
+    say("🤖 AI soch raha hai…");
+    try {
+      const o = await J.aiSuggest(st, contact.id, cur.text, ask, { userAnswer: answer, gyan: J.isGyan(cur.text) });
+      if (id !== runId) return;
+      store.save(); out.querySelectorAll(".aistate").forEach(x => x.remove());
+      shown = shown.concat(o.replies.map(x => ({ text: x.text, src: "ai", tag: x.tag, conf: 0.7 }))).slice(0, 6); drawOpts();
+      if (o.idea) out.append(ban("", "💡 Idea:", o.idea));
+      if (o.need && !o.replies.length) needBox(o.need);
+      if (!shown.length) say("Koi jawab nahi bana. App mein dekho.");
+    } catch (e) { if (id === runId) say(h("span", {}, "🤖 " + (e.message || "AI nahi chala") + " ", h("button", { type: "button", onclick: () => runAI(++runId, answer) }, "Dobara"))); }
+  }
+
+  // ek tap: jawab box mein bhar jata hai. Dusra tap "Bhejo": us par jawab ka poora text likha hai, wahi pushti hai.
   function pick(i) {
     sel = i;
-    [...out.querySelectorAll(".opt")].forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+    out.querySelectorAll(".opt").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
     const ok = B ? B.fill(shown[i].text) : false;
-    out.querySelectorAll(".status,.sendbar").forEach(x => x.remove());
-    out.append(h("p", { class: "note status", text: ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho, ya jawab copy karo." }),
-      h("div", { class: "bar sendbar" }, h("button", { type: "button", onclick: () => copy(shown[i].text) }, "📋 Copy"), ok ? h("button", { type: "button", class: "main", onclick: () => confirmSend(shown[i].text) }, "📤 Bhar ke bhejo") : null));
-  }
-  async function copy(t) { try { await navigator.clipboard.writeText(t); } catch (e) { /* band */ } }
-
-  function confirmSend(text) {
-    const close = () => sheet.remove();
-    const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" }, h("div", {}, h("b", { text: "Ye bhej doon?" }), h("div", { class: "bubble", text }),
-      h("p", { class: "note", text: "WhatsApp ke box mein jo likha hai wahi jayega." }),
-      h("div", { class: "bar" }, h("button", { type: "button", onclick: close }, "✕ Raho"), h("button", { type: "button", class: "main", onclick: () => { close(); doSend(text); } }, "✅ Haan, bhejo"))));
-    document.body.append(sheet);
+    out.querySelectorAll(".sendbar").forEach(x => x.remove());
+    const t = shown[i].text;
+    out.append(h("div", { class: "sendbar" },
+      h("p", { class: "note", text: ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho." }),
+      ok ? h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => doSend(t) }, "📤 Bhejo: " + (t.length > 40 ? t.slice(0, 40) + "…" : t))) : null));
   }
   function doSend(text) {
     const sent = B ? B.send() : false;
     if (!sent) { out.append(h("p", { class: "note", text: "⚠️ Send nahi dab paya. WhatsApp mein khud Send dabao." })); return; }
-    const st = store.get();
-    if (contact) { J.learn(st, contact.id, { incoming: cur.text, final: text, shown, chosen: sel }); store.save(); }
+    store = J.createStore(ls); const st = store.get();
+    if (contact && st.contacts[contact.id]) { J.learn(st, contact.id, { incoming: cur.text, final: text, shown, chosen: sel }); store.save(); }
     out.replaceChildren(h("p", { class: "note", text: "✅ Bhej diya aur yaad rakh liya." }));
-    setTimeout(() => B && B.close(), 1200);
+    setTimeout(() => B && B.close(), 900);
   }
 
   window.onWa = render;

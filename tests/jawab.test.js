@@ -349,3 +349,12 @@ test("backup merge: naya phone, dohra nahi, kuch mitta nahi", async () => {
   const again = J.mergeState(a.st, other);
   assert.equal(again.hist + again.canned + again.added, 0, "dobara milane par kuch nahi badalna");
 });
+
+test("aam gyan ka sawal AI ko jata hai, apni zindagi wala aapse poochha jata hai", () => {
+  const st = J.freshState(), c = J.newContact(st, "Shivam", "dost");
+  const g = J.localSuggest(c, "Panipat ka war kab hua", st, Date.now());
+  assert.equal(g.gyan, true); assert.equal(g.need, null);
+  const p = J.localSuggest(c, "wo chaabi kahan rakhi thi?", st, Date.now());
+  assert.equal(p.gyan, false); assert.ok(p.need);
+  assert.equal(J.isGyan("bo aadmee kon tha"), false);
+});
