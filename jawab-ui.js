@@ -347,8 +347,9 @@
     const CAL = { tayyar: "Tayyar jawab", purana: "Purane jawab", fact: "Yaad rakhi baatein", pehle: "Pehle se bane anumaan" };
     const learnRows = Object.entries(CAL).filter(([k]) => st.calib[k] && st.calib[k].s > 0).map(([k, v]) => h("div", { class: "js-item" }, h("span", { text: v }), h("small", { text: st.calib[k].s + " dikhaye, " + st.calib[k].p + " chune" })));
     const ab = androidBox(); if (ab) box.append(ab);
+    if (window.mmTools) for (const a of window.mmTools.accs({ h, acc, btn, toast, st, cur, REL: J.REL })) box.append(a);
     box.append(acc("🔐 Dusre phone par data le jao", h("p", { class: "hint", text: "Data password se lock hokar ek file banta hai. Naye phone par yahi password daalkar file chuno. Purana data mitta nahi, milta hai. Password bhool gaye to file khul nahi sakti." }), bp,
-      h("div", { class: "js-bar" }, btn("🔐 Locked backup banao", "main", async () => { try { dl("saathi-backup-" + J.today() + ".mmx", await J.seal(st, bp.value)); toast("✅ Backup ban gaya. Password yaad rakho."); } catch (e) { toast("⚠️ " + e.message); } })),
+      h("div", { class: "js-bar" }, btn("🔐 Locked backup banao", "main", async () => { try { dl("saathi-backup-" + J.today() + ".mmx", await J.seal(st, bp.value)); window.mmTools && window.mmTools.markBackup(); toast("✅ Backup ban gaya. Password yaad rakho."); } catch (e) { toast("⚠️ " + e.message); } })),
       h("label", { class: "js-field" }, "Backup se wapas lao (upar wala password daalo)"), bfile),
       acc("📊 Saathi kitna seekha", h("div", { class: "js-list" }, learnRows.length ? learnRows : h("p", { class: "hint", text: "Abhi kuch nahi seekha. Jawab chunte rahoge to yahan dikhega kaun sa tareeka aapko kaam aata hai. Isi se bharosa (%) sudharta hai." }))));
     box.append(acc("⚙️ Saathi settings", h("label", { class: "js-field" }, "Roz ke zyada se zyada AI calls", lim), tog("AI ko message bhejne ki ijazat", "consent"), tog("AI bulao jab tayyar jawab na mile", "localOnly", true), tog("Agle sambhav sawaalon ke jawab pehle se banao (extra kharcha nahi)", "predict"),
@@ -372,4 +373,5 @@
     if (q.has("tab") || shared) history.replaceState(null, "", location.pathname);
   } catch (e) { /* url padhne mein dikkat ho to app waise hi chalti rahe */ }
   window.mmSaathi = { run, state: st };
+  if (window.mmTools) window.mmTools.nudge(toast, st.order.length > 0);
 })();
