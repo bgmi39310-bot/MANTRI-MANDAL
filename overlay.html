@@ -123,7 +123,7 @@
     if (!st.settings.consent) { say(h("span", {}, "🤖 AI ko message bhejne ki ijazat nahi hai. ", appBtn("App mein ijazat do"))); return; }
     if (st.settings.localOnly) { say("🤖 \"Sirf local\" mode chalu hai."); return; }
     if (!J.canCallAI(st)) { say("🤖 Aaj ke AI calls poore ho gaye."); return; }
-    if (!hasKey()) { say(h("span", {}, "🔑 AI key nahi mili. ", appBtn("App mein key daalo"))); return; }
+    if (!hasKey()) { let raw = "padh nahi paya"; try { const v = localStorage.getItem("mm-keys"); raw = v === null ? "mm-keys khaali" : "mm-keys mili, par usme key nahi (" + v.length + " akshar)"; } catch (e) { /* storage band */ } say(h("span", {}, "🔑 AI key nahi mili. [" + raw + "] ", appBtn("App mein key daalo"))); return; }
     say("🤖 AI soch raha hai…");
     try {
       const o = await J.aiSuggest(st, contact.id, cur.text, ask, { userAnswer: answer, gyan: J.isGyan(cur.text) });
