@@ -65,9 +65,14 @@
     for (const [type, model, url] of plan) for (const key of keys(type)) {
       try {
         if (!url) {
-          const { r, d } = await post("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { "x-goog-api-key": key }, { system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text }] }] });
+          let r, d;
+          for (const wait of [2000, 5000, 0]) {   // "high demand" (500/503) thodi der ka hota hai: ruk kar dobara
+            ({ r, d } = await post("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { "x-goog-api-key": key }, { system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text }] }] }));
+            if ((r.status !== 503 && r.status !== 500) || !wait) break;
+            await new Promise(ok => setTimeout(ok, wait));
+          }
           const out = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
-          if (r.ok && out) return out; last = r.status === 429 ? "Free limit khatam" : (d.error && d.error.message) || "AI nahi chala";
+          if (r.ok && out) return out; last = r.status === 429 ? "Free limit khatam" : r.status === 503 ? "Gemini par abhi bheed hai, thodi der baad Dobara dabao." : (d.error && d.error.message) || "AI nahi chala";
         } else {
           const { r, d } = await post(url, { Authorization: "Bearer " + key }, { model, messages: [{ role: "system", content: system }, { role: "user", content: text }] });
           const out = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;

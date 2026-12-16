@@ -358,3 +358,10 @@ test("aam gyan ka sawal AI ko jata hai, apni zindagi wala aapse poochha jata hai
   assert.equal(p.gyan, false); assert.ok(p.need);
   assert.equal(J.isGyan("bo aadmee kon tha"), false);
 });
+
+test("sirf emoji wale message ka jawab emoji mein, bina AI ke", () => {
+  const st = J.freshState(), c = J.newContact(st, "Shivam", "dost");
+  const r = J.localSuggest(c, "😀😀😀😀😀", st, Date.now());
+  assert.ok(r.opts.length >= 2); assert.ok(r.opts[0].text.includes("😀")); assert.equal(r.need, null);
+  assert.ok(r.best >= 0.8);
+});

@@ -410,6 +410,17 @@
     const opts = [], add = (text, src, conf, why, ref) => { text = String(text || "").trim(); if (text) opts.push({ text, src, conf: Math.min(0.99, conf), why: why || "", ref }); };
     const key = trigKey(incoming), timeSens = det.time;
 
+    // sirf emoji wala message: usi mood ka emoji jawab (AI ki zarurat nahi)
+    const emo = String(incoming || "").replace(/[\s\u200d\ufe0f]/g, "");
+    if (emo && /^[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}]+$/u.test(emo)) {
+      const em = [...emo.matchAll(/\p{Extended_Pictographic}|\p{Emoji_Presentation}/gu)].map(m => m[0]);
+      const uniq = [...new Set(em)], one = uniq.slice(0, 2).join(""), mirror = (uniq[0] || "😄").repeat(Math.min(3, em.length || 1));
+      add(mirror, "tayyar", 0.9, "usi mood ka emoji"); if (one !== mirror) add(one, "tayyar", 0.86, "usi mood ka emoji");
+      if (!uniq.includes("😄")) add("😄", "tayyar", 0.8, "halka jawab"); if (!uniq.includes("🙏")) add("🙏", "tayyar", 0.78, "halka jawab");
+      res.opts = opts.slice(0, 4); res.best = res.opts[0] ? res.opts[0].conf : 0;
+      return res;
+    }
+
     // star 0a: aapke tayyar jawab
     for (const k of c.canned) {
       let conf = 0;
