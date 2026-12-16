@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mantrimandal — Live AI Mukhiya & GitHub Control</title>
+<link rel="stylesheet" href="mantri.css">
+</head>
+<body>
+
+<div id="lock" style="position:fixed;inset:0;z-index:30;background:var(--bg);padding:70px 20px" hidden>
+  <section style="max-width:440px;margin:0 auto">
+    <h3>👑 Cloud Password Daalein</h3>
+    <input id="lpass" type="password" autocomplete="current-password" placeholder="Supabase Password">
+    <button id="open" class="main">Login aur Kholo</button>
+    <p id="lmsg" style="font-size:13px"></p>
+    <button id="skip">Bina login chalayein</button>
+  </section>
+</div>
+
+<header>
+  <h1>Mantrimandal</h1>
+  <div style="text-align:right">
+    <small id="activeRepoBadge" class="badge">No Repo</small><br>
+    <small id="count" style="font-size:11px;opacity:.8"></small>
+  </div>
+</header>
+
+<!-- TAB 0: MUKHIYA CHAT (LIVE STEP FEED + RESPONSIVE SIDEBAR) -->
+<div data-tab="0">
+  <div class="chat-layout">
+    <aside id="chatsSidebar" class="chats-sidebar">
+      <div class="chats-sidebar-header">
+        <b style="font-size:13px">💬 Chats Menu</b>
+        <div style="display:flex;gap:4px">
+          <button id="newChatBtn" class="sm main">➕ Nayi</button>
+          <button id="closeSidebarBtn" class="sm" title="Band karein">✕</button>
+        </div>
+      </div>
+      <div id="chatSessionList" class="chats-sidebar-list" aria-label="Chat sessions ki list"></div>
+    </aside>
+
+    <div class="chat-main-pane">
+      <div class="chat-top">
+        <div class="chat-top-row">
+          <div style="display:flex;align-items:center;gap:6px">
+            <button id="toggleSidebarBtn" class="sm" title="Chats Menu kholein/band karein" aria-label="Chats menu">⋮</button>
+            <b style="font-size:13.5px">👑 Pradhan Mukhiya</b>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <small id="chatSyncState" style="font-size:11px;opacity:.75">Cloud Ready</small>
+            <button id="clearChatBtn" class="sm danger" title="Current chat saaf karein">🗑️</button>
+          </div>
+        </div>
+      </div>
+      <div id="chatBox" class="chat-box" aria-live="polite"></div>
+      <div class="chat-bar">
+        <button id="chatMic" title="Bolkar likhein">🎤</button>
+        <textarea id="chatInput" rows="1" placeholder="Mukhiya se baat karein ya order dein..."></textarea>
+        <button id="chatSend" class="main" title="Bhejein">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1: BANAO (DIRECT WORKSPACE & PREVIEW) -->
+<div data-tab="1" hidden>
+  <section>
+    <label style="display:block"><input type="checkbox" id="auto" checked>👑 Pradhan khud mantri aur skill chune</label>
+    <div class="row">
+      <select id="agent" aria-label="Mantri chunein"></select>
+      <select id="project" aria-label="Project chunein"></select>
+    </div>
+    <textarea id="task" rows="4" placeholder="Direct kaam likhein..."></textarea>
+    <div class="row">
+      <button id="mic">🎤 Bolkar likhein</button>
+      <label style="margin-top:8px;font-size:13px"><input type="checkbox" id="big">Pehle plan dikhao</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label style="font-size:13px"><input type="checkbox" id="autogit">🚀 Kaam bante hi GitHub par save karo</label>
+      <label style="font-size:13px"><input type="checkbox" id="useRepoCtx" checked>📂 Repo files context</label>
+    </div>
+    <button id="run" class="main">Kaam shuru karo</button>
+  </section>
+
+  <div id="log" aria-live="polite"></div>
+  <button id="yes" class="main" hidden>Plan theek hai, banao</button>
+  <iframe id="view" sandbox="allow-scripts" title="Preview" hidden></iframe>
+
+  <section id="after" hidden>
+    <div class="row">
+      <button id="size">📱 / 💻</button>
+      <button id="undo">↩️ Undo</button>
+      <button id="good">👍 Yaad rakho</button>
+    </div>
+    <textarea id="fix" rows="2" placeholder="Kya badalna ya theek karna hai?"></textarea>
+    <button id="change" class="main">Badlav karo</button>
+    <div class="row">
+      <button id="copy">📋 Copy</button>
+      <button id="dl">⬇️ Download</button>
+      <button id="push" class="main">🚀 GitHub Push</button>
+    </div>
+  </section>
+</div>
+
+<!-- TAB 2: GITHUB CONTROL CENTER -->
+<div data-tab="2" hidden>
+  <section>
+    <h3>🐙 1. Repositories Manager</h3>
+    <div class="row">
+      <select id="ghRepoList"><option value="">-- Repos load karein --</option></select>
+      <button id="ghRefreshRepos" class="sm">🔄 Refresh</button>
+    </div>
+    <div class="row">
+      <input id="ghNewRepoName" placeholder="Nayi repo ka naam (jaise: my-3d-game)">
+      <select id="ghNewRepoPriv" style="max-width:115px">
+        <option value="false">Public</option>
+        <option value="true">Private</option>
+      </select>
+    </div>
+    <div class="row">
+      <button id="ghCreateRepo" class="main">➕ Nayi Repo Banao</button>
+      <button id="ghEnablePages">🌐 GitHub Pages ON</button>
+    </div>
+    <p id="ghPagesUrl" style="font-size:13px;margin:8px 0 0;word-break:break-all"></p>
+  </section>
+
+  <section>
+    <h3>🌿 2. Branch Control</h3>
+    <div class="row">
+      <select id="ghBranchList"><option value="main">main</option></select>
+      <input id="ghNewBranch" placeholder="Nayi branch (jaise: test-v2)">
+      <button id="ghCreateBranch" class="sm">Branch Banao</button>
+    </div>
+  </section>
+
+  <section>
+    <h3>📂 3. Repo Files & Folder Explorer</h3>
+    <div class="row">
+      <input id="ghPathFilter" placeholder="Folder path (khali = root)" value="">
+      <button id="ghLoadTree" class="sm main">Files Dekho</button>
+    </div>
+    <div id="ghFileList" class="item-list"></div>
+    <div id="ghFileViewer" hidden style="margin-top:10px">
+      <b id="ghViewingName" style="font-size:13px"></b>
+      <textarea id="ghFileContent" rows="8" style="font-family:monospace;font-size:12px"></textarea>
+      <div class="row">
+        <button id="ghSaveEditedFile" class="main">💾 File Update Karo</button>
+        <button id="ghSendToAI">🤖 AI se Edit Karwao</button>
+        <button id="ghCloseViewer">Band</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>📦 4. 3D Model (.glb) / Image Uploader</h3>
+    <input id="ghAssetFolder" value="assets" placeholder="Folder ka naam (jaise: assets ya models)">
+    <input id="ghAssetFile" type="file" multiple>
+    <button id="ghUploadAsset" class="main">⬆️ Seedhe GitHub Par Upload Karo</button>
+  </section>
+
+  <section>
+    <h3>🕒 5. Commit History & Rollback</h3>
+    <button id="ghLoadCommits">📜 Pichhle Commits Dekho</button>
+    <div id="ghCommitList" class="item-list"></div>
+  </section>
+
+  <section>
+    <h3>📌 6. GitHub Issues (Project To-Do)</h3>
+    <div class="row">
+      <input id="ghIssueTitle" placeholder="Naya bug ya task likhein">
+      <button id="ghAddIssue" class="sm main">Issue Jodo</button>
+    </div>
+    <button id="ghLoadIssues">Issues Dekho</button>
+    <div id="ghIssueList" class="item-list"></div>
+  </section>
+
+  <section style="border-color:var(--bad)">
+    <h3 style="color:var(--bad)">⚠️ Danger Zone</h3>
+    <button id="ghDeleteRepo" class="danger">🗑️ Chuni Hui Repo Delete Karein</button>
+  </section>
+</div>
+
+<!-- TAB 3: MANTRI & SKILLS -->
+<div data-tab="3" hidden>
+  <section>
+    <h3>🤖 Chune Hue Mantri Ko Badlein</h3>
+    <input id="name" placeholder="Naam">
+    <textarea id="role" rows="4" placeholder="Kaam aur niyam"></textarea>
+    <div id="ticks"></div>
+    <textarea id="lessons" rows="3" placeholder="Sabak (har line mein ek)"></textarea>
+    <div class="row">
+      <button id="save" class="main">Save</button>
+      <button id="new">Naya</button>
+      <button id="del">Hatao</button>
+    </div>
+  </section>
+  <section>
+    <h3>⚡ Nayi Skill Jodein (Auto-Sync to Supabase Brain)</h3>
+    <input id="sname" placeholder="Skill ka naam">
+    <textarea id="stext" rows="3" placeholder="Skill ke niyam"></textarea>
+    <button id="sadd" class="main">Skill jodo</button>
+  </section>
+  <section>
+    <h3>📁 Local Projects</h3>
+    <input id="pname" placeholder="Project ka naam">
+    <div class="row">
+      <button id="padd" class="main">Banao</button>
+      <button id="pdel">Hatao</button>
+    </div>
+  </section>
+</div>
+
+<!-- TAB 4: SETTINGS -->
+<div data-tab="4" hidden>
+  <section>
+    <h3>🐙 GitHub Connection</h3>
+    <input id="repo" placeholder="Default Repo: username/repo">
+    <input id="token" type="password" placeholder="GitHub Token (ghp_...)" autocomplete="off">
+    <small style="opacity:.75;display:block;margin-top:6px">Token mein 'repo' aur 'delete_repo' scope hone par saare features chalenge.</small>
+  </section>
+  <section>
+    <h3>☁️ Cloud Dimaag (Supabase)</h3>
+    <input id="surl" placeholder="Project URL: https://xxxx.supabase.co">
+    <input id="skey" placeholder="Publishable ya anon key">
+    <input id="mail" type="email" placeholder="Email">
+    <input id="pass" type="password" placeholder="Password">
+    <button id="login" class="main">Login aur Sync</button>
+    <p id="cloud" style="font-size:13px">Cloud se juda nahi hai.</p>
+  </section>
+  <section>
+    <h3>🔑 Multi-API Keys & Backup (Gemini, GLM, OpenAI, Tavily)</h3>
+    <input type="hidden" id="model" value="gemini-3.8-flash" aria-label="Primary Model">
+    <div class="row">
+      <input type="hidden" id="glmModel" value="glm-4.5-flash" aria-label="GLM Model" placeholder="GLM Model">
+      <input type="hidden" id="openaiModel" value="gpt-4o-mini" aria-label="OpenAI Model" placeholder="OpenAI Model">
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>✨ Gemini API Keys</b>
+        <button type="button" id="addGeminiKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="geminiKeysList"></div>
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>⚡ GLM API Keys (Fallback)</b>
+        <button type="button" id="addGlmKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="glmKeysList"></div>
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>🤖 OpenAI API Keys (Fallback)</b>
+        <button type="button" id="addOpenaiKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="openaiKeysList"></div>
+    </div>
+
+    <div class="key-box">
+      <div class="key-box-head">
+        <b>🔎 Tavily Search API Keys</b>
+        <button type="button" id="addTavilyKey" class="sm main">+ Add More Key</button>
+      </div>
+      <div id="tavilyKeysList"></div>
+    </div>
+
+    <section style="margin-top:20px;border-top:1px solid var(--border);padding-top:15px">
+      <h3>🌐 Live Search & Web Context Testing</h3>
+      <div class="row">
+        <input id="liveSearchQuery" placeholder="Web search query (e.g. latest AI news)">
+        <button id="liveSearchBtn" class="main sm">Search Karo</button>
+      </div>
+      <div id="liveSearchResults" style="margin-top:10px;font-size:13px;max-height:200px;overflow-y:auto"></div>
+    </section>
+
+    <button id="export">Backup Download (.json)</button>
+    <input id="import" type="file" accept=".json">
+  </section>
+</div>
+
+<nav>
+  <button class="on">💬 Chat</button>
+  <button>🛠️ Banao</button>
+  <button>🐙 GitHub</button>
+  <button>🤖 Mantri</button>
+  <button>⚙️ Settings</button>
+</nav>
+
+<script src="m-github.js"></script>
+<script src="m-ai.js"></script>
+<script src="m-chat.js"></script>
+<script src="m-build.js"></script>
+<script src="m-ghui.js"></script>
+<script src="m-sync.js"></script>
+</body>
+</html>
