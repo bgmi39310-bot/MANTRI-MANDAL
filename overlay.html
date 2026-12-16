@@ -8,13 +8,15 @@
   :root{--bg:#fff;--card:#f4f5fb;--ink:#16183a;--muted:#6b6f93;--line:#e2e4f3;--go:#4a3fd1;--go2:#7a5cf0;--bad:#d93025;--bad-soft:#fdecea;--ok:#1e8e3e}
   @media(prefers-color-scheme:dark){:root{--bg:#171a38;--card:#1d2148;--ink:#eceeff;--muted:#9a9fc8;--line:#2a2f5c;--go:#8176f5;--go2:#a48bff;--bad:#f28b82;--bad-soft:#3a2330;--ok:#81c995}}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;padding:10px 12px 16px}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;padding:6px 10px 10px}
+  .chip{font-size:11.5px;padding:3px 8px;border-radius:99px;background:var(--card);color:var(--muted);white-space:nowrap}
+  .chip.ai{color:var(--go)}.chip.loc{color:var(--ok)}
   header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--bg);padding-bottom:6px}
   header b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   button{font:inherit;color:inherit;border:0;border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer}
   button.x{width:36px;height:36px;padding:0;border-radius:50%}
   button.main{background:linear-gradient(135deg,var(--go),var(--go2));color:#fff;font-weight:700}
-  .msg{background:var(--card);border-radius:14px 14px 14px 4px;padding:8px 12px;margin:2px 0 10px;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+  .msg{background:var(--card);border-radius:12px 12px 12px 4px;padding:6px 10px;margin:2px 0 6px;font-size:13px;max-height:3.6em;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
   .opt{display:block;width:100%;text-align:left;margin-top:8px;padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap}
   .opt small{display:block;color:var(--muted);margin-top:3px;font-size:11.5px}
   .opt[aria-pressed=true]{border-color:var(--go);box-shadow:0 0 0 3px color-mix(in srgb,var(--go) 18%,transparent)}
@@ -28,7 +30,7 @@
 </style>
 </head>
 <body>
-<header><b id="who">Saathi</b><button class="x" id="close" aria-label="Band karein">✕</button></header>
+<header><b id="who">Saathi</b><span id="chip" class="chip"></span><button class="x" id="close" aria-label="Band karein">✕</button></header>
 <div id="msg" class="msg" hidden></div>
 <div id="out" aria-live="polite"></div>
 <script src="jawab.js"></script>
@@ -83,6 +85,12 @@
     throw new Error(last);
   }
 
+  function chip(kind, txt) {
+    const c = $("chip"); c.className = "chip " + (kind === "ai" ? "ai" : kind === "local" ? "loc" : ""); c.textContent = txt;
+    try { B && B.status && B.status(kind); } catch (e) { /* purana app */ }
+  }
+  const usage = () => { const st = store.get(); return st.usage.ai + "/" + st.settings.limit; };
+
   function render(name, text) {
     const id = ++runId;
     cur = { name: name || "", text: text || "" }; sel = -1; shown = []; out.replaceChildren();
@@ -90,19 +98,22 @@
     $("msg").hidden = !text; $("msg").textContent = text || "";
     if (!B) out.append(ban("", "ℹ️", "Ye page Android app ke andar hi poora chalta hai."));
     store = J.createStore(ls); const st = store.get(); contact = find(st, name);
-    if (!text) { out.append(h("p", { class: "note", text: "Abhi koi naya message nahi." })); return; }
+    chip("wait", "⏳ soch raha hai");
+    if (!text) { chip("local", ""); out.append(h("p", { class: "note", text: "Abhi koi naya message nahi." })); return; }
     if (!contact) {
+      chip("need", "❓ insaan juda nahi");
       out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " Saathi mein juda nahi hai. App mein jodo, tab uska andaaz seekhega." }), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
       return;
     }
     const r = J.localSuggest(contact, text, st, Date.now());
     if (r.opts.length) { J.noteLocal(st); store.save(); }
     if (r.scam.level) out.append(ban(r.scam.level === 2 ? "danger" : "", r.scam.level === 2 ? "🚨 Thagi ka khatra." : "⚠️ Dhyan se.", r.scam.reasons.join(", ") + ". Pehle phone karke pakka karo."));
-    if (r.blocked) return;
+    if (r.blocked) { chip("need", "🚨 thagi ka khatra"); return; }
     if (r.sens.on) out.append(ban("", "🤐 Nazuk baat:", r.sens.why.join(", ") + ". Sochkar hi bhejna."));
     shown = r.opts.slice(0, 4); drawOpts();
-    if (r.need) { needBox(r.need.q); return; }              // sirf aapki apni zindagi ki jaankari aapse poochhte hain
-    if (!shown.length || r.best < 0.8) runAI(id, "");        // baaki sab: AI khud (ek call)
+    if (r.need) { chip("need", "❓ aapki madad chahiye"); needBox(r.need.q); return; }   // sirf aapki apni zindagi ki jaankari aapse poochhte hain
+    if (!shown.length || r.best < 0.8) { runAI(id, ""); return; }                       // baaki sab: AI khud (ek call)
+    chip("local", "⚡ bina AI · turant");
   }
 
   function drawOpts() {
@@ -125,20 +136,20 @@
   async function runAI(id, answer) {
     out.querySelectorAll(".aistate").forEach(x => x.remove());
     const st = store.get(), say = t => { out.querySelectorAll(".aistate").forEach(x => x.remove()); out.append(h("div", { class: "note aistate" }, t)); };
-    if (!st.settings.consent) { say(h("span", {}, "🤖 AI ko message bhejne ki ijazat nahi hai. ", appBtn("App mein ijazat do"))); return; }
-    if (st.settings.localOnly) { say("🤖 \"Sirf local\" mode chalu hai."); return; }
-    if (!J.canCallAI(st)) { say("🤖 Aaj ke AI calls poore ho gaye."); return; }
-    if (!hasKey()) { let raw = "padh nahi paya"; try { const v = localStorage.getItem("mm-keys"); raw = v === null ? "mm-keys khaali" : "mm-keys mili, par usme key nahi (" + v.length + " akshar)"; } catch (e) { /* storage band */ } say(h("span", {}, "🔑 AI key nahi mili. [" + raw + "] ", appBtn("App mein key daalo"))); return; }
-    say("🤖 AI soch raha hai…");
+    if (!st.settings.consent) { chip("need", "❓ AI band hai"); say(h("span", {}, "🤖 AI ko message bhejne ki ijazat nahi hai. ", appBtn("App mein ijazat do"))); return; }
+    if (st.settings.localOnly) { chip("need", "❓ AI band hai"); say("🤖 \"Sirf local\" mode chalu hai."); return; }
+    if (!J.canCallAI(st)) { chip("need", "❓ AI band hai"); say("🤖 Aaj ke AI calls poore ho gaye."); return; }
+    if (!hasKey()) { chip("need", "🔑 AI key nahi"); let raw = "padh nahi paya"; try { const v = localStorage.getItem("mm-keys"); raw = v === null ? "mm-keys khaali" : "mm-keys mili, par usme key nahi (" + v.length + " akshar)"; } catch (e) { /* storage band */ } say(h("span", {}, "🔑 AI key nahi mili. [" + raw + "] ", appBtn("App mein key daalo"))); return; }
+    say("🤖 AI soch raha hai…"); chip("wait", "⏳ AI call chal rahi hai");
     try {
       const o = await J.aiSuggest(st, contact.id, cur.text, ask, { userAnswer: answer, gyan: J.isGyan(cur.text) });
       if (id !== runId) return;
-      store.save(); out.querySelectorAll(".aistate").forEach(x => x.remove());
+      store.save(); out.querySelectorAll(".aistate").forEach(x => x.remove()); chip("ai", "🤖 AI call hui · aaj " + usage());
       shown = shown.concat(o.replies.map(x => ({ text: x.text, src: "ai", tag: x.tag, conf: 0.7 }))).slice(0, 6); drawOpts();
       if (o.idea) out.append(ban("", "💡 Idea:", o.idea));
       if (o.need && !o.replies.length) needBox(o.need);
       if (!shown.length) say("Koi jawab nahi bana. App mein dekho.");
-    } catch (e) { if (id === runId) say(h("span", {}, "🤖 " + (e.message || "AI nahi chala") + " ", h("button", { type: "button", onclick: () => runAI(++runId, answer) }, "Dobara"))); }
+    } catch (e) { if (id === runId) chip("err", "⚠️ AI nahi chala"), say(h("span", {}, "🤖 " + (e.message || "AI nahi chala") + " ", h("button", { type: "button", onclick: () => runAI(++runId, answer) }, "Dobara"))); }
   }
 
   // ek tap: jawab box mein bhar jata hai. Dusra tap "Bhejo": us par jawab ka poora text likha hai, wahi pushti hai.

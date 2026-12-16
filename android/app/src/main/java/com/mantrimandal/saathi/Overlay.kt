@@ -19,7 +19,11 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import org.json.JSONObject
 
-/** WhatsApp ke upar ek chhota ⚡ bubble. Dabane par neeche ek panel (overlay.html) khulta hai. */
+/**
+ * WhatsApp ke upar ek chhota bubble. Message aate hi panel (overlay.html) 1 pixel ka chhupkar load hota hai
+ * aur jawab pehle se taiyar kar leta hai. Bubble dabane par wahi panel seedha khul jata hai (bina intezaar).
+ * Bubble ka nishan batata hai: ⏳ soch raha hai, ⚡ bina AI ke taiyar, 🤖 AI se taiyar, ❓ aapki madad chahiye.
+ */
 object Overlay {
     private val main = Handler(Looper.getMainLooper())
     private var wm: WindowManager? = null
@@ -27,9 +31,9 @@ object Overlay {
     private var panel: FrameLayout? = null
     private var web: WebView? = null
     private var pending = JSONObject()
-    private var open = false
+    private var visible = false
 
-    // Jab tak WhatsApp ki nayi activity na mile, 25 second baad bubble khud hat jata hai (doosre apps par na dikhe)
+    // 25 second baad bubble khud hat jata hai (doosre apps par na dikhe)
     private val hideRunnable = Runnable { removeAll() }
 
     fun pendingJson(): String = pending.toString()
@@ -37,20 +41,29 @@ object Overlay {
     fun onMessage(c: Context, contact: String, text: String) {
         if (!Prefs.bubble(c) || !Settings.canDrawOverlays(c)) return
         main.post {
+            val ctx = c.applicationContext
             pending = JSONObject().put("contact", contact).put("text", text)
-            showBubble(c.applicationContext)
-            if (open) pushToPanel()
+            showBubble(ctx)
+            setState("wait")
+            ensurePanel(ctx)      // chhupkar load: jawab abhi se banne lagte hain
+            pushToPanel()
         }
     }
 
     fun hide() { main.post { removeAll() } }
-    fun collapse() { main.post { closePanel(); scheduleHide() } }
+    fun collapse() { main.post { hidePanel(); scheduleHide() } }
+
+    fun setState(kind: String) {
+        main.post {
+            bubble?.text = when (kind) { "ai" -> "🤖"; "need" -> "❓"; "wait" -> "⏳"; "err" -> "⚠️"; else -> "⚡" }
+        }
+    }
 
     private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
 
     private fun scheduleHide() {
         main.removeCallbacks(hideRunnable)
-        if (!open) main.postDelayed(hideRunnable, 25_000)
+        if (!visible) main.postDelayed(hideRunnable, 25_000)
     }
 
     private fun showBubble(ctx: Context) {
@@ -58,7 +71,7 @@ object Overlay {
         scheduleHide()
         if (bubble != null) return
         val t = TextView(ctx)
-        t.text = "⚡"
+        t.text = "⏳"
         t.textSize = 24f
         t.gravity = Gravity.CENTER
         t.setTextColor(Color.WHITE)
@@ -80,11 +93,25 @@ object Overlay {
         bubble = t
     }
 
-    private fun togglePanel(ctx: Context) {
-        if (open) { closePanel(); scheduleHide(); return }
-        open = true
-        main.removeCallbacks(hideRunnable)
-        val h = (ctx.resources.displayMetrics.heightPixels * 0.55f).toInt()
+    private fun params(ctx: Context, shown: Boolean): WindowManager.LayoutParams {
+        val h = (ctx.resources.displayMetrics.heightPixels * 0.40f).toInt()
+        val flags = if (shown) WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        val lp = WindowManager.LayoutParams(
+            if (shown) ViewGroup.LayoutParams.MATCH_PARENT else 1,
+            if (shown) h else 1,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            flags,
+            PixelFormat.TRANSLUCENT
+        )
+        lp.gravity = Gravity.TOP   // upar: neeche ka message box aur chat dikhte rahein
+        return lp
+    }
+
+    /** Panel ek baar banta hai (1 pixel, chhupa hua) aur page load karta hai. */
+    private fun ensurePanel(ctx: Context) {
+        if (panel != null) return
+        if (wm == null) wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val wv = WebView(ctx)
         Web.configure(wv)
         wv.addJavascriptInterface(OverlayBridge(ctx), "AndroidOverlay")
@@ -96,29 +123,34 @@ object Overlay {
         wv.loadUrl(Prefs.site(ctx) + "/overlay.html")
         val box = FrameLayout(ctx)
         box.addView(wv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        val lp = WindowManager.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, h,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT
-        )
-        lp.gravity = Gravity.BOTTOM
-        wm?.addView(box, lp)
+        wm?.addView(box, params(ctx, false))
         panel = box
         web = wv
     }
 
-    private fun closePanel() {
-        open = false
-        try { panel?.let { wm?.removeView(it) } } catch (e: Exception) { }
-        web?.destroy()
-        panel = null
-        web = null
+    private fun togglePanel(ctx: Context) {
+        if (visible) { hidePanel(); scheduleHide(); return }
+        ensurePanel(ctx)
+        val box = panel ?: return
+        visible = true
+        main.removeCallbacks(hideRunnable)
+        try { wm?.updateViewLayout(box, params(ctx, true)) } catch (e: Exception) { }
+    }
+
+    /** Panel band karta hai par page zinda rehta hai (agla message turant). */
+    private fun hidePanel() {
+        visible = false
+        val box = panel ?: return
+        try { wm?.updateViewLayout(box, params(box.context, false)) } catch (e: Exception) { }
     }
 
     private fun removeAll() {
         main.removeCallbacks(hideRunnable)
-        closePanel()
+        visible = false
+        try { panel?.let { wm?.removeView(it) } } catch (e: Exception) { }
+        web?.destroy()
+        panel = null
+        web = null
         try { bubble?.let { wm?.removeView(it) } } catch (e: Exception) { }
         bubble = null
         WaService.forget()
@@ -137,6 +169,7 @@ class OverlayBridge(private val c: Context) {
     @JavascriptInterface fun fill(text: String): Boolean = WaService.fill(text)
     @JavascriptInterface fun send(): Boolean = WaService.send()
     @JavascriptInterface fun close() { Overlay.collapse() }
+    @JavascriptInterface fun status(kind: String) { Overlay.setState(kind) }
     @JavascriptInterface fun openApp(text: String) {
         val i = Intent(c, MainActivity::class.java)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
