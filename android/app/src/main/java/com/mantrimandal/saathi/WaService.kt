@@ -27,6 +27,7 @@ class WaService : AccessibilityService() {
         fun forget() { lastKey = "" }
         fun fill(text: String): Boolean = instance?.doFill(text) ?: false
         fun send(): Boolean = instance?.doSend() ?: false
+        fun sentOk(): Boolean = instance?.entryEmpty() ?: true
     }
 
     override fun onServiceConnected() {
@@ -84,7 +85,11 @@ class WaService : AccessibilityService() {
         val key = "$name|$text"
         if (key == lastKey) return
         lastKey = key
-        Overlay.onMessage(applicationContext, name, text)
+        // Group ka andaaza: header ke neeche 'You, Ram, Shyam' jaisa list (online / last seen / typing nahi)
+        val status = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_status")
+            ?.firstOrNull()?.text?.toString().orEmpty()
+        val group = status.contains(",") && !Regex("online|last seen|typing|ऑनलाइन", RegexOption.IGNORE_CASE).containsMatchIn(status)
+        Overlay.onMessage(applicationContext, name, text, group)
     }
 
     private fun waRoot(): Pair<AccessibilityNodeInfo, String>? {
@@ -100,6 +105,14 @@ class WaService : AccessibilityService() {
         val args = Bundle()
         args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         return entry.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    private fun entryEmpty(): Boolean {
+        val (root, pkg) = waRoot() ?: return true
+        val entry = root.findAccessibilityNodeInfosByViewId("$pkg:id/entry")?.firstOrNull() ?: return true
+        // khaali box mein WhatsApp ka hint-text ("Message") aata hai; length chhoti ho to khaali maano
+        val t = entry.text?.toString().orEmpty()
+        return t.isBlank() || t == "Message" || entry.isShowingHintText
     }
 
     private fun doSend(): Boolean {

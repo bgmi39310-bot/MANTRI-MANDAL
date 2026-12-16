@@ -38,11 +38,11 @@ object Overlay {
 
     fun pendingJson(): String = pending.toString()
 
-    fun onMessage(c: Context, contact: String, text: String) {
+    fun onMessage(c: Context, contact: String, text: String, group: Boolean = false) {
         if (!Prefs.bubble(c) || !Settings.canDrawOverlays(c)) return
         main.post {
             val ctx = c.applicationContext
-            pending = JSONObject().put("contact", contact).put("text", text)
+            pending = JSONObject().put("contact", contact).put("text", text).put("group", group)
             showBubble(ctx)
             setState("wait")
             ensurePanel(ctx)      // chhupkar load: jawab abhi se banne lagte hain
@@ -158,7 +158,7 @@ object Overlay {
 
     private fun pushToPanel() {
         val js = "window.onWa&&onWa(" + JSONObject.quote(pending.optString("contact")) + "," +
-            JSONObject.quote(pending.optString("text")) + ")"
+            JSONObject.quote(pending.optString("text")) + "," + pending.optBoolean("group") + ")"
         web?.evaluateJavascript(js, null)
     }
 }
@@ -168,6 +168,7 @@ class OverlayBridge(private val c: Context) {
     @JavascriptInterface fun pending(): String = Overlay.pendingJson()
     @JavascriptInterface fun fill(text: String): Boolean = WaService.fill(text)
     @JavascriptInterface fun send(): Boolean = WaService.send()
+    @JavascriptInterface fun sent(): Boolean = WaService.sentOk()
     @JavascriptInterface fun close() { Overlay.collapse() }
     @JavascriptInterface fun status(kind: String) { Overlay.setState(kind) }
     @JavascriptInterface fun openApp(text: String) {

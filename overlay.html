@@ -85,15 +85,23 @@
     throw new Error(last);
   }
 
+  function addNote(x, who) {
+    try {
+      const all = JSON.parse(localStorage.getItem("mm-notes") || "[]");
+      all.unshift({ t: Date.now(), x: String(x || "").slice(0, 600), w: String(who || "").slice(0, 40), s: "WhatsApp" });
+      localStorage.setItem("mm-notes", JSON.stringify(all.slice(0, 300)));
+    } catch (e) { /* storage band */ }
+  }
   function chip(kind, txt) {
     const c = $("chip"); c.className = "chip " + (kind === "ai" ? "ai" : kind === "local" ? "loc" : ""); c.textContent = txt;
     try { B && B.status && B.status(kind); } catch (e) { /* purana app */ }
   }
   const usage = () => { const st = store.get(); return st.usage.ai + "/" + st.settings.limit; };
 
-  function render(name, text) {
+  function render(name, text, group) {
+    const p0 = { group: !!group };
     const id = ++runId;
-    cur = { name: name || "", text: text || "" }; sel = -1; shown = []; out.replaceChildren();
+    cur = { name: name || "", text: text || "", group: !!group }; sel = -1; shown = []; out.replaceChildren();
     $("who").textContent = name ? "💬 " + name : "💬 Saathi";
     $("msg").hidden = !text; $("msg").textContent = text || "";
     if (!B) out.append(ban("", "ℹ️", "Ye page Android app ke andar hi poora chalta hai."));
@@ -102,7 +110,12 @@
     if (!text) { chip("local", ""); out.append(h("p", { class: "note", text: "Abhi koi naya message nahi." })); return; }
     if (!contact) {
       chip("need", "❓ insaan juda nahi");
-      out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " Saathi mein juda nahi hai. App mein jodo, tab uska andaaz seekhega." }), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
+      const sel2 = h("select", { style: "flex:1;padding:9px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit" }, Object.entries(J.REL).map(([k, v]) => h("option", { value: k, text: v.l })));
+      sel2.value = "dost";
+      out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " abhi Saathi mein juda nahi hai. Rishta chuno, ek tap mein juda jayega aur uska andaaz seekhna shuru." }),
+        h("div", { class: "bar" }, sel2, h("button", { type: "button", class: "main", onclick: () => {
+          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group);
+        } }, "➕ Jodo")), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
       return;
     }
     const r = J.localSuggest(contact, text, st, Date.now());
@@ -110,6 +123,9 @@
     if (r.scam.level) out.append(ban(r.scam.level === 2 ? "danger" : "", r.scam.level === 2 ? "🚨 Thagi ka khatra." : "⚠️ Dhyan se.", r.scam.reasons.join(", ") + ". Pehle phone karke pakka karo."));
     if (r.blocked) { chip("need", "🚨 thagi ka khatra"); return; }
     if (r.sens.on) out.append(ban("", "🤐 Nazuk baat:", r.sens.why.join(", ") + ". Sochkar hi bhejna."));
+    if (p0.group) out.append(ban("", "👥 Group chat:", "chhote aur zaroori jawab hi dikhaaye jayenge."));
+    const fct = (contact.facts || []).map(f => ({ f, s: J.sim(f.q, text) })).filter(x => x.s >= 0.4).sort((a, b) => b.s - a.s)[0];
+    if (fct) out.append(ban("", "📌 Yaad hai:", fct.f.q + " → " + fct.f.a));
     shown = r.opts.slice(0, 4); drawOpts();
     if (r.need) { chip("need", "❓ aapki madad chahiye"); needBox(r.need.q); return; }   // sirf aapki apni zindagi ki jaankari aapse poochhte hain
     if (!shown.length || r.best < 0.8) { runAI(id, ""); return; }                       // baaki sab: AI khud (ek call)
@@ -142,7 +158,7 @@
     if (!hasKey()) { chip("need", "🔑 AI key nahi"); let raw = "padh nahi paya"; try { const v = localStorage.getItem("mm-keys"); raw = v === null ? "mm-keys khaali" : "mm-keys mili, par usme key nahi (" + v.length + " akshar)"; } catch (e) { /* storage band */ } say(h("span", {}, "🔑 AI key nahi mili. [" + raw + "] ", appBtn("App mein key daalo"))); return; }
     say("🤖 AI soch raha hai…"); chip("wait", "⏳ AI call chal rahi hai");
     try {
-      const o = await J.aiSuggest(st, contact.id, cur.text, ask, { userAnswer: answer, gyan: J.isGyan(cur.text) });
+      const o = await J.aiSuggest(st, contact.id, cur.text, ask, { userAnswer: answer, gyan: J.isGyan(cur.text), group: !!cur.group });
       if (id !== runId) return;
       store.save(); out.querySelectorAll(".aistate").forEach(x => x.remove()); chip("ai", "🤖 AI call hui · aaj " + usage());
       shown = shown.concat(o.replies.map(x => ({ text: x.text, src: "ai", tag: x.tag, conf: 0.7 }))).slice(0, 6); drawOpts();
@@ -161,21 +177,28 @@
     const t = shown[i].text;
     out.append(h("div", { class: "sendbar" },
       h("p", { class: "note", text: ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho." }),
-      ok ? h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => doSend(t) }, "📤 Bhejo: " + (t.length > 40 ? t.slice(0, 40) + "…" : t))) : null));
+      ok ? h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => doSend(t) }, "📤 Bhejo: " + (t.length > 40 ? t.slice(0, 40) + "…" : t))) : null,
+      h("div", { class: "bar" },
+        h("button", { type: "button", onclick: ev => { store = J.createStore(ls); const s2 = store.get(), c2 = s2.contacts[contact.id]; const okc = c2 && J.addCanned(c2, cur.text, t); store.save(); ev.target.textContent = okc ? "✅ Tayyar jawab ban gaya" : "ℹ️ Pehle se hai"; } }, "💾 Ise tayyar jawab bana lo"),
+        h("button", { type: "button", onclick: ev => { addNote(cur.text, contact.name); ev.target.textContent = "✅ Notebook mein"; } }, "📝 Notebook"))));
   }
   function doSend(text) {
     const sent = B ? B.send() : false;
     if (!sent) { out.append(h("p", { class: "note", text: "⚠️ Send nahi dab paya. WhatsApp mein khud Send dabao." })); return; }
     store = J.createStore(ls); const st = store.get();
     if (contact && st.contacts[contact.id]) { J.learn(st, contact.id, { incoming: cur.text, final: text, shown, chosen: sel }); store.save(); }
-    out.replaceChildren(h("p", { class: "note", text: "✅ Bhej diya aur yaad rakh liya." }));
-    setTimeout(() => B && B.close(), 900);
+    out.replaceChildren(h("p", { class: "note", text: "⏳ Pakka kar raha hoon ki message gaya…" }));
+    setTimeout(() => {
+      let gone = true; try { gone = B && B.sent ? B.sent() : true; } catch (e) { /* purana app */ }
+      out.replaceChildren(h("p", { class: "note", text: gone ? "✅ Message chala gaya aur yaad rakh liya." : "⚠️ Message box mein abhi bhi likha hai. WhatsApp mein Send dabake dekho." }));
+      if (gone) setTimeout(() => B && B.close(), 700);
+    }, 800);
   }
 
-  window.onWa = render;
+  window.onWa = (n, t, g) => render(n, t, g);
   $("close").onclick = () => B && B.close();
   let p = {}; try { p = JSON.parse(B ? B.pending() : "{}"); } catch (e) { /* khaali */ }
-  render(p.contact, p.text);
+  render(p.contact, p.text, p.group);
 })();
 </script>
 </body>
