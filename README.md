@@ -95,3 +95,10 @@ Naya version dena ho to `sw.js` mein `VERSION` badlo.
 ```
 node --test tests/jawab.test.js
 ```
+
+## 🛡️ Mera Rakshak, 📝 Notebook, 📚 Padhai (naye)
+- **Mera Rakshak** (sirf Android app mein): aap jo apps chuno, unke dikhte text mein galat cheez (jaise porn) ke shabd mile to rokta hai. Star 1 sirf batao, 2 khud skip, 3 skip + 10 minute ka break. Screenshot nahi, text save nahi, sirf ginti. PhonePe, bank aur password wale apps kabhi nahi. Sabse pakka upay phone ka Private DNS: `adult-filter-dns.cleanbrowsing.org`.
+- **Notebook**: WhatsApp panel se "📝 Notebook" ya Saathi mein likho, khojo, copy karo. Sirf phone par.
+- **Padhai sahayak**: topic likho, chhote notes, quiz ya aasan samjhaana.
+- **Panel mein**: naya insaan ek tap, tayyar jawab bana lo, group chat pehchan, bhejne ke baad jaanch, bubble par ⚡/🤖 nishan.
+- Abhi nahi bane: voice note ka saar, dusre apps (Telegram/Instagram DM) ke bubble, offline AI model, reel ka saar, screenshot lena.
