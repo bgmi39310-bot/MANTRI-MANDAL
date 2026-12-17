@@ -50,11 +50,31 @@ object Overlay {
         }
     }
 
+    /** Notification se naya message aaya ya gaya: bubble par ginti, panel ko list bhejo. WhatsApp khula ho ya nahi. */
+    fun onInboxChanged(c: Context) {
+        main.post {
+            val ctx = c.applicationContext
+            val n = NotifService.count()
+            if (n == 0) {
+                if (!visible) scheduleHide()
+                web?.evaluateJavascript("window.onInbox&&onInbox([])", null)
+                return@post
+            }
+            if (!Prefs.bubble(ctx) || !Settings.canDrawOverlays(ctx)) return@post
+            showBubble(ctx)
+            ensurePanel(ctx)
+            main.removeCallbacks(hideRunnable)
+            bubble?.text = n.toString()
+            web?.evaluateJavascript("window.onInbox&&onInbox(" + NotifService.listJson() + ")", null)
+        }
+    }
+
     fun hide() { main.post { removeAll() } }
     fun collapse() { main.post { hidePanel(); scheduleHide() } }
 
     fun setState(kind: String) {
         main.post {
+            if (kind.startsWith("n:")) { bubble?.text = kind.substring(2); return@post }
             bubble?.text = when (kind) { "ai" -> "🤖"; "need" -> "❓"; "wait" -> "⏳"; "err" -> "⚠️"; else -> "⚡" }
         }
     }
@@ -63,7 +83,7 @@ object Overlay {
 
     private fun scheduleHide() {
         main.removeCallbacks(hideRunnable)
-        if (!visible) main.postDelayed(hideRunnable, 25_000)
+        if (!visible && NotifService.count() == 0) main.postDelayed(hideRunnable, 25_000)
     }
 
     private fun showBubble(ctx: Context) {
@@ -196,6 +216,8 @@ class OverlayBridge(private val c: Context) {
     @JavascriptInterface fun close() { Overlay.collapse() }
     @JavascriptInterface fun status(kind: String) { Overlay.setState(kind) }
     @JavascriptInterface fun shot() { Overlay.shot() }
+    @JavascriptInterface fun inbox(): String = NotifService.listJson()
+    @JavascriptInterface fun reply(id: String, text: String): Boolean = NotifService.reply(c, id, text)
     @JavascriptInterface fun openApp(text: String) {
         val i = Intent(c, MainActivity::class.java)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

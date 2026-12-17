@@ -100,22 +100,51 @@
     else if (shotBtn) shotBtn.textContent = "⚠️ Screenshot nahi mila (Android 11+ chahiye)";
   }
   window.onShot = onShot;
+
+  // ---- Inbox: WhatsApp khole bina aaye saare message ek list mein; ek chuno, jawab chuno, bhejo (notification ke Reply se)
+  let inboxList = [];
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "abhi" : m < 60 ? m + " min pehle" : Math.round(m / 60) + " ghante pehle"; };
+  function renderInbox() {
+    runId++; sel = -1; shown = []; contact = null; cur = { name: "", text: "", group: false, ctx: [], nid: null };
+    out.replaceChildren(); $("msg").hidden = true; $("tools").hidden = true;
+    $("who").textContent = "📥 " + inboxList.length + " message";
+    const c = $("chip"); c.className = "chip loc"; c.textContent = "WhatsApp khole bina";
+    try { B && B.status && B.status("n:" + inboxList.length); } catch (e) { /* purana app */ }
+    if (!inboxList.length) { out.append(h("p", { class: "note", text: "Koi naya message nahi." })); return; }
+    for (const it of inboxList) out.append(h("button", { type: "button", class: "opt", onclick: () => render(it.name, it.text, it.group, it.ctx, false, it.id) },
+      h("b", { text: (it.group ? "👥 " + it.name + (it.sender ? " · " + it.sender : "") : it.name) }), h("div", { text: it.text.length > 90 ? it.text.slice(0, 90) + "…" : it.text }), h("small", { text: ago(it.t) })));
+  }
+  window.onInbox = l => {
+    inboxList = Array.isArray(l) ? l : [];
+    if (cur.nid) return;                                  // jawab chun rahe hain: beech mein list mat badlo
+    if (inboxList.length) renderInbox(); else if (!cur.text) renderInbox();
+  };
+  function doReply(text) {
+    let ok = false; try { ok = !!(B && B.reply && B.reply(cur.nid, text)); } catch (e) { /* purana app */ }
+    if (!ok) { out.append(h("p", { class: "note", text: "⚠️ Ye notification ab nahi raha (shayad aapne chat khol li). WhatsApp mein jaakar jawab do." })); inboxList = inboxList.filter(i => i.id !== cur.nid); return; }
+    store = J.createStore(ls); const st = store.get();
+    if (contact && st.contacts[contact.id]) { J.learn(st, contact.id, { incoming: cur.text, final: text, shown, chosen: sel }); store.save(); }
+    inboxList = inboxList.filter(i => i.id !== cur.nid);
+    out.replaceChildren(h("p", { class: "note", text: "✅ Bhej diya (WhatsApp khole bina) aur yaad rakh liya." }));
+    setTimeout(() => { cur.nid = null; if (inboxList.length) renderInbox(); else B && B.close(); }, 1000);
+  }
   function chip(kind, txt) {
     const c = $("chip"); c.className = "chip " + (kind === "ai" ? "ai" : kind === "local" ? "loc" : ""); c.textContent = txt;
     try { B && B.status && B.status(kind); } catch (e) { /* purana app */ }
   }
   const usage = () => { const st = store.get(); return st.usage.ai + "/" + st.settings.limit; };
 
-  function render(name, text, group, ctx, force) {
+  function render(name, text, group, ctx, force, nid) {
     const p0 = { group: !!group };
     const id = ++runId;
-    cur = { name: name || "", text: text || "", group: !!group, ctx: Array.isArray(ctx) ? ctx : [] }; sel = -1; shown = []; out.replaceChildren();
+    cur = { name: name || "", text: text || "", group: !!group, ctx: Array.isArray(ctx) ? ctx : [], nid: nid || null }; sel = -1; shown = []; out.replaceChildren();
     $("who").textContent = name ? "💬 " + name : "💬 Saathi";
     $("msg").hidden = !text; $("msg").textContent = text || "";
     if (!B) out.append(ban("", "ℹ️", "Ye page Android app ke andar hi poora chalta hai."));
     store = J.createStore(ls); const st = store.get(); contact = find(st, name);
     chip("wait", "⏳ soch raha hai");
-    const tb = $("tools"); tb.hidden = !text; tb.replaceChildren();
+    const tb = $("tools"); tb.hidden = !text && !nid; tb.replaceChildren();
+    if (nid) tb.append(h("button", { type: "button", onclick: () => renderInbox() }, "← Sab messages"));
     if (text) tb.append(h("button", { type: "button", onclick: ev => { addNote(cur.text, cur.name); ev.target.textContent = "✅ Notebook mein"; } }, "📝 Message Notebook mein"),
       h("button", { type: "button", onclick: ev => { ev.target.textContent = "⏳ Screenshot…"; shotBtn = ev.target; try { B && B.shot && B.shot(); } catch (e) { onShot(null); } } }, "📸 Screenshot"));
     if (!text) { chip("local", ""); out.append(h("p", { class: "note", text: "Abhi koi naya message nahi." })); return; }
@@ -125,7 +154,7 @@
       sel2.value = "dost";
       out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " abhi Saathi mein juda nahi hai. Rishta chuno, ek tap mein juda jayega aur uska andaaz seekhna shuru." }),
         h("div", { class: "bar" }, sel2, h("button", { type: "button", class: "main", onclick: () => {
-          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group, ctx);
+          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group, ctx, false, nid);
         } }, "➕ Jodo")), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
       return;
     }
@@ -139,7 +168,7 @@
       if (!addr && !force) {
         chip("need", "👥 group · aapse nahi lagta");
         out.append(ban("", "👥 Group chat:", "ye message aapko pukarta nahi lagta (naam ya aapke message ka jawab nahi). AI call bachayi."),
-          h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => render(name, text, group, ctx, true) }, "Phir bhi jawab do")));
+          h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => render(name, text, group, ctx, true, nid) }, "Phir bhi jawab do")));
         return;
       }
       out.append(ban("", "👥 Group chat:", addr ? "ye aapse hai, chhota jawab dikhaaya jayega." : "aapne kaha, isliye jawab dikhaaya jayega."));
@@ -196,17 +225,18 @@
   function pick(i) {
     sel = i;
     out.querySelectorAll(".opt").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
-    const ok = B ? B.fill(shown[i].text) : false;
+    const ok = cur.nid ? true : (B ? B.fill(shown[i].text) : false);   // notification se: box mein bharna nahi, seedha reply
     out.querySelectorAll(".sendbar").forEach(x => x.remove());
     const t = shown[i].text;
     out.append(h("div", { class: "sendbar" },
-      h("p", { class: "note", text: ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho." }),
+      h("p", { class: "note", text: cur.nid ? "Neeche \"Bhejo\" dabao. WhatsApp khole bina jayega." : ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho." }),
       ok ? h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => doSend(t) }, "📤 Bhejo: " + (t.length > 40 ? t.slice(0, 40) + "…" : t))) : null,
       h("div", { class: "bar" },
         h("button", { type: "button", onclick: ev => { store = J.createStore(ls); const s2 = store.get(), c2 = s2.contacts[contact.id]; const okc = c2 && J.addCanned(c2, cur.text, t); store.save(); ev.target.textContent = okc ? "✅ Tayyar jawab ban gaya" : "ℹ️ Pehle se hai"; } }, "💾 Ise tayyar jawab bana lo"),
         h("button", { type: "button", onclick: ev => { addNote(cur.text, contact.name); ev.target.textContent = "✅ Notebook mein"; } }, "📝 Notebook"))));
   }
   function doSend(text) {
+    if (cur.nid) return doReply(text);
     const sent = B ? B.send() : false;
     if (!sent) { out.append(h("p", { class: "note", text: "⚠️ Send nahi dab paya. WhatsApp mein khud Send dabao." })); return; }
     store = J.createStore(ls); const st = store.get();
@@ -222,7 +252,8 @@
   window.onWa = (n, t, g, c) => render(n, t, g, c);
   $("close").onclick = () => B && B.close();
   let p = {}; try { p = JSON.parse(B ? B.pending() : "{}"); } catch (e) { /* khaali */ }
-  render(p.contact, p.text, p.group, p.ctx);
+  try { inboxList = JSON.parse(B && B.inbox ? B.inbox() : "[]"); } catch (e) { inboxList = []; }
+  if (!p.text && inboxList.length) renderInbox(); else render(p.contact, p.text, p.group, p.ctx);
 })();
 </script>
 </body>

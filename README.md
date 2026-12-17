@@ -102,3 +102,6 @@ node --test tests/jawab.test.js
 - **Padhai sahayak**: topic likho, chhote notes, quiz ya aasan samjhaana.
 - **Panel mein**: naya insaan ek tap, tayyar jawab bana lo, group chat pehchan, bhejne ke baad jaanch, bubble par ⚡/🤖 nishan.
 - Abhi nahi bane: voice note ka saar, dusre apps (Telegram/Instagram DM) ke bubble, offline AI model, reel ka saar, screenshot lena.
+
+## 📥 WhatsApp khole bina jawab (Notification access)
+Saathi → Android app → **Notification access** chalu karo. Phir WhatsApp band ho tab bhi jo message aate hain, bubble par ginti dikhti hai. Bubble dabao: sab dostom ki list (kisne kya bheja). Ek chuno, jawab chuno, **Bhejo**: jawab notification ke "Reply" button se jata hai, WhatsApp khulta nahi. Sirf WhatsApp ke notification padhe jate hain, kuch save nahi hota. Jis notification ko aap khud padh lo ya hata do, wo list se chala jata hai (tab reply nahi ho sakta).

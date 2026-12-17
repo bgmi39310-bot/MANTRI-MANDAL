@@ -275,11 +275,11 @@
     let s = {}; try { s = JSON.parse(window.Android.status()); } catch (e) { /* purana app version */ }
     const row = (ok, txt) => h("div", { class: "js-item" }, h("span", { text: (ok ? "✅ " : "❌ ") + txt }));
     const bub = h("input", { type: "checkbox", onchange: () => { window.Android.setBubble(bub.checked); } }); bub.checked = s.bubble !== false;
-    return acc("📱 Android app: WhatsApp khula ho tab bhi", row(s.a11y, "Accessibility chalu (sirf WhatsApp ki screen padhta hai)"), row(s.overlay, "Dusre apps ke upar dikhane ki ijazat"),
+    return acc("📱 Android app: WhatsApp khula ho tab bhi", row(s.a11y, "Accessibility chalu (sirf WhatsApp ki screen padhta hai)"), row(s.overlay, "Dusre apps ke upar dikhane ki ijazat"), row(s.notif, "Notification access (WhatsApp khole bina message dekhna aur jawab bhejna)"),
       h("p", { class: "hint", text: "WhatsApp mein dost ka naya message aate hi ⚡ bubble dikhega. Dabao to jawab ke sujhav khulenge. Jawab chunne par message box mein bhar jata hai, aur \"Bhar ke bhejo\" tabhi chalta hai jab aap pushti dete ho." }),
       h("p", { class: "hint", text: "Android 13 ya naya ho aur APK bahar se install kiya ho to: App info → ⋮ → Restricted settings allow karo, tab Accessibility chalu hoga." }),
       h("label", { class: "toggle" }, bub, h("span", { text: "⚡ Bubble dikhao" })),
-      h("div", { class: "js-bar" }, btn("♿ Accessibility kholo", "ghost", () => window.Android.openAccessibility()), btn("🪟 Overlay ijazat", "ghost", () => window.Android.openOverlay()), btn("ℹ️ App info", "ghost", () => window.Android.openAppInfo()), btn("🔄 Dobara jaanch", "ghost", () => renderEditor())));
+      h("div", { class: "js-bar" }, btn("♿ Accessibility kholo", "ghost", () => window.Android.openAccessibility()), btn("🪟 Overlay ijazat", "ghost", () => window.Android.openOverlay()), btn("🔔 Notification access", "ghost", () => window.Android.openNotifAccess && window.Android.openNotifAccess()), btn("ℹ️ App info", "ghost", () => window.Android.openAppInfo()), btn("🔄 Dobara jaanch", "ghost", () => renderEditor())));
   }
 
   function renderEditor() {

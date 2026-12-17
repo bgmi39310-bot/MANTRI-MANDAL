@@ -91,12 +91,18 @@ class MainActivity : Activity() {
             .put("app", true)
             .put("a11y", WaService.isOn())
             .put("overlay", Settings.canDrawOverlays(a))
+            .put("notif", NotifService.isOn(a))
             .put("bubble", Prefs.bubble(a))
             .toString()
 
         @JavascriptInterface
         fun openAccessibility() {
             a.runOnUiThread { a.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+
+        @JavascriptInterface
+        fun openNotifAccess() {
+            a.runOnUiThread { a.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) }
         }
 
         @JavascriptInterface
