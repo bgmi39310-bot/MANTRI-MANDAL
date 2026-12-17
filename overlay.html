@@ -32,6 +32,7 @@
 <body>
 <header><b id="who">Saathi</b><span id="chip" class="chip"></span><button class="x" id="close" aria-label="Band karein">✕</button></header>
 <div id="msg" class="msg" hidden></div>
+<div id="tools" class="bar" style="margin:0 0 6px" hidden></div>
 <div id="out" aria-live="polite"></div>
 <script src="jawab.js"></script>
 <script>
@@ -42,7 +43,7 @@
   let store = J.createStore(ls); // har baar naya: app mein badli hui contacts turant dikhein
   const $ = id => document.getElementById(id), out = $("out");
   const h = (t, p, ...k) => { const e = document.createElement(t); for (const [a, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (a === "text") e.textContent = v; else if (a === "class") e.className = v; else if (a.startsWith("on")) e.addEventListener(a.slice(2), v); else e.setAttribute(a, v === true ? "" : v); } for (const c of k.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
-  const SRC = { tayyar: "⚡ Tayyar", purana: "📚 Purana jawab", fact: "💾 Yaad rakha", pehle: "⏩ Pehle se bana", ai: "🤖 AI" };
+  const SRC = { tayyar: "⚡ Tayyar", purana: "📚 Purana jawab", fact: "💾 Yaad rakha", pehle: "⏩ Pehle se bana", ai: "🤖 AI", aaj: "🎉 Aaj ka" };
   let cur = { name: "", text: "" }, sel = -1, shown = [], contact = null, runId = 0;
 
   function find(st, name) {
@@ -85,28 +86,38 @@
     throw new Error(last);
   }
 
-  function addNote(x, who) {
+  function addNote(x, who, img) {
     try {
       const all = JSON.parse(localStorage.getItem("mm-notes") || "[]");
-      all.unshift({ t: Date.now(), x: String(x || "").slice(0, 600), w: String(who || "").slice(0, 40), s: "WhatsApp" });
+      all.unshift({ t: Date.now(), x: String(x || "").slice(0, 600), w: String(who || "").slice(0, 40), s: "WhatsApp", img: img || undefined });
+      let k = 0; for (const n of all) if (n.img && ++k > 15) delete n.img;      // sirf 15 tasveerein, phone bhar na jaye
       localStorage.setItem("mm-notes", JSON.stringify(all.slice(0, 300)));
     } catch (e) { /* storage band */ }
   }
+  let shotBtn = null;
+  function onShot(data) {
+    if (data) { addNote(cur.text, cur.name, data); if (shotBtn) shotBtn.textContent = "✅ Screenshot Notebook mein"; }
+    else if (shotBtn) shotBtn.textContent = "⚠️ Screenshot nahi mila (Android 11+ chahiye)";
+  }
+  window.onShot = onShot;
   function chip(kind, txt) {
     const c = $("chip"); c.className = "chip " + (kind === "ai" ? "ai" : kind === "local" ? "loc" : ""); c.textContent = txt;
     try { B && B.status && B.status(kind); } catch (e) { /* purana app */ }
   }
   const usage = () => { const st = store.get(); return st.usage.ai + "/" + st.settings.limit; };
 
-  function render(name, text, group) {
+  function render(name, text, group, ctx, force) {
     const p0 = { group: !!group };
     const id = ++runId;
-    cur = { name: name || "", text: text || "", group: !!group }; sel = -1; shown = []; out.replaceChildren();
+    cur = { name: name || "", text: text || "", group: !!group, ctx: Array.isArray(ctx) ? ctx : [] }; sel = -1; shown = []; out.replaceChildren();
     $("who").textContent = name ? "💬 " + name : "💬 Saathi";
     $("msg").hidden = !text; $("msg").textContent = text || "";
     if (!B) out.append(ban("", "ℹ️", "Ye page Android app ke andar hi poora chalta hai."));
     store = J.createStore(ls); const st = store.get(); contact = find(st, name);
     chip("wait", "⏳ soch raha hai");
+    const tb = $("tools"); tb.hidden = !text; tb.replaceChildren();
+    if (text) tb.append(h("button", { type: "button", onclick: ev => { addNote(cur.text, cur.name); ev.target.textContent = "✅ Notebook mein"; } }, "📝 Message Notebook mein"),
+      h("button", { type: "button", onclick: ev => { ev.target.textContent = "⏳ Screenshot…"; shotBtn = ev.target; try { B && B.shot && B.shot(); } catch (e) { onShot(null); } } }, "📸 Screenshot"));
     if (!text) { chip("local", ""); out.append(h("p", { class: "note", text: "Abhi koi naya message nahi." })); return; }
     if (!contact) {
       chip("need", "❓ insaan juda nahi");
@@ -114,7 +125,7 @@
       sel2.value = "dost";
       out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " abhi Saathi mein juda nahi hai. Rishta chuno, ek tap mein juda jayega aur uska andaaz seekhna shuru." }),
         h("div", { class: "bar" }, sel2, h("button", { type: "button", class: "main", onclick: () => {
-          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group);
+          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group, ctx);
         } }, "➕ Jodo")), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
       return;
     }
@@ -123,10 +134,23 @@
     if (r.scam.level) out.append(ban(r.scam.level === 2 ? "danger" : "", r.scam.level === 2 ? "🚨 Thagi ka khatra." : "⚠️ Dhyan se.", r.scam.reasons.join(", ") + ". Pehle phone karke pakka karo."));
     if (r.blocked) { chip("need", "🚨 thagi ka khatra"); return; }
     if (r.sens.on) out.append(ban("", "🤐 Nazuk baat:", r.sens.why.join(", ") + ". Sochkar hi bhejna."));
-    if (p0.group) out.append(ban("", "👥 Group chat:", "chhote aur zaroori jawab hi dikhaaye jayenge."));
+    if (p0.group) {
+      const addr = J.isAddressed(text, cur.ctx, st.settings.myNames);
+      if (!addr && !force) {
+        chip("need", "👥 group · aapse nahi lagta");
+        out.append(ban("", "👥 Group chat:", "ye message aapko pukarta nahi lagta (naam ya aapke message ka jawab nahi). AI call bachayi."),
+          h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => render(name, text, group, ctx, true) }, "Phir bhi jawab do")));
+        return;
+      }
+      out.append(ban("", "👥 Group chat:", addr ? "ye aapse hai, chhota jawab dikhaaya jayega." : "aapne kaha, isliye jawab dikhaaya jayega."));
+    }
     const fct = (contact.facts || []).map(f => ({ f, s: J.sim(f.q, text) })).filter(x => x.s >= 0.4).sort((a, b) => b.s - a.s)[0];
     if (fct) out.append(ban("", "📌 Yaad hai:", fct.f.q + " → " + fct.f.a));
-    shown = r.opts.slice(0, 4); drawOpts();
+    shown = r.opts.slice(0, 4);
+    const tc = J.todayCards(st).find(cd => !cd.cid || cd.cid === contact.id);
+    if (tc) out.append(ban("", tc.title + ".", "neeche se ek chuno, box mein bhar jayega."));
+    if (tc) for (const t of tc.opts.slice(0, 2)) shown.push({ text: contact && tc.cid ? t : t, src: "aaj", tag: "", conf: 0.9 });
+    drawOpts();
     if (r.need) { chip("need", "❓ aapki madad chahiye"); needBox(r.need.q); return; }   // sirf aapki apni zindagi ki jaankari aapse poochhte hain
     if (!shown.length || r.best < 0.8) { runAI(id, ""); return; }                       // baaki sab: AI khud (ek call)
     chip("local", "⚡ bina AI · turant");
@@ -158,7 +182,7 @@
     if (!hasKey()) { chip("need", "🔑 AI key nahi"); let raw = "padh nahi paya"; try { const v = localStorage.getItem("mm-keys"); raw = v === null ? "mm-keys khaali" : "mm-keys mili, par usme key nahi (" + v.length + " akshar)"; } catch (e) { /* storage band */ } say(h("span", {}, "🔑 AI key nahi mili. [" + raw + "] ", appBtn("App mein key daalo"))); return; }
     say("🤖 AI soch raha hai…"); chip("wait", "⏳ AI call chal rahi hai");
     try {
-      const o = await J.aiSuggest(st, contact.id, cur.text, ask, { userAnswer: answer, gyan: J.isGyan(cur.text), group: !!cur.group });
+      const o = await J.aiSuggest(st, contact.id, cur.text, ask, { userAnswer: answer, gyan: J.isGyan(cur.text), group: !!cur.group, ctx: cur.group ? cur.ctx : null });
       if (id !== runId) return;
       store.save(); out.querySelectorAll(".aistate").forEach(x => x.remove()); chip("ai", "🤖 AI call hui · aaj " + usage());
       shown = shown.concat(o.replies.map(x => ({ text: x.text, src: "ai", tag: x.tag, conf: 0.7 }))).slice(0, 6); drawOpts();
@@ -195,10 +219,10 @@
     }, 800);
   }
 
-  window.onWa = (n, t, g) => render(n, t, g);
+  window.onWa = (n, t, g, c) => render(n, t, g, c);
   $("close").onclick = () => B && B.close();
   let p = {}; try { p = JSON.parse(B ? B.pending() : "{}"); } catch (e) { /* khaali */ }
-  render(p.contact, p.text, p.group);
+  render(p.contact, p.text, p.group, p.ctx);
 })();
 </script>
 </body>

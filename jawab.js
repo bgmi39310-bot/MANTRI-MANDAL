@@ -280,7 +280,7 @@
   // ---------------------------------------------------------------- state
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   function freshState() {
-    return { v: 1, contacts: {}, order: [], settings: { limit: 25, predict: true, localOnly: false, consent: false, last: "" }, usage: { day: "", ai: 0, local: 0, chosen: 0 }, total: { ai: 0, local: 0 }, calib: {} };
+    return { v: 1, contacts: {}, order: [], settings: { limit: 25, predict: true, localOnly: false, consent: false, last: "", myNames: "" }, usage: { day: "", ai: 0, local: 0, chosen: 0 }, total: { ai: 0, local: 0 }, calib: {} };
   }
   function createStore(storage, key) {
     key = key || "mm-jawab";
@@ -511,7 +511,7 @@
     if (p.ex.length) L.push("[BADLAV] " + p.ex.map(e => "AI ne likha \"" + e.a + "\" -> aapne badla \"" + e.b + "\"").join(" ; "));
     L.push("[SAMAY] " + DAYS[d.getDay()] + ", " + hourWord(d.getHours()));
     if (opts.userAnswer) L.push("[AAPNE BATAYA] " + opts.userAnswer);
-    if (opts.group) L.push("[GROUP] Ye group chat hai: jawab bahut chhote aur zaroori rakho.");
+    if (opts.group) L.push("[GROUP] Ye group chat hai: jawab bahut chhote aur zaroori rakho. Dhyan do ki kaun kisse baat kar raha hai; sirf wahi likho jo aap par laagu ho." + (opts.ctx ? "\n[GROUP KI BAAT]\n" + groupLines(opts.ctx) : ""));
     L.push("[NAYA MESSAGE] <<<" + String(incoming).slice(0, 800) + ">>>");
     return { system: SYSTEM, user: L.join("\n") };
   }
@@ -557,6 +557,46 @@
     const t = " " + light(text) + " ";
     if (SELF_W.some(w => t.includes(w.length <= 3 || w.endsWith(" ") ? " " + w.trim() + " " : w))) return false;
     return GYAN_W.some(w => t.includes(" " + w + " ") || (w.includes(" ") && t.includes(w)));
+  }
+
+
+  // ---------------------------------------------------------------- group chat
+  /** Kya group ka ye message aapse hai? Naam se pukara, @ se, ya aapke apne message ke theek baad ka jawab. */
+  function isAddressed(text, ctx, myNames) {
+    const t = " " + light(text) + " ";
+    const names = String(myNames || "").split(",").map(x => light(x)).filter(x => x.length >= 2);
+    if (names.some(n => t.includes(" " + n + " ") || t.includes("@" + n))) return true;
+    const arr = Array.isArray(ctx) ? ctx : [];
+    // aakhri message ke theek pehle ke 3 mein aapka khud ka message ho to ye jawab ho sakta hai
+    const before = arr.slice(0, -1).slice(-3);
+    return before.some(m => m && m.o === 1);
+  }
+  /** Group ki baat-cheet ko AI ke liye chhoti list banata hai ("Rahul: ...", "Aap: ..."). */
+  function groupLines(ctx) {
+    return (Array.isArray(ctx) ? ctx : []).slice(-8).map(m => (m.o === 1 ? "Aap" : (m.w || "Koi")) + ": " + String(m.x || "").slice(0, 160)).join("\n");
+  }
+
+  // ---------------------------------------------------------------- Devanagari mein jawab
+  const DEVA = {
+    ram: "राम", radhe: "राधे", krishna: "कृष्ण", jai: "जय", shri: "श्री", bhai: "भाई", bhaiya: "भैया", ji: "जी", haan: "हाँ", han: "हाँ", nahi: "नहीं", nahin: "नहीं",
+    kaise: "कैसे", ho: "हो", hoon: "हूँ", hu: "हूँ", hai: "है", main: "मैं", mai: "मैं", theek: "ठीक", thik: "ठीक", aap: "आप", tum: "तुम", kya: "क्या", kar: "कर", raha: "रहा", rahi: "रही",
+    namaste: "नमस्ते", pranam: "प्रणाम", dhanyavad: "धन्यवाद", shukriya: "शुक्रिया", accha: "अच्छा", acha: "अच्छा", sab: "सब", badhiya: "बढ़िया", mast: "मस्त", bas: "बस", aur: "और",
+    batao: "बताओ", bolo: "बोलो", abhi: "अभी", baad: "बाद", mein: "में", me: "में", se: "से", ka: "का", ki: "की", ke: "के", to: "तो", bhi: "भी", wahi: "वही", ok: "ठीक", okay: "ठीक",
+    good: "गुड", morning: "मॉर्निंग", night: "नाइट", subah: "सुबह", shubh: "शुभ", ratri: "रात्रि", pitaji: "पिताजी", papa: "पापा", mummy: "मम्मी", sir: "सर", kal: "कल", aaj: "आज", milte: "मिलते",
+    hain: "हैं", the: "थे", tha: "था", thi: "थी", kuch: "कुछ", koi: "कोई", nahi_: "नहीं", yaar: "यार", dost: "दोस्त", chalo: "चलो", theek_hai: "ठीक है", sahi: "सही", bilkul: "बिल्कुल", zaroor: "ज़रूर"
+  };
+  function isDeva(text) { const m = String(text || "").match(/[\u0900-\u097F]/g), a = String(text || "").match(/[A-Za-z\u0900-\u097F]/g); return !!(m && a && m.length / a.length > 0.4); }
+  /** Roman jawab ko Devanagari mein badalta hai, par tabhi jab har shabd pehchana ja sake; warna jaisa hai waisa. */
+  function toDeva(reply) {
+    const parts = String(reply || "").split(/(\s+)/); let any = false;
+    const out = parts.map(w => {
+      if (!w.trim()) return w;
+      const m = w.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/);
+      if (!m) return w;                                  // emoji, ank, chinh: jaise hain
+      const d = DEVA[m[2].toLowerCase()]; if (!d) { any = null; return w; }
+      if (any !== null) any = true; return m[1] + d + m[3];
+    });
+    return any === true || (any === false) ? (any ? out.join("") : reply) : reply;
   }
 
   // ---------------------------------------------------------------- seekhna
@@ -714,11 +754,18 @@
   const stats = st => { rollDay(st); const u = st.usage, t = u.ai + u.local; return { ai: u.ai, limit: st.settings.limit, local: u.local, pctLocal: t ? Math.round(100 * u.local / t) : 0 }; };
   const noteLocal = st => { rollDay(st); st.usage.local++; st.total.local++; };
 
+  const _localSuggest = localSuggest;
+  /** Dost Devanagari mein likhe to tayyar jawab bhi Devanagari mein (jab har shabd pehchana ja sake). */
+  function localSuggestD(c, incoming, st, now, o) {
+    const r = _localSuggest(c, incoming, st, now, o);
+    if (isDeva(incoming)) for (const x of r.opts) x.text = toDeva(x.text);
+    return r;
+  }
   return {
-    light, skel, sim, trigKey, detect, isGyan, scamCheck, sensitiveCheck, translit,
+    light, skel, sim, trigKey, detect, isGyan, isAddressed, groupLines, isDeva, toDeva, scamCheck, sensitiveCheck, translit,
     REL, LEN, defaultPersona, personaCard, personaPack, personaUnpack, updatePersona,
     createStore, freshState, newContact, removeContact, setRelation, addCanned, delCanned, addFact,
-    localSuggest, buildPrompt, parseAI, aiSuggest, learn, parseWhatsApp, importChat,
+    localSuggest: localSuggestD, buildPrompt, parseAI, aiSuggest, learn, parseWhatsApp, importChat,
     canCallAI, aiLeft, stats, noteLocal, today, SYSTEM, todayCards, dismissCard, bdayOptions, seal, unseal, mergeState
   };
 });

@@ -7,5 +7,6 @@
     android:notificationTimeout="400"
     android:packageNames="com.whatsapp,com.whatsapp.w4b,com.instagram.android,com.google.android.youtube,com.android.chrome,org.telegram.messenger,com.facebook.katana,com.snapchat.android,com.sec.android.app.sbrowser,org.mozilla.firefox"
     android:canPerformGestures="true"
+    android:canTakeScreenshot="true"
     android:description="@string/a11y_desc"
     android:settingsActivity="com.mantrimandal.saathi.MainActivity" />

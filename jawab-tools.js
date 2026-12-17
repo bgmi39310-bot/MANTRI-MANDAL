@@ -27,6 +27,7 @@
       const rows = all.map((n, i) => ({ n, i })).filter(r => !f || norm(r.n.x + " " + r.n.w).includes(f));
       list.replaceChildren(...(rows.length ? rows.slice(0, 40).map(({ n, i }) => h("div", { class: "js-item", style: "display:block" },
         h("div", { class: "hint", text: fmt(n.t) + (n.w ? " · " + n.w : "") + (n.s ? " · " + n.s : "") }),
+        n.img ? h("img", { src: n.img, alt: "Screenshot", style: "max-width:100%;border-radius:10px;margin:4px 0" }) : null,
         h("div", { text: n.x, style: "white-space:pre-wrap;overflow-wrap:anywhere" }),
         h("div", { class: "js-bar" },
           btn("📋 Copy", "ghost", async () => { try { await navigator.clipboard.writeText(n.x); toast("Copy ho gaya."); } catch (e) { toast("Copy nahi hua."); } }),

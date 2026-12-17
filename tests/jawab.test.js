@@ -365,3 +365,17 @@ test("sirf emoji wale message ka jawab emoji mein, bina AI ke", () => {
   assert.ok(r.opts.length >= 2); assert.ok(r.opts[0].text.includes("😀")); assert.equal(r.need, null);
   assert.ok(r.best >= 0.8);
 });
+
+test("group: naam se pukara ya mere message ka jawab to 'aapse hai'", () => {
+  assert.equal(J.isAddressed("Shivendra tum aoge?", [{ o: 0, x: "a" }], "Shivendra"), true);
+  assert.equal(J.isAddressed("ok", [{ o: 1, x: "main aa raha hoon" }, { o: 0, x: "ok" }], ""), true);
+  assert.equal(J.isAddressed("kal match hai", [{ o: 0, x: "a" }, { o: 0, x: "kal match hai" }], "Shivendra"), false);
+  assert.ok(J.groupLines([{ o: 0, w: "Amit", x: "hi" }, { o: 1, x: "hello" }]).includes("Amit: hi"));
+});
+
+test("Devanagari mein likhe to tayyar jawab bhi Devanagari mein", () => {
+  const st = J.freshState(), c = J.newContact(st, "S", "dost");
+  assert.ok(J.localSuggest(c, "राम राम भाई", st, Date.now()).opts[0].text.includes("राम"));
+  assert.ok(J.localSuggest(c, "Ram Ram bhai", st, Date.now()).opts[0].text.includes("Ram"));
+  assert.equal(J.toDeva("Kuch ajeeb shabd xyzq"), "Kuch ajeeb shabd xyzq");
+});

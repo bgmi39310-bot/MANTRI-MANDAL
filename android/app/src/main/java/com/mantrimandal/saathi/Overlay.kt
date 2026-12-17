@@ -38,11 +38,11 @@ object Overlay {
 
     fun pendingJson(): String = pending.toString()
 
-    fun onMessage(c: Context, contact: String, text: String, group: Boolean = false) {
+    fun onMessage(c: Context, contact: String, text: String, group: Boolean = false, ctx: String = "[]") {
         if (!Prefs.bubble(c) || !Settings.canDrawOverlays(c)) return
         main.post {
             val ctx = c.applicationContext
-            pending = JSONObject().put("contact", contact).put("text", text).put("group", group)
+            pending = JSONObject().put("contact", contact).put("text", text).put("group", group).put("ctx", try { org.json.JSONArray(ctx) } catch (e: Exception) { org.json.JSONArray() })
             showBubble(ctx)
             setState("wait")
             ensurePanel(ctx)      // chhupkar load: jawab abhi se banne lagte hain
@@ -156,9 +156,33 @@ object Overlay {
         WaService.forget()
     }
 
+    /** Screenshot: panel aur bubble ek pal chhupate hain, screen ka chhota JPEG lete hain, phir wapas laate hain. */
+    fun shot() {
+        main.post {
+            val ctx = panel?.context ?: bubble?.context ?: return@post
+            val wasVisible = visible
+            if (wasVisible) hidePanel()
+            bubble?.visibility = android.view.View.INVISIBLE
+            main.postDelayed({
+                WaService.shot { data ->
+                    main.post {
+                        bubble?.visibility = android.view.View.VISIBLE
+                        if (wasVisible) {
+                            visible = true
+                            panel?.let { try { wm?.updateViewLayout(it, params(ctx, true)) } catch (e: Exception) { } }
+                        }
+                        val js = "window.onShot&&onShot(" + (if (data == null) "null" else JSONObject.quote(data)) + ")"
+                        web?.evaluateJavascript(js, null)
+                    }
+                }
+            }, 350)
+        }
+    }
+
     private fun pushToPanel() {
         val js = "window.onWa&&onWa(" + JSONObject.quote(pending.optString("contact")) + "," +
-            JSONObject.quote(pending.optString("text")) + "," + pending.optBoolean("group") + ")"
+            JSONObject.quote(pending.optString("text")) + "," + pending.optBoolean("group") + "," +
+            (pending.optJSONArray("ctx")?.toString() ?: "[]") + ")"
         web?.evaluateJavascript(js, null)
     }
 }
@@ -171,6 +195,7 @@ class OverlayBridge(private val c: Context) {
     @JavascriptInterface fun sent(): Boolean = WaService.sentOk()
     @JavascriptInterface fun close() { Overlay.collapse() }
     @JavascriptInterface fun status(kind: String) { Overlay.setState(kind) }
+    @JavascriptInterface fun shot() { Overlay.shot() }
     @JavascriptInterface fun openApp(text: String) {
         val i = Intent(c, MainActivity::class.java)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

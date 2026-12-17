@@ -1,6 +1,14 @@
 package com.mantrimandal.saathi
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.TargetApi
+import android.graphics.Bitmap
+import android.os.Build
+import android.util.Base64
+import android.view.Display
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Bundle
@@ -28,6 +36,8 @@ class WaService : AccessibilityService() {
         fun fill(text: String): Boolean = instance?.doFill(text) ?: false
         fun send(): Boolean = instance?.doSend() ?: false
         fun sentOk(): Boolean = instance?.entryEmpty() ?: true
+        /** Screen ka chhota JPEG (base64). Android 11 se purane phone par null. */
+        fun shot(cb: (String?) -> Unit) { val i = instance; if (i == null || Build.VERSION.SDK_INT < 30) cb(null) else i.takeShot(cb) }
     }
 
     override fun onServiceConnected() {
@@ -89,7 +99,24 @@ class WaService : AccessibilityService() {
         val status = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_status")
             ?.firstOrNull()?.text?.toString().orEmpty()
         val group = status.contains(",") && !Regex("online|last seen|typing|ऑनलाइन", RegexOption.IGNORE_CASE).containsMatchIn(status)
-        Overlay.onMessage(applicationContext, name, text, group)
+        // Screen par dikh rahi pichhli baatein: kaun bola, kisne bola (group mein jawab sahi dene ke liye)
+        val ctx = JSONArray()
+        val names = (root.findAccessibilityNodeInfosByViewId("$pkg:id/name_in_group_tv") ?: emptyList()).mapNotNull { n ->
+            val rr = Rect(); n.getBoundsInScreen(rr)
+            val t = n.text?.toString()?.trim()
+            if (t.isNullOrEmpty()) null else Pair(rr, t)
+        }
+        val rows = msgs.mapNotNull { n ->
+            val rr = Rect(); n.getBoundsInScreen(rr)
+            val t = n.text?.toString()?.trim().orEmpty()
+            if (t.isEmpty() || rr.bottom <= 0) null else Pair(rr, t)
+        }.sortedBy { it.first.top }
+        for ((rr, t) in rows.takeLast(10)) {
+            val out = rr.left > width * 0.18f
+            val who = if (out) "" else names.filter { it.first.bottom <= rr.top + 8 && rr.top - it.first.bottom < 160 }.maxByOrNull { it.first.bottom }?.second ?: ""
+            ctx.put(JSONObject().put("o", if (out) 1 else 0).put("w", who).put("x", t.take(200)))
+        }
+        Overlay.onMessage(applicationContext, name, text, group, ctx.toString())
     }
 
     private fun waRoot(): Pair<AccessibilityNodeInfo, String>? {
@@ -121,5 +148,29 @@ class WaService : AccessibilityService() {
         if (entry?.text.isNullOrBlank()) return false   // khaali box se kuch nahi bhejna
         val send = root.findAccessibilityNodeInfosByViewId("$pkg:id/send")?.firstOrNull() ?: return false
         return send.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    @TargetApi(30)
+    private fun takeShot(cb: (String?) -> Unit) {
+        try {
+            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                override fun onSuccess(r: ScreenshotResult) {
+                    try {
+                        val hb = r.hardwareBuffer
+                        val bmp = Bitmap.wrapHardwareBuffer(hb, r.colorSpace)
+                        hb.close()
+                        val soft = bmp?.copy(Bitmap.Config.ARGB_8888, false)
+                        if (soft == null) { cb(null); return }
+                        val w = 480
+                        val h = (soft.height * (w.toFloat() / soft.width)).toInt()
+                        val sm = Bitmap.createScaledBitmap(soft, w, h, true)
+                        val os = ByteArrayOutputStream()
+                        sm.compress(Bitmap.CompressFormat.JPEG, 55, os)
+                        cb("data:image/jpeg;base64," + Base64.encodeToString(os.toByteArray(), Base64.NO_WRAP))
+                    } catch (e: Exception) { cb(null) }
+                }
+                override fun onFailure(errorCode: Int) { cb(null) }
+            })
+        } catch (e: Exception) { cb(null) }
     }
 }
