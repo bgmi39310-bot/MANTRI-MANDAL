@@ -38,14 +38,15 @@ object Overlay {
 
     fun pendingJson(): String = pending.toString()
 
-    fun onMessage(c: Context, contact: String, text: String, group: Boolean = false, ctx: String = "[]") {
+    fun onMessage(c: Context, contact: String, text: String, group: Boolean = false, chat: String = "[]") {
         if (!Prefs.bubble(c) || !Settings.canDrawOverlays(c)) return
         main.post {
-            val ctx = c.applicationContext
-            pending = JSONObject().put("contact", contact).put("text", text).put("group", group).put("ctx", try { org.json.JSONArray(ctx) } catch (e: Exception) { org.json.JSONArray() })
-            showBubble(ctx)
+            val ac = c.applicationContext
+            // (pehle yahan naam takra raha tha aur chat ka context panel tak kabhi nahi pahunchta tha)
+            pending = JSONObject().put("contact", contact).put("text", text).put("group", group).put("ctx", try { org.json.JSONArray(chat) } catch (e: Exception) { org.json.JSONArray() })
+            showBubble(ac)
             setState("wait")
-            ensurePanel(ctx)      // chhupkar load: jawab abhi se banne lagte hain
+            ensurePanel(ac)      // chhupkar load: jawab abhi se banne lagte hain
             pushToPanel()
         }
     }
@@ -117,14 +118,17 @@ object Overlay {
         val h = (ctx.resources.displayMetrics.heightPixels * 0.40f).toInt()
         val flags = if (shown) WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        // Chhupa hua panel bhi POORE naap ka rehta hai (sirf alpha 0 aur chhua nahi jata). Pehle 1 pixel ka tha,
+        // isliye page 1 pixel chaude par load hokar khulne par bahut bada text dikhta tha.
         val lp = WindowManager.LayoutParams(
-            if (shown) ViewGroup.LayoutParams.MATCH_PARENT else 1,
-            if (shown) h else 1,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            h,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             flags,
             PixelFormat.TRANSLUCENT
         )
         lp.gravity = Gravity.TOP   // upar: neeche ka message box aur chat dikhte rahein
+        lp.alpha = if (shown) 1f else 0f
         return lp
     }
 
@@ -134,6 +138,7 @@ object Overlay {
         if (wm == null) wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val wv = WebView(ctx)
         Web.configure(wv)
+        wv.settings.textZoom = 100   // phone ki "font size" badi hone par bhi panel ka text bada na ho
         wv.addJavascriptInterface(OverlayBridge(ctx), "AndroidOverlay")
         wv.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =

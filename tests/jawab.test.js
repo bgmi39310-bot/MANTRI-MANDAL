@@ -385,3 +385,42 @@ test("tyohar ki badhai: apne (papa, dost) pehle se chune, anjaan nahi, boss pooc
   assert.equal(g("papa"), "haan"); assert.equal(g("dost"), "haan"); assert.equal(g("boss"), "poochho"); assert.equal(g("anjaan"), "nahi");
   const c = J.newContact(st, "X", "anjaan"); c.wish = "haan"; assert.equal(J.wishPref(c), "haan");
 });
+
+test("mama ko beta nahi: rishte ki line bade ko aadar aur beta mana karti hai", () => {
+  const { st, c } = mk("mama", "Rajesh Mama");
+  assert.equal(c.call, "mama ji");
+  const l = J.relLine(c);
+  assert.match(l, /BADE/); assert.match(l, /kabhi "beta"/); assert.match(l, /mama ji/);
+  const p = J.buildPrompt(c, "Kaise ho beta", st);
+  assert.match(p.user, /\[RISHTA\] Rajesh Mama aapke mama\/mami hain/);
+  const k = mk("bachcha", "Aryan").c; assert.match(J.relLine(k), /CHHOTE/);
+  const d = mk("dost", "Rohit").c; assert.match(J.relLine(d), /barabar/);
+});
+
+test("chat ki yaad: screen ka dikha hissa jodta hai, scroll par dohrata nahi, purane ko pehchanta hai", () => {
+  const { st, c } = mk("dost", "Amit");
+  const T = Date.now();
+  const s1 = [{ o: 0, x: "Kya kar raha hai" }, { o: 1, x: "Padh raha hu" }, { o: 0, x: "Panipat ka war kab hua" }, { o: 1, x: "1526, 1556, 1761" }, { o: 0, x: "Bahut acche" }];
+  assert.equal(J.noteChat(c, s1, T), 5);
+  assert.equal(J.noteChat(c, s1, T + 1000), 0);                       // wahi screen: kuch nahi jodta
+  assert.equal(J.noteChat(c, s1.slice(1, 4), T + 2000), 0);            // upar scroll karke purana dikha: kuch nahi jodta
+  assert.equal(J.noteChat(c, s1.slice(3).concat([{ o: 0, x: "Khana kha raha hu" }]), T + 3000), 1);   // sirf naya jura
+  assert.equal(c.log.length, 6);
+  const blk = J.chatBlock(c, "Khana kha raha hu", T + 4000);
+  assert.match(blk, /Wo: Kya kar raha hai/); assert.match(blk, /Aap: 1526, 1556, 1761/);
+  assert.ok(!/Khana kha raha hu/.test(blk));                           // naya message chat mein dobara nahi
+  const p = J.buildPrompt(c, "Khana kha raha hu", st, { now: T + 4000 });
+  assert.match(p.user, /\[CHAT\]/); assert.ok(!/\[PICHHLI BAAT\]/.test(p.user));
+  assert.ok(p.user.indexOf("[CHAT]") < p.user.indexOf("[NAYA MESSAGE]"));
+});
+
+test("chat ka log din ke hisaab se aaj/kal likhta hai aur purana (3 din+) hata deta hai", () => {
+  const { c } = mk("dost", "Amit");
+  const T = Date.now();
+  J.noteChat(c, [{ o: 0, x: "purani baat" }], T - 5 * 864e5);
+  J.noteChat(c, [{ o: 0, x: "kal ki baat" }], T - 864e5);
+  J.noteChat(c, [{ o: 0, x: "aaj ki baat" }], T);
+  assert.ok(!c.log.some(r => r.x === "purani baat"));
+  const blk = J.chatBlock(c, "naya", T);
+  assert.match(blk, /-- kal --\nWo: kal ki baat/); assert.match(blk, /-- aaj --/);
+});

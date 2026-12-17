@@ -203,11 +203,23 @@
   }
 
   // ---------------------------------------------------------------- persona
+  // n: rishta kya hai, up: wo aap se bada / barabar / chhota hai (sambodhan isi se tay hota hai)
   const REL = {
-    papa: { l: "Papa", f: 9, h: 2, e: 2, len: 2, call: "papa" }, mummy: { l: "Mummy", f: 9, h: 3, e: 3, len: 2, call: "mummy" },
-    bade: { l: "Bade (dada/chacha/mama...)", f: 9, h: 2, e: 1, len: 2, call: "" }, dost: { l: "Dost", f: 3, h: 7, e: 5, len: 2, call: "" },
-    bhai: { l: "Bhai/Behen", f: 4, h: 7, e: 5, len: 2, call: "" }, rishtedar: { l: "Rishtedar", f: 8, h: 3, e: 2, len: 2, call: "" },
-    boss: { l: "Boss/Office", f: 9, h: 1, e: 1, len: 3, call: "sir" }, anjaan: { l: "Anjaan", f: 7, h: 2, e: 1, len: 2, call: "" }, other: { l: "Koi aur", f: 5, h: 4, e: 3, len: 2, call: "" }
+    papa: { l: "Papa", f: 9, h: 2, e: 2, len: 2, call: "papa", n: "papa", up: "bada" }, mummy: { l: "Mummy", f: 9, h: 3, e: 3, len: 2, call: "mummy", n: "mummy", up: "bada" },
+    bade: { l: "Bade (dada/chacha/mama...)", f: 9, h: 2, e: 1, len: 2, call: "", n: "bade rishtedar", up: "bada" },
+    mama: { l: "Mama / Mami", f: 9, h: 3, e: 2, len: 2, call: "mama ji", n: "mama/mami", up: "bada" },
+    chacha: { l: "Chacha / Chachi / Tau", f: 9, h: 3, e: 2, len: 2, call: "chacha ji", n: "chacha/chachi/tau", up: "bada" },
+    bua: { l: "Bua / Fufa / Massi / Mausa", f: 9, h: 3, e: 2, len: 2, call: "", n: "bua/fufa/massi/mausa", up: "bada" },
+    dadanana: { l: "Dada-Dadi / Nana-Nani", f: 9, h: 2, e: 2, len: 2, call: "", n: "dada-dadi/nana-nani", up: "bada" },
+    bhaiya: { l: "Bade bhai / Didi", f: 7, h: 5, e: 4, len: 2, call: "", n: "bade bhai/didi", up: "bada" },
+    teacher: { l: "Teacher / Guru", f: 9, h: 1, e: 1, len: 3, call: "sir", n: "teacher/guru", up: "bada" },
+    boss: { l: "Boss/Office", f: 9, h: 1, e: 1, len: 3, call: "sir", n: "boss/office ke", up: "bada" },
+    dost: { l: "Dost", f: 3, h: 7, e: 5, len: 2, call: "", n: "dost", up: "barabar" },
+    bhai: { l: "Bhai/Behen (barabar ke)", f: 4, h: 7, e: 5, len: 2, call: "", n: "bhai/behen", up: "barabar" },
+    jeevansathi: { l: "Patni / Pati / Partner", f: 4, h: 6, e: 5, len: 2, call: "", n: "jeevansathi", up: "barabar" },
+    chhota: { l: "Chhota bhai / Behen", f: 4, h: 7, e: 5, len: 2, call: "", n: "chhota bhai/behen", up: "chhota" },
+    bachcha: { l: "Beta / Beti (mere bachche)", f: 3, h: 6, e: 5, len: 2, call: "", n: "bachcha", up: "chhota" },
+    rishtedar: { l: "Rishtedar", f: 8, h: 3, e: 2, len: 2, call: "", n: "rishtedar", up: "aadar" }, anjaan: { l: "Anjaan", f: 7, h: 2, e: 1, len: 2, call: "", n: "anjaan", up: "ajnabi" }, other: { l: "Koi aur", f: 5, h: 4, e: 3, len: 2, call: "", n: "jaanne wale", up: "ajnabi" }
   };
   const LEN = ["", "bahut chhota", "chhota", "beech ka", "lamba"];
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -225,6 +237,16 @@
     if (p.phr.length) parts.push("shabd:" + p.phr.slice(0, 6).join("/"));
     if (p.avoid.length) parts.push("bachna:" + p.avoid.slice(0, 6).join("/"));
     return parts.join("|");
+  }
+  // AI ko saaf batao ki message bhejne wala aapka kaun hai aur aap use kya kehkar bulate ho (bade ko "beta" kabhi nahi)
+  function relLine(c) {
+    const r = REL[c.relation] || REL.other, nm = (c.name || "wo"), call = (c.call || "").trim();
+    const head = nm + " aapke " + r.n + " hain. ";
+    if (r.up === "bada") return head + "Wo aap se BADE hain. Aap unhe aadar se likho: \"aap\" bolo" + (call ? ", sambodhan \"" + call + "\"" : ", naam ya rishte ke baad \"ji\"") + ", Pranam/Ram Ram/Namaste jaise shabd. Unhe kabhi \"beta\", \"bete\", \"yaar\", \"tu\" mat kaho: \"beta\" wo aapko keh sakte hain, aap unhe nahi.";
+    if (r.up === "chhota") return head + "Wo aap se CHHOTE hain. Pyar se likho, \"tum\" ya naam chalega" + (call ? " (\"" + call + "\")" : "") + ", \"beta\" bhi keh sakte ho, par daant ya taana nahi.";
+    if (r.up === "barabar") return head + "Wo aapke barabar ke hain. Dostana \"tum/tu\" chalega" + (call ? " (\"" + call + "\")" : "") + ".";
+    if (r.up === "aadar") return head + "Aadar se \"aap\" bolo aur \"ji\" lagao. Unki umar ka andaaza mat lagao, \"beta\" mat kaho.";
+    return head + "Ab tak zyada jaan-pehchaan nahi: saaf, sabhya \"aap\" mein likho, \"beta/yaar\" mat kaho.";
   }
   // phone ke andar tez jaanch ke liye ek chhota code, jaise "f9h2e1l2"
   const personaPack = p => "f" + Math.round(p.f) + "h" + Math.round(p.h) + "e" + Math.round(p.e) + "l" + Math.round(p.l);
@@ -311,7 +333,7 @@
     const base = (name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "c"), id0 = base;
     let id = id0, n = 1; while (st.contacts[id]) id = id0 + "-" + (++n);
     relation = REL[relation] ? relation : "dost";
-    const c = { id, name, relation, call: REL[relation].call, num: "", persona: defaultPersona(relation), bday: "", canned: [], hist: [], facts: [], turns: [], summary: "", pred: [], created: Date.now() };
+    const c = { id, name, relation, call: REL[relation].call, num: "", persona: defaultPersona(relation), bday: "", canned: [], hist: [], facts: [], turns: [], log: [], summary: "", pred: [], created: Date.now() };
     st.contacts[id] = c; st.order.push(id); st.settings.last = id;
     return c;
   }
@@ -486,11 +508,43 @@
     return res;
   }
 
+  // ---------------------------------------------------------------- chat ki yaad (dono taraf ke message)
+  // Screen par jitna dikhta hai wahi milta hai; isliye har baar ka dikha hua hissa insaan ke "log" mein jodte jaate hain
+  // taaki pata rahe aaj kya baat hui, baat kahan se shuru hui aur kaunsa message purana hai.
+  function noteChat(c, ctx, now) {
+    now = now || Date.now();
+    const rows = (Array.isArray(ctx) ? ctx : []).map(r => ({ o: r && r.o ? 1 : 0, x: String((r && r.x) || "").trim().slice(0, 200) })).filter(r => r.x);
+    if (!rows.length) return 0;
+    const L = Array.isArray(c.log) ? c.log : (c.log = []), same = (a, b) => a.o === b.o && light(a.x) === light(b.x), n = rows.length;
+    for (let s = 0; s + n <= L.length; s++) { let all = true; for (let i = 0; i < n; i++) if (!same(L[s + i], rows[i])) { all = false; break; } if (all) return 0; }   // pehle se hai (scroll karke purana dekha)
+    let k = Math.min(L.length, n);
+    for (; k > 0; k--) { let ok = true; for (let i = 0; i < k; i++) if (!same(L[L.length - k + i], rows[i])) { ok = false; break; } if (ok) break; }
+    const add = rows.slice(k);
+    for (const r of add) L.push({ o: r.o, x: r.x, t: now });
+    c.log = L.filter(x => now - x.t < 3 * 864e5).slice(-40);
+    return add.length;
+  }
+  const dayWord = (t, now) => { const d = Math.round((new Date(new Date(now).toDateString()) - new Date(new Date(t).toDateString())) / 864e5); return d <= 0 ? "aaj" : d === 1 ? "kal" : d + " din pehle"; };
+  // AI ke liye: nayi baat se pehle ki chat (purani upar). Nayi baat khud shamil nahi.
+  function chatBlock(c, incoming, now) {
+    now = now || Date.now();
+    const L = (Array.isArray(c.log) ? c.log : []).slice();
+    if (L.length && !L[L.length - 1].o && light(L[L.length - 1].x) === light(incoming)) L.pop();
+    const rows = L.slice(-14);
+    if (!rows.length) return "";
+    const out = []; let prev = "";
+    for (const r of rows) { const d = dayWord(r.t, now); if (d !== prev) { out.push("-- " + d + " --"); prev = d; } out.push((r.o ? "Aap: " : "Wo: ") + r.x); }
+    const first = L.find(r => dayWord(r.t, now) === "aaj");
+    if (first && rows.length >= 8 && !rows.includes(first)) out.unshift("[aaj baat ki shuruaat: " + (first.o ? "Aap: " : "Wo: ") + first.x + "]");
+    return out.join("\n");
+  }
+
   // ---------------------------------------------------------------- AI (star 3)
   const SYSTEM = [
     "Tum ek insaan ke WhatsApp jawab likhne mein madad karne wale saathi ho. Tum khud kuch bhejte nahi, sirf jawab ke sujhav likhte ho.",
     "Likho usi insaan ki awaaz mein, [PERSONA] ke hisaab se: aadar, mazaak, emoji, lambai aur bhasha usi ki. [SHABD] mein diye gaye shabd/tukde aur [BADLAV] ke udaaharan uska andaaz batate hain.",
-    "Aapas ke riste ko dhyan mein rakho: papa/mummy/bade se zyada aadar, dost se dostana. Alag alag jawab sirf lambai aur garmjoshi mein alag ho, persona se bahar mat jao.",
+    "Jawab HAMESHA aapki (user ki) taraf se hai, us insaan ko jisne message bheja. [RISHTA] mein likha hai wo aapka kaun hai: sambodhan usi se rakho. Bade ko aap/ji/pranam, kabhi \"beta\", \"bete\", \"yaar\" nahi. Jawab lambai aur garmjoshi mein alag hon, persona se bahar nahi.",
+    "[CHAT] mein ab tak ki baat hai (purani upar; \"Aap:\" aapke bheje, \"Wo:\" uske). Jis baat ka \"Aap:\" jawab de chuka, uska dobara jawab mat likho. Sirf [NAYA MESSAGE] ka jawab do, chat ke topic ke hisaab se.",
     "KABHI jhooth ya andaaza mat likho jo us insaan ki asli zindagi ke baare mein ho (wo abhi kahan hai, kisse mila, cheez kahan rakhi, paise, sehat, plan). Agar jawab aisi jaankari par tika hai aur wo [FACTS] ya [SAAR] mein nahi hai, to \"need\" mein ek chhota Hinglish sawaal likho jo us insaan se poochha jaye, aur replies khaali ya bilkul aam rakho.",
     "Agar message aam gyan ka sawal hai (itihas, bhugol, matlab), to sahi aur saaf jawab do, aise ki dost samajh sake. Tareekh ya aankde andaaze se mat likho. Pakka na ho to jawab mein sach likho ki check karke batayenge.",
     "Agar dost Devanagari (हिंदी) mein likhe to jawab bhi Devanagari mein do; Roman mein likhe to Roman mein.",
@@ -511,8 +565,11 @@
     const facts = c.facts.map(f => ({ f, s: sim(incoming, f.q) })).filter(x => x.s >= 0.35).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.f.q + " -> " + x.f.a);
     const L = [];
     L.push("[PERSONA] " + personaCard(c));
+    L.push("[RISHTA] " + relLine(c));
     if (c.summary) L.push("[SAAR] " + c.summary);
-    if (c.turns.length) L.push("[PICHHLI BAAT]\n" + c.turns.slice(-6).map(t => (t.w === "t" ? "Dost: " : "Aap: ") + t.x).join("\n"));
+    const chat = opts.group ? "" : chatBlock(c, incoming, opts.now);
+    if (chat) L.push("[CHAT]\n" + chat);
+    else if (c.turns.length) L.push("[PICHHLI BAAT]\n" + c.turns.slice(-6).map(t => (t.w === "t" ? "Dost: " : "Aap: ") + t.x).join("\n"));
     if (facts.length) L.push("[FACTS]\n" + facts.join("\n"));
     if (p.ex.length) L.push("[BADLAV] " + p.ex.map(e => "AI ne likha \"" + e.a + "\" -> aapne badla \"" + e.b + "\"").join(" ; "));
     L.push("[SAMAY] " + DAYS[d.getDay()] + ", " + hourWord(d.getHours()));
@@ -769,7 +826,7 @@
   }
   return {
     light, skel, sim, trigKey, detect, wishPref, isGyan, isAddressed, groupLines, isDeva, toDeva, scamCheck, sensitiveCheck, translit,
-    REL, LEN, defaultPersona, personaCard, personaPack, personaUnpack, updatePersona,
+    REL, LEN, relLine, noteChat, chatBlock, defaultPersona, personaCard, personaPack, personaUnpack, updatePersona,
     createStore, freshState, newContact, removeContact, setRelation, addCanned, delCanned, addFact,
     localSuggest: localSuggestD, buildPrompt, parseAI, aiSuggest, learn, parseWhatsApp, importChat,
     canCallAI, aiLeft, stats, noteLocal, today, SYSTEM, todayCards, dismissCard, bdayOptions, seal, unseal, mergeState

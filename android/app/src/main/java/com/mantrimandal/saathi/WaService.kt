@@ -14,6 +14,8 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.os.Handler
+import android.os.Looper
 
 /**
  * WhatsApp ki chat screen padhta hai. Mera Rakshak chalu ho to aapke chune hue apps ka text bhi (packageNames pakka hai, finance apps kabhi nahi).
@@ -52,71 +54,104 @@ class WaService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    private val main = Handler(Looper.getMainLooper())
+    private var lastScroll = 0L
+    private var candKey = ""
+    private var candAt = 0L
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
+        // Scroll karte samay purane message bottom par aate hain: unka jawab banana nahi hai.
+        if (pkg in PKGS && event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) { lastScroll = System.currentTimeMillis(); return }
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != pkg) return
         if (pkg in PKGS) scan(root, pkg)
         else if (pkg in Rakshak.APPS) Rakshak.onEvent(this, pkg, root)   // Mera Rakshak: sirf aapke chune apps
     }
 
-    private fun scan(root: AccessibilityNodeInfo, pkg: String) {
-        val msgs = root.findAccessibilityNodeInfosByViewId("$pkg:id/message_text")
-        if (msgs.isNullOrEmpty()) return
+    private class Row(val r: Rect, val text: String, val out: Boolean, val who: String)
 
-        // Screen par sabse neeche dikhne wala message
-        val r = Rect()
-        val best = Rect()
-        var bottom: AccessibilityNodeInfo? = null
-        var bestTop = Int.MIN_VALUE
-        for (n in msgs) {
-            n.getBoundsInScreen(r)
-            if (r.bottom > 0 && r.top > bestTop) {
-                bestTop = r.top
-                bottom = n
-                best.set(r)
-            }
-        }
-        val node = bottom ?: return
-        val text = node.text?.toString()?.trim().orEmpty()
-        if (text.isEmpty()) return
-
-        // Aapka bheja hua message dayein taraf shuru hota hai, dost ka baayein. (Andaaza hai, phone par jaanch zaroori)
+    /**
+     * Screen par dikhne wale saare message, upar se neeche. Aapka bheja hua aur dost ka alag pehchanne ke liye:
+     * (1) us message ke paas 'status' (tick) ho to aapka; (2) time ('date') ka kinara dayein ho to aapka;
+     * (3) kuch na mile to message ka baayan kinara (andaaza, tablet par bhi chale isliye bada hissa chhoda).
+     */
+    private fun readRows(root: AccessibilityNodeInfo, pkg: String): List<Row> {
         val width = resources.displayMetrics.widthPixels
-        val outgoing = best.left > width * 0.18f
-        if (outgoing) {
-            lastKey = ""
-            Overlay.hide()
-            return
-        }
-
-        val name = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_name")
-            ?.firstOrNull()?.text?.toString().orEmpty()
-        val key = "$name|$text"
-        if (key == lastKey) return
-        lastKey = key
-        // Group ka andaaza: header ke neeche 'You, Ram, Shyam' jaisa list (online / last seen / typing nahi)
-        val status = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_status")
-            ?.firstOrNull()?.text?.toString().orEmpty()
-        val group = status.contains(",") && !Regex("online|last seen|typing|ऑनलाइन", RegexOption.IGNORE_CASE).containsMatchIn(status)
-        // Screen par dikh rahi pichhli baatein: kaun bola, kisne bola (group mein jawab sahi dene ke liye)
-        val ctx = JSONArray()
+        fun boxes(id: String): List<Rect> = (root.findAccessibilityNodeInfosByViewId("$pkg:id/$id") ?: emptyList()).map { n -> Rect().also { n.getBoundsInScreen(it) } }
+        val ticks = boxes("status")
+        val dates = boxes("date")
         val names = (root.findAccessibilityNodeInfosByViewId("$pkg:id/name_in_group_tv") ?: emptyList()).mapNotNull { n ->
             val rr = Rect(); n.getBoundsInScreen(rr)
             val t = n.text?.toString()?.trim()
             if (t.isNullOrEmpty()) null else Pair(rr, t)
         }
-        val rows = msgs.mapNotNull { n ->
+        val raw = (root.findAccessibilityNodeInfosByViewId("$pkg:id/message_text") ?: emptyList()).mapNotNull { n ->
             val rr = Rect(); n.getBoundsInScreen(rr)
             val t = n.text?.toString()?.trim().orEmpty()
             if (t.isEmpty() || rr.bottom <= 0) null else Pair(rr, t)
         }.sortedBy { it.first.top }
-        for ((rr, t) in rows.takeLast(10)) {
-            val out = rr.left > width * 0.18f
+        return raw.mapIndexed { i, (rr, t) ->
+            val limit = if (i + 1 < raw.size) raw[i + 1].first.top - 4 else Int.MAX_VALUE
+            val mine = { b: Rect -> b.top >= rr.top - 8 && b.top < limit }
+            val tick = ticks.any(mine)
+            val date = dates.filter(mine).maxOfOrNull { it.right }
+            val out = when {
+                tick -> true
+                date != null -> date > width * 0.90f || rr.left > width * 0.30f
+                else -> rr.left > width * 0.18f
+            }
             val who = if (out) "" else names.filter { it.first.bottom <= rr.top + 8 && rr.top - it.first.bottom < 160 }.maxByOrNull { it.first.bottom }?.second ?: ""
-            ctx.put(JSONObject().put("o", if (out) 1 else 0).put("w", who).put("x", t.take(200)))
+            Row(rr, t, out, who)
         }
-        Overlay.onMessage(applicationContext, name, text, group, ctx.toString())
+    }
+
+    /** Message list upar ki taraf scroll hui hai? (neeche aur message baaki hain). Tab ka bottom message "naya" nahi hai. */
+    private fun scrolledUp(n: AccessibilityNodeInfo): Boolean {
+        var p = n.parent
+        var hops = 0
+        while (p != null && hops < 8) {
+            if (p.isScrollable) return p.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id }
+            p = p.parent; hops++
+        }
+        return false
+    }
+
+    private fun scan(root: AccessibilityNodeInfo, pkg: String) {
+        val rows = readRows(root, pkg)
+        if (rows.isEmpty()) return
+        val last = rows.last()
+        // Sabse neeche ka message aapka ho to kuch nahi karna (aap jawab de chuke ho)
+        if (last.out) { lastKey = ""; candKey = ""; Overlay.hide(); return }
+
+        val name = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_name")
+            ?.firstOrNull()?.text?.toString().orEmpty()
+        val key = "$name|${last.text}"
+        if (key == lastKey) return
+
+        // Scroll abhi hui ya list upar ki taraf hai: ye purana message hai, jawab nahi banana
+        val now = System.currentTimeMillis()
+        if (now - lastScroll < 1200) { main.postDelayed({ rootInActiveWindow?.let { r -> if (r.packageName?.toString() == pkg) scan(r, pkg) } }, 1300); return }
+        val bottomNode = (root.findAccessibilityNodeInfosByViewId("$pkg:id/message_text") ?: emptyList()).firstOrNull()
+        if (bottomNode != null && scrolledUp(bottomNode)) return
+
+        // Naya message tabhi maano jab wo ~0.8 second tak wahi bottom par tika rahe (scroll/animation mein chhalak na jaye)
+        if (key != candKey) {
+            candKey = key; candAt = now
+            main.postDelayed({ rootInActiveWindow?.let { r -> if (r.packageName?.toString() == pkg) scan(r, pkg) } }, 850)
+            return
+        }
+        if (now - candAt < 700) return
+        lastKey = key
+
+        // Group ka andaaza: header ke neeche 'You, Ram, Shyam' jaisa list (online / last seen / typing nahi)
+        val status = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_status")
+            ?.firstOrNull()?.text?.toString().orEmpty()
+        val group = status.contains(",") && !Regex("online|last seen|typing|ऑनलाइन", RegexOption.IGNORE_CASE).containsMatchIn(status)
+        // Screen par dikh rahi pichhli baatein (dono taraf ki): kaun bola, kisne bola
+        val ctx = JSONArray()
+        for (row in rows.takeLast(12)) ctx.put(JSONObject().put("o", if (row.out) 1 else 0).put("w", row.who).put("x", row.text.take(200)))
+        Overlay.onMessage(applicationContext, name, last.text, group, ctx.toString())
     }
 
     private fun waRoot(): Pair<AccessibilityNodeInfo, String>? {
