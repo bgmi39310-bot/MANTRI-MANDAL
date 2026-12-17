@@ -389,6 +389,12 @@
       : ["Janmdin mubarak ho" + (call ? " " + call : "") + "! 🎂", "Happy Birthday! 🎉"];
     return a.map(t => emo ? t : stripEmoji(t));
   }
+  /** Tyohar ki badhai: haan (apna), poochho, nahi. Khud tay na kiya ho to rishte se. */
+  function wishPref(c) {
+    if (c && (c.wish === "haan" || c.wish === "poochho" || c.wish === "nahi")) return c.wish;
+    const r = c && c.relation;
+    return ["papa", "mummy", "bade", "bhai", "rishtedar", "dost"].includes(r) ? "haan" : r === "boss" ? "poochho" : "nahi";
+  }
   function todayCards(st, now) {
     const d = new Date(now || Date.now()), md = pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()), yr = d.getFullYear(), done = st.settings.wishDone || {}, out = [];
     for (const id of st.order) {
@@ -396,7 +402,7 @@
       if (c && c.bday === md && !done["b:" + id + ":" + yr]) out.push({ key: "b:" + id + ":" + yr, cid: id, kind: "bday", title: "🎂 Aaj " + c.name + " ka janmdin hai", opts: bdayOptions(c) });
     }
     const f = FEST[md];
-    if (f && !done["f:" + md + ":" + yr]) out.push({ key: "f:" + md + ":" + yr, cid: "", kind: "fest", title: "🎉 Aaj " + f[0] + " hai", opts: f[1] });
+    if (f && !done["f:" + md + ":" + yr]) out.push({ key: "f:" + md + ":" + yr, cid: "", kind: "fest", title: "🎉 Aaj " + f[0] + " hai", name: f[0], opts: f[1] });
     return out;
   }
   function dismissCard(st, key) { st.settings.wishDone = st.settings.wishDone || {}; st.settings.wishDone[key] = 1; const ks = Object.keys(st.settings.wishDone); if (ks.length > 60) for (const k of ks.slice(0, ks.length - 40)) delete st.settings.wishDone[k]; }
@@ -762,7 +768,7 @@
     return r;
   }
   return {
-    light, skel, sim, trigKey, detect, isGyan, isAddressed, groupLines, isDeva, toDeva, scamCheck, sensitiveCheck, translit,
+    light, skel, sim, trigKey, detect, wishPref, isGyan, isAddressed, groupLines, isDeva, toDeva, scamCheck, sensitiveCheck, translit,
     REL, LEN, defaultPersona, personaCard, personaPack, personaUnpack, updatePersona,
     createStore, freshState, newContact, removeContact, setRelation, addCanned, delCanned, addFact,
     localSuggest: localSuggestD, buildPrompt, parseAI, aiSuggest, learn, parseWhatsApp, importChat,

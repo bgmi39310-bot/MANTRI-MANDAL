@@ -109,6 +109,71 @@
       h("p", { class: "hint", text: "Sach: reel ke video ke andar kya hai, ye app nahi dekh sakta, sirf caption aur likha hua text. Aur aap Accessibility band karke ise rok sakte ho. Ye madadgaar hai, taala nahi." }));
   }
 
+
+  // ---------- Tyohar ka badhai card: ek baar poochho, "apne" logon ko pehle se chuna hua
+  function drawCard(title, text, sign) {
+    const cv = document.createElement("canvas"); cv.width = 720; cv.height = 720; const g = cv.getContext("2d");
+    let hsh = 0; for (const ch of title) hsh = (hsh * 31 + ch.charCodeAt(0)) % 360;
+    const gr = g.createLinearGradient(0, 0, 720, 720); gr.addColorStop(0, "hsl(" + hsh + ",70%,45%)"); gr.addColorStop(1, "hsl(" + ((hsh + 50) % 360) + ",75%,30%)");
+    g.fillStyle = gr; g.fillRect(0, 0, 720, 720);
+    g.fillStyle = "rgba(255,255,255,.10)"; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(80 + (i * 97) % 640, 60 + (i * 211) % 620, 40 + (i * 13) % 50, 0, 7); g.fill(); }
+    g.fillStyle = "#fff"; g.textAlign = "center";
+    g.font = "120px serif"; g.fillText("🎉", 360, 190);
+    g.font = "bold 58px system-ui,'Noto Sans Devanagari',sans-serif"; g.fillText(title, 360, 300, 640);
+    g.font = "34px system-ui,'Noto Sans Devanagari',sans-serif";
+    const words = String(text).replace(/[🎉🙏🇮🇳]/gu, "").trim().split(/\s+/); let line = "", y = 380;
+    for (const w of words) { const t = line ? line + " " + w : w; if (g.measureText(t).width > 600 && line) { g.fillText(line, 360, y); y += 48; line = w; } else line = t; }
+    if (line) g.fillText(line, 360, y);
+    if (sign) { g.font = "italic 36px system-ui,'Noto Sans Devanagari',sans-serif"; g.fillText("— " + sign, 360, 640); }
+    return cv;
+  }
+
+  function festFlow(k, cd) {
+    const { h, btn, toast, st, save } = k, J = k.J;
+    const sign = String(st.settings.myNames || "").split(",")[0].trim();
+    const title = "Shubh " + (cd.name || "Tyohar");
+    const cap = h("textarea", { rows: 2, maxlength: 300, "aria-label": "Badhai ka sandesh", style: "width:100%" }); cap.value = cd.opts[0] || "";
+    const prev = h("img", { alt: "Badhai card", style: "width:100%;max-width:320px;border-radius:14px;display:block;margin:6px auto" });
+    const redraw = () => { prev.src = drawCard(title, cap.value, sign).toDataURL("image/jpeg", 0.85); };
+    cap.addEventListener("input", redraw); redraw();
+    const WL = { haan: "✅ Apna (hamesha poochhe bina)", poochho: "❔ Har baar poochho", nahi: "🚫 Kabhi nahi" };
+    const rows = st.order.map(id => st.contacts[id]).filter(Boolean).map(c => {
+      const pref = J.wishPref(c), has = !!(c.num || "").replace(/\D/g, "");
+      const cb = h("input", { type: "checkbox", "aria-label": c.name }); cb.checked = pref === "haan" && has; cb.disabled = !has;
+      const sel = h("select", { "aria-label": c.name + " ke liye badhai", onchange: () => { c.wish = sel.value; save(); if (sel.value !== "haan") cb.checked = false; else if (has) cb.checked = true; upd(); } }, Object.entries(WL).map(([v, t]) => h("option", { value: v, text: t })));
+      sel.value = pref; cb.addEventListener("change", upd);
+      return { c, cb, el: h("div", { class: "js-item", style: "display:block" }, h("label", { class: "toggle" }, cb, h("span", { text: c.name + (has ? "" : " (number nahi, Saathi mein number daalo)") })), sel) };
+    });
+    const go = h("div", {}), queue = h("div", {});
+    let picked = [];
+    function upd() {
+      picked = rows.filter(r => r.cb.checked).map(r => r.c);
+      go.replaceChildren(h("p", { class: "hint", text: picked.length ? "Ye card " + picked.length + " logon ko jayega: " + picked.map(c => c.name).join(", ") + "." : "Kisi ko nahi chuna." }),
+        picked.length ? btn("✅ Haan, shuru karo (har chat mein card taiyar milega)", "main", start) : null);
+    }
+    function start() {
+      let i = 0; const data = drawCard(title, cap.value, sign).toDataURL("image/jpeg", 0.85);
+      const step = () => {
+        queue.replaceChildren();
+        if (i >= picked.length) { J.dismissCard(st, cd.key); save(); queue.append(h("p", { class: "hint", text: "✅ Sab ho gaya. Bhejna har chat mein aap hi ne dabaya." })); return; }
+        const c = picked[i], num = c.num.replace(/\D/g, "");
+        queue.append(h("div", { class: "js-card" }, h("b", { text: (i + 1) + "/" + picked.length + " · " + c.name }),
+          h("div", { class: "js-bar" },
+            btn("📤 " + c.name + " ki chat kholo", "main", () => {
+              if (window.Android && Android.shareCard) { Android.shareCard(data, cap.value, num); }
+              else { window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(cap.value), "_blank", "noopener"); toast("Card nahi, sirf sandesh. Card ko niche se save karke jodo."); }
+              i++; setTimeout(step, 600);
+            }), btn("Chhodo", "ghost", () => { i++; step(); }))));
+      };
+      step();
+    }
+    upd();
+    return h("div", { class: "js-card", style: "border-color:var(--go2)" }, h("h3", { text: "🎨 " + title + " ka card" }), prev,
+      h("label", { class: "js-field" }, "Sandesh (badal sakte ho)"), cap,
+      h("label", { class: "js-field" }, "Kisko bhejna hai? (apne pehle se chune hue hain)"), ...rows.map(r => r.el), go, queue,
+      h("div", { class: "js-bar" }, btn("⬇️ Card save karo", "ghost", () => { const a = h("a", { href: drawCard(title, cap.value, sign).toDataURL("image/jpeg", 0.9), download: "badhai-card.jpg" }); a.click(); })));
+  }
+
   /** Locked backup ko 7 din se zyada ho jaye to ek baar yaad dilao. */
   function nudge(toast, hasData) {
     try {
@@ -118,5 +183,5 @@
   }
   const markBackup = () => { try { localStorage.setItem(BK, String(Date.now())); } catch (e) { /* band */ } };
 
-  window.mmTools = { accs, nudge, markBackup, addNote };
+  window.mmTools = { accs, nudge, markBackup, addNote, festFlow };
 })();

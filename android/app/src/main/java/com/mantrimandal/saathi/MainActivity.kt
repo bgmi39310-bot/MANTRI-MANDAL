@@ -128,6 +128,40 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun rakshakClear() { Rakshak.clear(a) }
 
+        /**
+         * Badhai card ke saath us number ki WhatsApp chat kholta hai. Card pehle se jura hota hai, par Send aap khud dabate ho.
+         * (Android 10+ par tasveer Pictures/Mantrimandal mein rakhi jati hai.)
+         */
+        @JavascriptInterface
+        fun shareCard(dataUrl: String, caption: String, num: String) {
+            a.runOnUiThread {
+                try {
+                    val bytes = android.util.Base64.decode(dataUrl.substringAfter(","), android.util.Base64.DEFAULT)
+                    val v = android.content.ContentValues()
+                    v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "badhai-" + System.currentTimeMillis() + ".jpg")
+                    v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    if (android.os.Build.VERSION.SDK_INT >= 29) v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Mantrimandal")
+                    val uri = a.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)
+                    if (uri == null || android.os.Build.VERSION.SDK_INT < 29) {
+                        // purane Android par tasveer nahi: sirf sandesh ke saath chat kholo
+                        a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(caption))))
+                        return@runOnUiThread
+                    }
+                    a.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    val i = Intent(Intent.ACTION_SEND)
+                    i.type = "image/jpeg"
+                    i.putExtra(Intent.EXTRA_STREAM, uri)
+                    i.putExtra(Intent.EXTRA_TEXT, caption)
+                    i.putExtra("jid", num + "@s.whatsapp.net")
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    i.setPackage("com.whatsapp")
+                    try { a.startActivity(i) } catch (e: Exception) { i.setPackage(null); a.startActivity(Intent.createChooser(i, "Badhai bhejo")) }
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(a, "Card nahi khul paya", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
         @JavascriptInterface
         fun setBubble(on: Boolean) {
             Prefs.setBubble(a, on)

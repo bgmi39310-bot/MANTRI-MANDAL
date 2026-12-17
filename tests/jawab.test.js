@@ -379,3 +379,9 @@ test("Devanagari mein likhe to tayyar jawab bhi Devanagari mein", () => {
   assert.ok(J.localSuggest(c, "Ram Ram bhai", st, Date.now()).opts[0].text.includes("Ram"));
   assert.equal(J.toDeva("Kuch ajeeb shabd xyzq"), "Kuch ajeeb shabd xyzq");
 });
+
+test("tyohar ki badhai: apne (papa, dost) pehle se chune, anjaan nahi, boss poochho", () => {
+  const st = J.freshState(), g = r => J.wishPref(J.newContact(st, r, r));
+  assert.equal(g("papa"), "haan"); assert.equal(g("dost"), "haan"); assert.equal(g("boss"), "poochho"); assert.equal(g("anjaan"), "nahi");
+  const c = J.newContact(st, "X", "anjaan"); c.wish = "haan"; assert.equal(J.wishPref(c), "haan");
+});

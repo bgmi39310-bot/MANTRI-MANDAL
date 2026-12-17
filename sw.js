@@ -1,6 +1,6 @@
 // sw.js: app ki files phone mein rakhta hai taaki net na ho tab bhi khule.
 // Naya version dena ho to neeche VERSION badlo, warna purana app dikhta rahega.
-const VERSION = "mm-v8";
+const VERSION = "mm-v9";
 const SHELL = [
   "./", "index.html", "mantri.css", "jawab.css", "manifest.json",
   "m-github.js", "m-ai.js", "m-chat.js", "m-build.js", "m-ghui.js", "m-sync.js", "app.js", "pro.js",

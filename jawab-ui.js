@@ -115,7 +115,7 @@
       ui.today.append(h("div", { class: "js-card", style: "border-color:var(--go2)" }, h("h3", { text: cd.title }),
         h("p", { class: "hint", text: cd.cid ? "Ek tap mein jawab box mein aa jata hai. Bhejna aap karoge." : "Kisi ko bhejna ho to chuno, phir us insaan ko chuno." }),
         h("div", { class: "js-opts" }, cd.opts.map(t => h("button", { type: "button", class: "js-opt", onclick: () => useCard(cd, t) }, h("span", { class: "t", text: t })))),
-        h("div", { class: "js-bar" }, btn("Aaj ke liye chhodo", "ghost", () => { J.dismissCard(st, cd.key); save(); renderToday(); }))));
+        h("div", { class: "js-bar" }, cd.kind === "fest" && window.mmTools ? btn("🎨 Card banao aur bhejo", "main", ev => { const w = ev.target.closest(".js-card"); if (!w.querySelector(".fest-flow")) { const f = window.mmTools.festFlow({ h, btn, toast, st, save, J }, cd); f.classList.add("fest-flow"); w.append(f); } }) : null, btn("Aaj ke liye chhodo", "ghost", () => { J.dismissCard(st, cd.key); save(); renderToday(); }))));
     }
   }
   function useCard(cd, t) {
@@ -297,11 +297,13 @@
     const len = h("select", { "aria-label": "Jawab ki lambai", onchange: () => { p.l = +len.value; save(); preview(); } }, [1, 2, 3, 4].map(i => h("option", { value: i, text: J.LEN[i] })));
     len.value = String(Math.round(p.l));
     const bd = h("input", { type: "date", value: c.bday ? "2000-" + c.bday : "", "aria-label": "Janmdin", onchange: () => { c.bday = bd.value ? bd.value.slice(5) : ""; save(); renderToday(); } });
+    const wishSel = h("select", { "aria-label": "Tyohar ki badhai", onchange: () => { c.wish = wishSel.value; save(); } }, [["haan", "✅ Apna: card pehle se chuna hua"], ["poochho", "❔ Har baar poochho"], ["nahi", "🚫 Kabhi nahi"]].map(([v, t]) => h("option", { value: v, text: t })));
+    wishSel.value = J.wishPref(c);
     const lang = h("select", { "aria-label": "Bhasha", onchange: () => { p.lang = lang.value; save(); preview(); } }, [["hinglish", "Hinglish"], ["hindi", "Hindi (devanagari)"], ["english", "English"]].map(([v, t]) => h("option", { value: v, text: t })));
     lang.value = p.lang;
     const open1 = h("input", { value: p.open || "", placeholder: "jaise: Pranam papa", maxlength: 30, "aria-label": "Shuru ka shabd", oninput: () => { p.open = open1.value.trim(); p.openLocked = !!p.open; save(); preview(); } });
     const avoid = h("input", { value: (p.avoid || []).join(", "), placeholder: "jaise: shaadi, naukri, paisa", maxlength: 120, "aria-label": "In topics se bachna", oninput: () => { p.avoid = avoid.value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 12); save(); preview(); } });
-    box.append(acc("👤 " + c.name + " ke baare mein", h("label", { class: "js-field" }, "Naam", name), h("label", { class: "js-field" }, "Rishta", rel), h("label", { class: "js-field" }, "Aap unhe kya bulate ho", call), h("label", { class: "js-field" }, "WhatsApp number (seedha unki chat kholne ke liye)", num), h("label", { class: "js-field" }, "Janmdin (us din badhai ka sujhav aayega)", bd),
+    box.append(acc("👤 " + c.name + " ke baare mein", h("label", { class: "js-field" }, "Naam", name), h("label", { class: "js-field" }, "Rishta", rel), h("label", { class: "js-field" }, "Aap unhe kya bulate ho", call), h("label", { class: "js-field" }, "WhatsApp number (seedha unki chat kholne ke liye)", num), h("label", { class: "js-field" }, "Janmdin (us din badhai ka sujhav aayega)", bd), h("label", { class: "js-field" }, "Tyohar ki badhai (card)", wishSel),
       slider("Aadar (0 dostana, 10 bahut adab)", () => p.f, v => p.f = v), slider("Mazaak", () => p.h, v => p.h = v), slider("Emoji", () => p.e, v => p.e = v),
       h("label", { class: "js-field" }, "Jawab ki lambai", len), h("label", { class: "js-field" }, "Bhasha", lang), h("label", { class: "js-field" }, "Shuru ka shabd (aapke jawabon se khud seekhta hai)", open1), h("label", { class: "js-field" }, "In baaton par jawab khud na bane", avoid),
       h("label", { class: "js-field" }, "Persona card (AI ko yahi chhota text jata hai)"), previewEl,
