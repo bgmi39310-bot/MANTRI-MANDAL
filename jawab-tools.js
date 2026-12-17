@@ -62,7 +62,50 @@
         if (box) { box.value = c.name + " (" + (k.REL[c.relation] ? k.REL[c.relation].l : "dost") + ") ke liye ek chhota sundar badhai ka page banao."; box.dispatchEvent(new Event("input")); }
         const nav = document.querySelector("nav button"); if (nav) nav.click();
       }))));
+    const rk = rakshak(k); if (rk) out.unshift(rk);
     return out;
+  }
+
+  // ---------- Mera Rakshak (sirf Android app ke andar dikhta hai)
+  function rakshak(k) {
+    const A = window.Android; if (!A || !A.rakshakGet) return null;
+    const { h, acc, btn, toast } = k;
+    let d; try { d = JSON.parse(A.rakshakGet()); } catch (e) { return null; }
+    const cfg = d.cfg, save = () => { try { A.rakshakSet(JSON.stringify(cfg)); } catch (e) { toast("Save nahi hua."); } };
+    const on = h("input", { type: "checkbox" }); on.checked = !!cfg.on; on.onchange = () => { cfg.on = on.checked; save(); if (cfg.on && !d.a11y) toast("Pehle Accessibility chalu karo (Android app wale hisse mein)."); };
+    const lv = h("select", { "aria-label": "Rokne ka star", onchange: () => { cfg.level = +lv.value; save(); } },
+      [[1, "1 · Sirf batao (kuch band nahi)"], [2, "2 · Khud skip / peeche karo"], [3, "3 · Skip + lagataar 5 baar to 10 minute ka break"]].map(([v, t]) => h("option", { value: v, text: t })));
+    lv.value = String(cfg.level || 2);
+    const apps = h("div", {}, Object.entries(d.apps).map(([pkg, name]) => {
+      const cb = h("input", { type: "checkbox" }); cb.checked = cfg.apps.includes(pkg);
+      cb.onchange = () => { cfg.apps = cfg.apps.filter(x => x !== pkg); if (cb.checked) cfg.apps.push(pkg); save(); };
+      return h("label", { class: "toggle" }, cb, h("span", { text: name }));
+    }));
+    const reason = h("textarea", { rows: 3, maxlength: 200, placeholder: "Apne shabdon mein likho: main ye kyun chhodna chahta hoon… (rukne ke waqt yahi dikhega)", "aria-label": "Meri wajah", style: "width:100%", oninput: () => { cfg.reason = reason.value.trim(); save(); } });
+    reason.value = cfg.reason || "";
+    const words = h("input", { type: "text", placeholder: "Apne shabd, comma se alag (jaise: shabd1, shabd2)", "aria-label": "Apne shabd", style: "width:100%", onchange: () => { cfg.words = words.value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 40); save(); } });
+    words.value = (cfg.words || []).join(", ");
+    // pichhle 7 din ki report (sirf ginti)
+    const days = Object.keys(d.stats || {}).sort().slice(-7), sum = { hit: 0, skip: 0, ok: 0, bad: 0 }, byApp = {}, byHour = {};
+    for (const day of days) { const o = d.stats[day]; for (const x of Object.keys(sum)) sum[x] += o[x] || 0; for (const [a, n] of Object.entries(o.hit_app || {})) byApp[a] = (byApp[a] || 0) + n; for (const [hh, n] of Object.entries(o.hours || {})) byHour[hh] = (byHour[hh] || 0) + n; }
+    const top = obj => Object.entries(obj).sort((a, b) => b[1] - a[1])[0];
+    const ta = top(byApp), th = top(byHour);
+    const rep = h("div", { class: "hint", style: "white-space:pre-wrap" }, sum.hit
+      ? "Pichhle 7 din: " + sum.hit + " baar roka (skip " + sum.skip + ")\nSahi roka " + sum.ok + " · Galat roka " + sum.bad + "\nSabse zyada: " + (ta ? (d.apps[ta[0]] || ta[0]) : "-") + (th ? " · sabse kamzor waqt " + th[0] + " baje ke aaspaas" : "")
+      : "Abhi tak kuch nahi roka. Ye achhi baat hai ya abhi chalu hi nahi hua.");
+    let t = 0, wipe;
+    wipe = btn("🗑️ Sab ginti mita do", "danger", () => { if (Date.now() - t > 3000) { t = Date.now(); wipe.textContent = "Pakka? Phir dabao"; setTimeout(() => { wipe.textContent = "🗑️ Sab ginti mita do"; t = 0; }, 3000); return; } A.rakshakClear(); toast("Mita diya."); rep.textContent = "Mita diya."; });
+    return acc("🛡️ Mera Rakshak (galat cheez se bachaav)",
+      h("p", { class: "hint", text: "Aapke chune apps mein galat cheez (jaise porn) ke shabd dikhein to ye aapko rokta hai. Screenshot ya video nahi dekhta. Text save nahi karta, sirf ginti. PhonePe, bank aur password wale apps kabhi nahi padhta. Sab kuch sirf is phone mein rehta hai." }),
+      h("label", { class: "toggle" }, on, h("span", { text: "🛡️ Rakshak chalu" })),
+      h("label", { class: "js-field" }, "Rokne ka star"), lv,
+      h("label", { class: "js-field" }, "Kin apps par nazar rakhni hai"), apps,
+      h("label", { class: "js-field" }, "Meri wajah (rukte waqt dikhegi)"), reason,
+      h("label", { class: "js-field" }, "Apne shabd jo bhi rokne hain"), words,
+      h("p", { class: "hint", text: "Rukne par \"👍 Sahi roka\" ya \"👎 Galat roka\" dabao. Galat dabane par wo shabd aage nahi pakdega." }),
+      h("label", { class: "js-field" }, "Hafte ki report"), rep, wipe,
+      h("p", { class: "hint", text: "Sabse pakka upay: Phone Settings → Private DNS mein ye likho: adult-filter-dns.cleanbrowsing.org. Isse poore phone par adult sites band ho jati hain, kisi bhi app mein." }),
+      h("p", { class: "hint", text: "Sach: reel ke video ke andar kya hai, ye app nahi dekh sakta, sirf caption aur likha hua text. Aur aap Accessibility band karke ise rok sakte ho. Ye madadgaar hai, taala nahi." }));
   }
 
   /** Locked backup ko 7 din se zyada ho jaye to ek baar yaad dilao. */

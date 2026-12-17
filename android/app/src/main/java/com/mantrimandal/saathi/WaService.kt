@@ -8,7 +8,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
- * WhatsApp ki chat screen padhta hai (aur sirf WhatsApp ki, accessibility_service.xml mein packageNames pakka hai).
+ * WhatsApp ki chat screen padhta hai. Mera Rakshak chalu ho to aapke chune hue apps ka text bhi (packageNames pakka hai, finance apps kabhi nahi).
  * - Sabse neeche ka message dost ka ho to Overlay ko batata hai.
  * - fill(): message box mein text bharta hai.
  * - send(): Send button dabata hai. Ye sirf overlay mein user ki pushti ke baad bulaya jata hai.
@@ -44,10 +44,10 @@ class WaService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
-        if (pkg !in PKGS) return
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != pkg) return
-        scan(root, pkg)
+        if (pkg in PKGS) scan(root, pkg)
+        else if (pkg in Rakshak.APPS) Rakshak.onEvent(this, pkg, root)   // Mera Rakshak: sirf aapke chune apps
     }
 
     private fun scan(root: AccessibilityNodeInfo, pkg: String) {

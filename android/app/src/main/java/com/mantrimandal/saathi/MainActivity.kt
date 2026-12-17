@@ -114,6 +114,21 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun rakshakGet(): String {
+            val o = JSONObject().put("cfg", Rakshak.cfg(a)).put("stats", Rakshak.stats(a)).put("a11y", WaService.isOn())
+                .put("overlay", Settings.canDrawOverlays(a))
+            val apps = JSONObject()
+            for ((k, v) in Rakshak.APPS) apps.put(k, v)
+            return o.put("apps", apps).toString()
+        }
+
+        @JavascriptInterface
+        fun rakshakSet(json: String): Boolean = try { Rakshak.set(a, json); true } catch (e: Exception) { false }
+
+        @JavascriptInterface
+        fun rakshakClear() { Rakshak.clear(a) }
+
+        @JavascriptInterface
         fun setBubble(on: Boolean) {
             Prefs.setBubble(a, on)
             if (!on) Overlay.hide()

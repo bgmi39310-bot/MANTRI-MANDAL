@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mantrimandal Saathi</string>
-    <string name="a11y_desc">Sirf WhatsApp ki chat screen padhta hai taaki aapko jawab ke sujhav dikha sake. Message khud nahi bhejta; bhejna aapki pushti ke baad hi hota hai. Baaki apps ki screen nahi padhta.</string>
+    <string name="a11y_desc">WhatsApp ki chat screen padhta hai taaki jawab ke sujhav dikha sake. Message khud nahi bhejta; bhejna aapki pushti ke baad hi hota hai. Agar aap Mera Rakshak chalu karo to sirf aapke chune hue apps (Instagram, YouTube, Chrome waghera) ka dikhne wala text galat cheez ke liye dekhta hai. Screenshot ya text save nahi hota. PhonePe, bank ya password wale apps kabhi nahi padhe jate.</string>
 </resources>

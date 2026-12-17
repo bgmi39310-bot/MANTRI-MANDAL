@@ -14,4 +14,10 @@ object Prefs {
     fun setBubble(c: Context, on: Boolean) {
         p(c).edit().putBoolean("bubble", on).apply()
     }
+
+    // Mera Rakshak: setting aur ginti. Sirf is phone par, cloud mein kabhi nahi.
+    fun rk(c: Context): String = p(c).getString("rk", "") ?: ""
+    fun setRk(c: Context, v: String) { p(c).edit().putString("rk", v).apply() }
+    fun rks(c: Context): String = p(c).getString("rks", "") ?: ""
+    fun setRks(c: Context, v: String) { p(c).edit().putString("rks", v).apply() }
 }
