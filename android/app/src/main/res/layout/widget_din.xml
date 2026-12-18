@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_bg">
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:text="Mera Din" />
+    <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#BFD0FF" android:textSize="12sp" android:paddingBottom="4dp" />
+    <LinearLayout android:id="@+id/w_r0" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+        <TextView android:id="@+id/w_t0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="2" android:paddingTop="4dp" android:paddingBottom="4dp" />
+        <TextView android:id="@+id/w_b0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hua" android:textColor="#1B2A4E" android:textStyle="bold" android:textSize="13sp" android:background="#FFFFFFFF" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="6dp" android:paddingBottom="6dp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+        <TextView android:id="@+id/w_t1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="2" android:paddingTop="4dp" android:paddingBottom="4dp" />
+        <TextView android:id="@+id/w_b1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hua" android:textColor="#1B2A4E" android:textStyle="bold" android:textSize="13sp" android:background="#FFFFFFFF" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="6dp" android:paddingBottom="6dp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+        <TextView android:id="@+id/w_t2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="2" android:paddingTop="4dp" android:paddingBottom="4dp" />
+        <TextView android:id="@+id/w_b2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hua" android:textColor="#1B2A4E" android:textStyle="bold" android:textSize="13sp" android:background="#FFFFFFFF" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="6dp" android:paddingBottom="6dp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+        <TextView android:id="@+id/w_t3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="2" android:paddingTop="4dp" android:paddingBottom="4dp" />
+        <TextView android:id="@+id/w_b3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hua" android:textColor="#1B2A4E" android:textStyle="bold" android:textSize="13sp" android:background="#FFFFFFFF" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="6dp" android:paddingBottom="6dp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_r4" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+        <TextView android:id="@+id/w_t4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="2" android:paddingTop="4dp" android:paddingBottom="4dp" />
+        <TextView android:id="@+id/w_b4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hua" android:textColor="#1B2A4E" android:textStyle="bold" android:textSize="13sp" android:background="#FFFFFFFF" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="6dp" android:paddingBottom="6dp" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_foot" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#BFD0FF" android:textSize="11sp" android:paddingTop="6dp" android:text="Check-in aur test ke liye tap karo" />
+</LinearLayout>

@@ -114,6 +114,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun mirrorLoad(): String = try { java.io.File(a.filesDir, "mirror.json").takeIf { it.exists() }?.readText() ?: "" } catch (e: Exception) { "" }
 
+        /** Mera Din ka snapshot home screen widget ke liye. */
+        @JavascriptInterface
+        fun dinSnapshot(json: String) { Prefs.setDin(a.applicationContext, json.take(6000)); DinWidget.refresh(a.applicationContext) }
+
+        /** Widget par dabaye "Hua" ticks (ek baar dene ke baad saaf). */
+        @JavascriptInterface
+        fun dinMarks(): String { val m = Prefs.dinm(a.applicationContext); Prefs.setDinm(a.applicationContext, ""); return if (m.isEmpty()) "[]" else m }
+
         @JavascriptInterface
         fun remindCancel(id: String) { Reminder.cancel(a.applicationContext, id.take(40)) }
 

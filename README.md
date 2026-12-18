@@ -111,3 +111,6 @@ Saathi tab mein "🗓️ Mera Din": exam calendar, subah ka plan (kamzor topic p
 
 ## Yaaddasht (har insaan ke liye chhota "folder")
 Har dost ke saath: pichhle 15 message (rolling), topic ki list (AI wahi call mein topic bhi likhta hai, extra call nahi), jo message mit rahe hain unka 3 shabd ka nichod, pakke tathya aur andaaz. AI ko sirf kaam ka hissa jaata hai. "🧹 chat-yaad mitao" se sirf chat ki yaad jaati hai. "Main" taraf: Mera Din (`mm-din`): exam ho jaye to hisaab hat jata hai aur ek line ka nichod bachta hai. Android mein data ki ek surakshit copy app ke private folder mein bhi rehti hai (keys/token nahi). App aur bubble panel ek hi data mein likhte hain; ab save karte samay dusri window ka likha hua jod liya jata hai (pehle naya jorha hua insaan mit jata tha).
+
+## Mera Din: home screen window (Android)
+Home screen par lamba dabao, Widgets, "Mantrimandal Saathi" ka "Mera Din" chuno. Isme aaj ke 5 task, kitne hue, exam mein kitne din, aur har task ke saamne "Hua" button hai. "Hua" dabane par widget par tick lagta hai aur app khulne par plan mein bhi lag jata hai. Plan khud app ke andar banta hai, isliye naye din widget par "tap karo" dikhe to ek baar app khol lo. Sab sirf is phone par.

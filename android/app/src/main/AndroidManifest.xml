@@ -56,6 +56,14 @@
             </intent-filter>
         </service>
 
+        <!-- Mera Din: home screen ki chhoti window (widget) -->
+        <receiver android:name=".DinWidget" android:exported="true" android:label="Mera Din">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/din_widget_info" />
+        </receiver>
+
         <!-- Mera Din: yaad dilane wale alarm aur phone restart ke baad dobara lagana -->
         <receiver android:name=".ReminderReceiver" android:exported="true">
             <intent-filter>

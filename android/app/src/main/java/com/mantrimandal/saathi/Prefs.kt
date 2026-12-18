@@ -24,4 +24,10 @@ object Prefs {
     // Mera Din ke reminder (sirf is phone par)
     fun rem(c: Context): String = p(c).getString("rem", "") ?: ""
     fun setRem(c: Context, v: String) { p(c).edit().putString("rem", v).apply() }
+
+    // Mera Din home-screen window: snapshot aur widget se lage "Hua" tick (sirf is phone par)
+    fun din(c: Context): String = p(c).getString("din", "") ?: ""
+    fun setDin(c: Context, v: String) { p(c).edit().putString("din", v).apply() }
+    fun dinm(c: Context): String = p(c).getString("dinm", "") ?: ""
+    fun setDinm(c: Context, v: String) { p(c).edit().putString("dinm", v).apply() }
 }

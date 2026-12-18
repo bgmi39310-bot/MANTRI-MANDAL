@@ -154,7 +154,21 @@
     const today = () => ymd();
     const inp = "width:100%;padding:9px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fff);color:inherit;font:inherit";
 
-    function ensureDay() { const t = today(); if (retire(D, t)) { save(D); toast("🎓 Exam ho gaya: poora hisaab hata diya, bas nichod rakha."); } if (rollover(D, t)) save(D); if (!D.plan) { D.plan = makePlan(D, t); if (D.plan) save(D); } armDaily(D); }
+    // Home screen widget par dabaye "Hua" ticks lo (naye din ke rollover se PEHLE, warna kal ka tick kho jayega)
+    function applyMarks() {
+      if (typeof Android === "undefined" || !Android || typeof Android.dinMarks !== "function") return;
+      let m = []; try { m = JSON.parse(Android.dinMarks() || "[]"); } catch (e) { return; }
+      let ch = false;
+      for (const x of m) { const t = D.plan && D.plan.date === x.date ? D.plan.tasks.find(q => q.id === x.id) : null; if (t && t.st !== "haan") { t.st = "haan"; ch = true; } }
+      if (ch) save(D);
+    }
+    // Home screen widget ke liye chhota snapshot (aaj ke 5 task, ginti, exam ke din). Sirf is phone par.
+    function pushWidget() {
+      if (typeof Android === "undefined" || !Android || typeof Android.dinSnapshot !== "function") return;
+      const x = nextExam(D), p = D.plan;
+      try { Android.dinSnapshot(JSON.stringify({ date: today(), exam: x ? x.e.n : "", days: x ? x.d : -1, done: doneCount(), total: p ? p.tasks.length : 0, tasks: (p ? p.tasks : []).slice(0, 5).map(t => ({ id: t.id, s: t.s, t: t.t, st: t.st })) })); } catch (e) { /* purana app */ }
+    }
+    function ensureDay() { applyMarks(); const t = today(); if (retire(D, t)) { save(D); toast("🎓 Exam ho gaya: poora hisaab hata diya, bas nichod rakha."); } if (rollover(D, t)) save(D); if (!D.plan) { D.plan = makePlan(D, t); if (D.plan) save(D); } armDaily(D); }
     const doneCount = () => D.plan ? D.plan.tasks.filter(t => t.st === "haan").length : 0;
     function setSt(t, st) { t.st = t.st === st ? "" : st; save(D); draw(); }
 
@@ -273,9 +287,11 @@
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
       body.replaceChildren(head(), planBox(), testBox(), remBox(), setBox());
+      pushWidget();
       if (open) { const d = body.querySelector("details.acc"); if (d) d.open = true; }
     }
     box.addEventListener("toggle", () => { if (box.open) draw(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { D = load(); if (!qz) draw(); } });
     draw();
     if (/[?&]din=1/.test(location.search)) { box.open = true; setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "start" }), 400); }
     return box;
