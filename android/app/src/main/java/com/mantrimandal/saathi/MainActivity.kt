@@ -107,6 +107,13 @@ class MainActivity : Activity() {
             Reminder.schedule(a.applicationContext, id.take(40), t, title, body, daily)
         }
 
+        /** Data ki surakshit copy (sirf app ke private folder mein). Keys ya token isme nahi bheje jaate. */
+        @JavascriptInterface
+        fun mirrorSave(json: String) { try { java.io.File(a.filesDir, "mirror.json").writeText(json) } catch (e: Exception) { } }
+
+        @JavascriptInterface
+        fun mirrorLoad(): String = try { java.io.File(a.filesDir, "mirror.json").takeIf { it.exists() }?.readText() ?: "" } catch (e: Exception) { "" }
+
         @JavascriptInterface
         fun remindCancel(id: String) { Reminder.cancel(a.applicationContext, id.take(40)) }
 

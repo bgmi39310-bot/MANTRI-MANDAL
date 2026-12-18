@@ -308,7 +308,7 @@
       slider("Aadar (0 dostana, 10 bahut adab)", () => p.f, v => p.f = v), slider("Mazaak", () => p.h, v => p.h = v), slider("Emoji", () => p.e, v => p.e = v),
       h("label", { class: "js-field" }, "Jawab ki lambai", len), h("label", { class: "js-field" }, "Bhasha", lang), h("label", { class: "js-field" }, "Shuru ka shabd (aapke jawabon se khud seekhta hai)", open1), h("label", { class: "js-field" }, "In baaton par jawab khud na bane", avoid),
       h("label", { class: "js-field" }, "Persona card (AI ko yahi chhota text jata hai)"), previewEl,
-      h("p", { class: "hint", text: "Ye data sirf is phone mein hai, cloud mein nahi jaata." }), twoTap("🗑️ Is insaan ka sara data hatao", () => { J.removeContact(st, c.id); save(); res = null; sel = null; build(); toast("Hata diya."); })));
+      h("p", { class: "hint", text: "Ye data sirf is phone mein hai, cloud mein nahi jaata." }), twoTap("🧹 Is insaan ki chat-yaad mitao (naam, rishta, andaaz rahega)", () => { J.forgetChat(c); save(); toast("Chat-yaad saaf ho gayi."); }), twoTap("🗑️ Is insaan ka sara data hatao", () => { J.removeContact(st, c.id); save(); res = null; sel = null; build(); toast("Hata diya."); })));
     preview();
 
     // 2) tayyar jawab
@@ -375,6 +375,8 @@
     }
     if (q.has("tab") || shared) history.replaceState(null, "", location.pathname);
   } catch (e) { /* url padhne mein dikkat ho to app waise hi chalti rahe */ }
+  // Bubble panel ne (app band rehte) kuch naya jora/seekha ho to app wapas khulne par dikhao
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && store.sync()) { build(); } });
   window.mmSaathi = { run, state: st };
   if (window.mmTools) window.mmTools.nudge(toast, st.order.length > 0);
 })();

@@ -16,16 +16,27 @@
   const dayDiff = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, plan: null, hist: [], weak: {}, done: {}, carry: [], tests: [], rem: [] });
+  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], plan: null, hist: [], weak: {}, done: {}, carry: [], tests: [], rem: [] });
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { d = null; }
     const f = fresh(); d = Object.assign(f, d && typeof d === "object" ? d : {});
-    for (const k of ["exams", "subs", "hist", "carry", "tests", "rem"]) if (!Array.isArray(d[k])) d[k] = f[k];
+    for (const k of ["exams", "subs", "hist", "carry", "tests", "rem", "past"]) if (!Array.isArray(d[k])) d[k] = f[k];
     for (const k of ["weak", "done", "custom"]) if (!d[k] || typeof d[k] !== "object") d[k] = {};
     return d;
   }
   function save(D) { try { D.hist = D.hist.slice(-120); D.tests = D.tests.slice(-120); localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* storage band */ } }
 
+  // exam ho gaya: poora hisaab hatao, sirf ek line ka nichod rakho (kamzor/mazboot topic, test ka average) taaki aage samajh bani rahe
+  function retire(D, today) {
+    const gone = D.exams.filter(e => e.d < today); if (!gone.length) return false;
+    const weak = Object.entries(D.weak).filter(([, v]) => v >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+    const strong = Object.keys(D.done).filter(t => !(D.weak[t] > 0)).slice(-3);
+    const tt = D.tests.slice(-30), avg = tt.length ? Math.round(100 * tt.reduce((a, t) => a + t.c / Math.max(1, t.total), 0) / tt.length) : null;
+    for (const e of gone) D.past.push({ n: e.n, d: e.d, s: e.n + " (" + e.d + ") ho gaya." + (avg !== null ? " Test ka average " + avg + "%." : "") + (weak.length ? " Kamzor tha: " + weak.join(", ") + "." : "") + (strong.length ? " Achha tha: " + strong.join(", ") + "." : "") });
+    D.past = D.past.slice(-8); D.exams = D.exams.filter(e => e.d >= today);
+    D.hist = []; D.tests = []; D.carry = []; D.plan = null;       // purana hisaab saaf; weak/done rehte hain agle exam ke liye
+    return true;
+  }
   // ---------- exam calendar (8)
   const nextExam = D => D.exams.map(e => ({ e, d: dayDiff(ymd(), e.d) })).filter(x => x.d >= 0).sort((a, b) => a.d - b.d)[0] || null;
   function mode(D) { const x = nextExam(D); if (!x) return { k: "aam", l: "Exam ki tareekh daalo to plan uske hisaab se tez/dheema hoga", plus: 0 }; if (x.d <= 7) return { k: "revision", l: "Revision mode: exam bahut paas", plus: 1 }; if (x.d <= 30) return { k: "tez", l: "Tez mode: exam 1 mahine ke andar", plus: 1 }; return { k: "aam", l: "Aaram se aur pakka: exam door hai", plus: 0 }; }
@@ -143,7 +154,7 @@
     const today = () => ymd();
     const inp = "width:100%;padding:9px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fff);color:inherit;font:inherit";
 
-    function ensureDay() { const t = today(); if (rollover(D, t)) save(D); if (!D.plan) { D.plan = makePlan(D, t); if (D.plan) save(D); } armDaily(D); }
+    function ensureDay() { const t = today(); if (retire(D, t)) { save(D); toast("🎓 Exam ho gaya: poora hisaab hata diya, bas nichod rakha."); } if (rollover(D, t)) save(D); if (!D.plan) { D.plan = makePlan(D, t); if (D.plan) save(D); } armDaily(D); }
     const doneCount = () => D.plan ? D.plan.tasks.filter(t => t.st === "haan").length : 0;
     function setSt(t, st) { t.st = t.st === st ? "" : st; save(D); draw(); }
 
@@ -202,7 +213,7 @@
           const topics = [...new Set(use.map(t => t.t))], n = clamp(topics.length * 3, 8, 15), x = nextExam(D);
           qz = { busy: true }; draw();
           try {
-            const raw = await ask(QSYS, "Exam: " + (x ? x.e.n : "competitive exam") + ". Topic (subject: topic):\n" + use.map(t => t.s + ": " + t.t).join("\n") + "\nKul " + n + " sawal, har topic se barabar. Sirf JSON array.", true);
+            const raw = await ask(QSYS, "Exam: " + (x ? x.e.n : "competitive exam") + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + ". Topic (subject: topic):\n" + use.map(t => t.s + ": " + t.t).join("\n") + "\nKul " + n + " sawal, har topic se barabar. Sirf JSON array.", true);
             const qs = parseQs(raw, topics);
             if (qs.length < 3) throw new Error("AI ne theek sawal nahi diye. Dobara try karo.");
             qz = { qs, picks: {} };
@@ -237,6 +248,7 @@
       const b = h("div", { class: "acc-body" });
       const en = h("input", { type: "text", placeholder: "Exam ka naam (jaise SSC CGL)", maxlength: 40, style: inp }), ed = h("input", { type: "date", "aria-label": "Exam ki tareekh", style: inp });
       b.append(h("h4", { text: "📅 Exam calendar" }));
+      for (const p of D.past) b.append(h("p", { class: "hint", text: "🗂️ " + p.s }));
       for (const [i, e] of D.exams.entries()) b.append(h("div", { class: "js-item" }, h("span", { text: e.n + " · " + e.d + " (" + dayDiff(ymd(), e.d) + " din)" }), btn("🗑️", "ghost", () => { D.exams.splice(i, 1); save(D); draw(); })));
       b.append(en, ed, h("div", { class: "js-bar" }, btn("➕ Exam jodo", "main", () => { if (!en.value.trim() || !ed.value) { toast("Naam aur tareekh dono do."); return; } D.exams.push({ n: en.value.trim(), d: ed.value }); save(D); draw(); })));
       b.append(h("h4", { text: "📚 Subject aur kitna zor" }));
@@ -269,5 +281,5 @@
     return box;
   }
 
-  window.mmDin = { card, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
+  window.mmDin = { card, retire, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
 })();

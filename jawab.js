@@ -306,20 +306,53 @@
   }
   function createStore(storage, key) {
     key = key || "mm-jawab";
-    let st = null;
+    let st = null, lastRaw = null, base = new Set();
+    const read = () => { try { return storage ? storage.getItem(key) : null; } catch (e) { return null; } };
+    const newest = a => (Array.isArray(a) && a.length ? Math.max(...a.map(x => (x && (x.t || x.d)) || 0)) : 0);
+    // App aur bubble panel alag window hain: dono ek hi data mein likhte hain. Dusri window ne jo naya likha
+    // (naya insaan, chat, topic, AI ginti) use apne mein jodo, apne badlav mat mitao. Warna naya jorha hua insaan gayab ho jata tha.
+    function pull(cur) {
+      let n = 0; const both = { contacts: {} };
+      for (const id of Object.keys(cur.contacts || {})) {
+        const oc = cur.contacts[id]; if (!oc || typeof oc !== "object") continue;
+        if (!st.contacts[id]) { if (!base.has(id)) { st.contacts[id] = oc; st.order.push(id); n++; } continue; }   // base mein tha par yahan hata diya: hata hi rahe
+        const c = st.contacts[id];
+        if (newest(oc.log) > newest(c.log)) { c.log = oc.log; if (oc.summary) c.summary = oc.summary; n++; }
+        if (newest(oc.topics) > newest(c.topics)) { c.topics = oc.topics; c.topic = oc.topic; n++; }
+        both.contacts[id] = oc;
+      }
+      mergeState(st, both);
+      for (const grp of ["usage", "total"]) if (cur[grp] && st[grp] && (grp === "total" || cur.usage.day === st.usage.day)) for (const k of Object.keys(cur[grp])) if (typeof cur[grp][k] === "number") st[grp][k] = Math.max(+st[grp][k] || 0, cur[grp][k]);
+      st.order = [...new Set(st.order)].filter(id => st.contacts[id]);
+      return n;
+    }
     const api = {
       get() {
         if (st) return st;
-        try { const raw = storage && storage.getItem(key); if (raw) st = JSON.parse(raw); } catch (e) { st = null; }
+        const raw = read(); lastRaw = raw;
+        try { if (raw) st = JSON.parse(raw); } catch (e) { st = null; }
         if (!st || typeof st !== "object" || !st.contacts) st = freshState();
         st.settings = { ...freshState().settings, ...(st.settings || {}) };
         st.usage = { ...freshState().usage, ...(st.usage || {}) };
         st.total = { ...freshState().total, ...(st.total || {}) };
         st.calib = st.calib || {};
         st.order = (st.order || []).filter(id => st.contacts[id]);
+        base = new Set(Object.keys(st.contacts));
         return st;
       },
-      save() { try { storage.setItem(key, JSON.stringify(st)); return true; } catch (e) { return false; } },
+      /** Dusri window ka likha hua jodo (app wapas khulne par). true = kuch naya mila. */
+      sync() {
+        if (!st) return false; const raw = read(); if (!raw || raw === lastRaw) return false;
+        let cur = null; try { cur = JSON.parse(raw); } catch (e) { return false; }
+        if (!cur || !cur.contacts) return false;
+        const n = pull(cur); lastRaw = raw; return n > 0;
+      },
+      save() {
+        try {
+          if (st) { const raw = read(); if (raw && raw !== lastRaw) { try { const cur = JSON.parse(raw); if (cur && cur.contacts) pull(cur); } catch (e) { /* kharab purana data: upar likh do */ } } }
+          const out = JSON.stringify(st); storage.setItem(key, out); lastRaw = out; base = new Set(Object.keys(st.contacts)); return true;
+        } catch (e) { return false; }
+      },
       reset() { st = freshState(); api.save(); return st; }
     };
     return api;
@@ -333,7 +366,7 @@
     const base = (name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "c"), id0 = base;
     let id = id0, n = 1; while (st.contacts[id]) id = id0 + "-" + (++n);
     relation = REL[relation] ? relation : "dost";
-    const c = { id, name, relation, call: REL[relation].call, num: "", persona: defaultPersona(relation), bday: "", canned: [], hist: [], facts: [], turns: [], log: [], summary: "", pred: [], created: Date.now() };
+    const c = { id, name, relation, call: REL[relation].call, num: "", persona: defaultPersona(relation), bday: "", canned: [], hist: [], facts: [], turns: [], log: [], topics: [], topic: "", summary: "", pred: [], created: Date.now() };
     st.contacts[id] = c; st.order.push(id); st.settings.last = id;
     return c;
   }
@@ -511,6 +544,34 @@
   // ---------------------------------------------------------------- chat ki yaad (dono taraf ke message)
   // Screen par jitna dikhta hai wahi milta hai; isliye har baar ka dikha hua hissa insaan ke "log" mein jodte jaate hain
   // taaki pata rahe aaj kya baat hui, baat kahan se shuru hui aur kaunsa message purana hai.
+  const LOGMAX = 15;
+  const STOPW = new Set(["hai", "hain", "tha", "thi", "kya", "kab", "kaise", "kaun", "nahi", "haan", "bhai", "yaar", "aur", "bhi", "toh", "main", "mein", "tum", "tha", "raha", "rahi", "kuch", "abhi", "bahut", "accha", "acha", "theek", "thik", "karo", "kiya", "kar", "diya", "liya", "wala", "wali", "wo", "ye", "isse", "usse", "this", "that", "with", "have", "what", "your", "will", "okay"]);
+  // topic: [{t, d}] naya sabse peechhe. Bina AI ke purane message se 3 sabse khaas shabd.
+  function noteTopic(c, topic, now) {
+    topic = cleanTopic(topic); if (!topic) return false;
+    now = now || Date.now(); c.topics = Array.isArray(c.topics) ? c.topics : [];
+    const last = c.topics[c.topics.length - 1];
+    if (last && !last.r && sim(last.t, topic) >= 0.75) last.d = now; else c.topics.push({ t: topic, d: now });
+    c.topics = c.topics.slice(-10); c.topic = topic; return true;
+  }
+  const cleanTopic = t => String(t == null ? "" : t).replace(/[*_`#"\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
+  function residue(c, gone, now) {
+    const f = new Map();
+    for (const r of gone) for (const w of light(r.x).split(/\s+/)) if (w.length >= 4 && !STOPW.has(w) && !/^\d+$/.test(w)) f.set(w, (f.get(w) || 0) + 1);
+    const top = [...f.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 3).map(x => x[0]);
+    if (!top.length) return;
+    c.topics = Array.isArray(c.topics) ? c.topics : [];
+    const t = "purani baat: " + top.join(", "), last = c.topics[c.topics.length - 1];
+    if (last && last.r && now - last.d < 864e5) { last.t = t; last.d = now; } else c.topics.push({ t, d: now, r: 1 });
+    c.topics = c.topics.slice(-10);
+  }
+  function topicBlock(c, now) {
+    now = now || Date.now(); const T = Array.isArray(c.topics) ? c.topics : []; if (!T.length) return "";
+    const cur = T[T.length - 1], before = T.slice(0, -1).slice(-5).reverse().map(x => x.t + " (" + dayWord(x.d, now) + ")");
+    return "Abhi: " + cur.t + (before.length ? ". Pehle: " + before.join("; ") : "");
+  }
+  // is insaan ki chat-yaad mitao (dost ka folder saaf): log, topic, saar. Pakke tathya aur andaaz bache rehte hain.
+  function forgetChat(c) { c.gone = []; c.log = []; c.topics = []; c.topic = ""; c.summary = ""; c.turns = []; c.pred = []; }
   function noteChat(c, ctx, now) {
     now = now || Date.now();
     const rows = (Array.isArray(ctx) ? ctx : []).map(r => ({ o: r && r.o ? 1 : 0, x: String((r && r.x) || "").trim().slice(0, 200) })).filter(r => r.x);
@@ -521,7 +582,12 @@
     for (; k > 0; k--) { let ok = true; for (let i = 0; i < k; i++) if (!same(L[L.length - k + i], rows[i])) { ok = false; break; } if (ok) break; }
     const add = rows.slice(k);
     for (const r of add) L.push({ o: r.o, x: r.x, t: now });
-    c.log = L.filter(x => now - x.t < 3 * 864e5).slice(-40);
+    const keep = L.filter(x => now - x.t < 3 * 864e5).slice(-LOGMAX), gone = L.filter(x => !keep.includes(x));
+    if (gone.length) {                                  // purane message mit rahe hain: 4 jama hote hi unka topic bacha lo
+      c.gone = (Array.isArray(c.gone) ? c.gone : []).concat(gone.map(x => x.x)).slice(-30);
+      if (c.gone.length >= 4) { residue(c, c.gone.map(x => ({ x })), now); c.gone = []; }
+    }
+    c.log = keep;
     return add.length;
   }
   const dayWord = (t, now) => { const d = Math.round((new Date(new Date(now).toDateString()) - new Date(new Date(t).toDateString())) / 864e5); return d <= 0 ? "aaj" : d === 1 ? "kal" : d + " din pehle"; };
@@ -552,8 +618,8 @@
     "Agar message koi sawaal ya samasya hai (hal, hisaab, \"kaise karen\"), to samajhne layak aasaan bhasha mein chhote kadam ya seedha jawab do aur \"samjhao\": true likho.",
     "\"idea\": sirf tab ek chhoti salah likho jab sach mein koi behtar kadam ho (jaise phone kar lo, ya pehle ye poochho). Warna khaali.",
     "\"predict\": dost ke agle 0-2 sambhav message aur unke tayyar jawab, sirf tab jab jawab surakshit aur fact par tika na ho.",
-    "\"summary\": is baat-cheet ka saar 25 shabd mein, purane saar ko naye message ke saath badal kar.",
-    "Sirf ek JSON do, aur kuch nahi: {\"replies\":[{\"t\":\"jawab\",\"tag\":\"1-2 shabd andaaz\"}],\"predict\":[{\"q\":\"\",\"a\":\"\"}],\"idea\":\"\",\"need\":\"\",\"summary\":\"\",\"samjhao\":false}. replies mein 4 jawab (chhote message par 3). Har jawab 1 se 3 vaakya, jab tak samjhana na ho."
+    "\"summary\": baat-cheet ka saar 25 shabd mein, purane saar ko naye message ke saath badal kar. \"topic\": abhi ka topic 2-4 shabd. [TOPIC] mein purane topic hain; naya topic shuru ho to purani baat mat ghusao.",
+    "Sirf ek JSON do, aur kuch nahi: {\"replies\":[{\"t\":\"jawab\",\"tag\":\"1-2 shabd andaaz\"}],\"predict\":[{\"q\":\"\",\"a\":\"\"}],\"idea\":\"\",\"need\":\"\",\"summary\":\"\",\"topic\":\"\",\"samjhao\":false}. replies mein 4 jawab (chhote message par 3). Har jawab 1 se 3 vaakya, jab tak samjhana na ho."
   ].join("\n");
 
   const DAYS = ["ravivar", "somvar", "mangalvar", "budhvar", "guruvar", "shukravar", "shanivar"];
@@ -568,6 +634,7 @@
     L.push("[RISHTA] " + relLine(c));
     if (c.summary) L.push("[SAAR] " + c.summary);
     const chat = opts.group ? "" : chatBlock(c, incoming, opts.now);
+    const tb = opts.group ? "" : topicBlock(c, opts.now); if (tb) L.push("[TOPIC] " + tb);
     if (chat) L.push("[CHAT]\n" + chat);
     else if (c.turns.length) L.push("[PICHHLI BAAT]\n" + c.turns.slice(-6).map(t => (t.w === "t" ? "Dost: " : "Aap: ") + t.x).join("\n"));
     if (facts.length) L.push("[FACTS]\n" + facts.join("\n"));
@@ -587,11 +654,11 @@
     const s = String(raw || ""), a = s.indexOf("{"), b = s.lastIndexOf("}");
     let j = null;
     if (a >= 0 && b > a) { try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { j = null; } }
-    if (!j || typeof j !== "object") return { ok: false, replies: [], predict: [], idea: "", need: "", summary: "", samjhao: false };
+    if (!j || typeof j !== "object") return { ok: false, replies: [], predict: [], idea: "", need: "", summary: "", topic: "", samjhao: false };
     const arr = x => Array.isArray(x) ? x : [];
     const replies = arr(j.replies).map(r => typeof r === "string" ? { t: r, tag: "" } : r).map(r => ({ text: cleanReply(r && (r.t || r.text)), tag: cleanReply(r && r.tag).slice(0, 20) })).filter(r => r.text).slice(0, 5);
     const predict = arr(j.predict).map(x => ({ q: cleanReply(x && x.q).slice(0, 120), a: cleanReply(x && x.a) })).filter(x => x.q && x.a).slice(0, 2);
-    return { ok: true, replies, predict, idea: cleanReply(j.idea).slice(0, 240), need: cleanReply(j.need).slice(0, 200), summary: cleanReply(j.summary).slice(0, 200), samjhao: !!j.samjhao };
+    return { ok: true, replies, predict, idea: cleanReply(j.idea).slice(0, 240), need: cleanReply(j.need).slice(0, 200), summary: cleanReply(j.summary).slice(0, 200), topic: cleanTopic(j.topic), samjhao: !!j.samjhao };
   }
 
   async function aiSuggest(st, cid, incoming, askFn, opts) {
@@ -606,6 +673,7 @@
     if (!out.ok) throw Object.assign(new Error("AI ka jawab samajh nahi aaya. Dobara koshish karo."), { code: "PARSE" });
     // saar aur anumaan sambhal lo (extra call nahi)
     if (out.summary) c.summary = out.summary;
+    if (out.topic) noteTopic(c, out.topic, opts.now);
     if (st.settings.predict) {
       for (const x of out.predict) { if (!c.pred.some(y => sim(y.q, x.q) > 0.85)) c.pred.push({ q: x.q, a: x.a, t: Date.now() }); }
       c.pred = c.pred.slice(-20);
@@ -794,7 +862,7 @@
       const oc = other.contacts[id];
       if (!oc || typeof oc !== "object") continue;
       oc.persona = oc.persona || defaultPersona(oc.relation); oc.persona._c = oc.persona._c || { o: {}, p: {}, g: { hi: 0, en: 0, hg: 0 } };
-      for (const k of ["canned", "hist", "facts", "turns", "pred"]) oc[k] = Array.isArray(oc[k]) ? oc[k] : [];
+      for (const k of ["canned", "hist", "facts", "turns", "pred", "log", "topics"]) oc[k] = Array.isArray(oc[k]) ? oc[k] : [];
       const c = st.contacts[id];
       if (!c) { st.contacts[id] = oc; st.order.push(id); r.added++; continue; }
       r.merged++;
@@ -827,7 +895,7 @@
   }
   return {
     light, skel, sim, trigKey, detect, wishPref, isGyan, isAddressed, groupLines, isDeva, toDeva, scamCheck, sensitiveCheck, translit,
-    REL, LEN, relLine, noteChat, chatBlock, defaultPersona, personaCard, personaPack, personaUnpack, updatePersona,
+    REL, LEN, relLine, noteChat, chatBlock, noteTopic, topicBlock, forgetChat, defaultPersona, personaCard, personaPack, personaUnpack, updatePersona,
     createStore, freshState, newContact, removeContact, setRelation, addCanned, delCanned, addFact,
     localSuggest: localSuggestD, buildPrompt, parseAI, aiSuggest, learn, parseWhatsApp, importChat,
     canCallAI, aiLeft, stats, noteLocal, today, SYSTEM, todayCards, dismissCard, bdayOptions, seal, unseal, mergeState

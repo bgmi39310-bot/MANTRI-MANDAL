@@ -429,3 +429,35 @@ test("gyan ke sawal spelling badalne par bhi pakde jaate hain (yudh, banaya...)"
   for (const t of ["Plassey ka yudh kab hua", "Haldighati ka yudh kab hua", "Taj Mahal kisne banaya", "Bharat ki rajdhani kya hai"]) assert.equal(J.isGyan(t), true, t);
   for (const t of ["Tu kahan hai", "Tumne khana khaya kya", "Meri chabi kahan hai"]) assert.equal(J.isGyan(t), false, t);
 });
+
+function memStore() { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, m }; }
+
+test("do window (app aur panel): panel ka jorha hua insaan app ke save se gayab nahi hota", () => {
+  const ls = memStore();
+  const app = J.createStore(ls), a = app.get(); J.newContact(a, "Rohit", "dost"); app.save();
+  const panel = J.createStore(ls), p = panel.get(); J.newContact(p, "Rajesh Mama", "mama"); p.usage.ai = 3; panel.save();
+  a.settings.myName = "Shivam"; a.usage.ai = 1; app.save();                 // app purani copy se save karta hai
+  const now = J.createStore(ls).get();
+  assert.deepEqual(now.order.sort(), ["rajesh-mama", "rohit"]);
+  assert.equal(now.usage.ai, 3); assert.equal(now.settings.myName, "Shivam");
+});
+
+test("app mein hataya hua insaan dusri window ke purane data se wapas nahi aata, aur sync naya jodta hai", () => {
+  const ls = memStore();
+  const app = J.createStore(ls), a = app.get(); J.newContact(a, "Rohit", "dost"); J.newContact(a, "Amit", "dost"); app.save();
+  const panel = J.createStore(ls), p = panel.get(); J.newContact(p, "Naya", "dost"); panel.save();
+  assert.equal(app.sync(), true); assert.ok(a.contacts["naya"]);
+  J.removeContact(a, "amit"); app.save();
+  assert.ok(!J.createStore(ls).get().contacts["amit"]);
+});
+
+test("topic: AI se milta hai, repeat par taaza hota hai, prompt mein aata hai, purani chat ka nichod bachta hai", () => {
+  const { st, c } = mk("dost", "Amit"), T = Date.now();
+  J.noteTopic(c, "IPL match", T - 3 * 864e5); J.noteTopic(c, "ipl match", T - 2 * 864e5); J.noteTopic(c, "Sunday ka plan", T);
+  assert.equal(c.topics.length, 2); assert.equal(c.topic, "Sunday ka plan");
+  assert.match(J.buildPrompt(c, "hi", st, { now: T }).user, /\[TOPIC\] Abhi: Sunday ka plan\. Pehle: IPL match \(2 din pehle\)/);
+  const lines = Array.from({ length: 21 }, (_, i) => ({ o: i % 2, x: i < 6 ? "cricket match kohli rohit " + i : "padhai chal rahi " + i }));
+  J.noteChat(c, lines, T);
+  assert.ok(c.log.length <= 15); assert.ok(c.topics.some(x => x.r && /cricket|kohli|match/.test(x.t)));
+  J.forgetChat(c); assert.equal(c.log.length + c.topics.length, 0);
+});

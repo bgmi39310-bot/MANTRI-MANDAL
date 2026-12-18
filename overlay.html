@@ -195,7 +195,7 @@
     }
     const fct = (contact.facts || []).map(f => ({ f, s: J.sim(f.q, text) })).filter(x => x.s >= 0.4).sort((a, b) => b.s - a.s)[0];
     if (fct) out.append(ban("", "📌 Yaad hai:", fct.f.q + " → " + fct.f.a));
-    if (!p0.group) { const cb = J.chatBlock(contact, text); if (cb) out.append(h("details", { class: "ban" }, h("summary", { text: "📖 Chat jo padhi (" + cb.split("\n").filter(x => !x.startsWith("--") && !x.startsWith("[")).length + " message)" }), h("div", { class: "chatlog", text: cb }))); }
+    if (!p0.group) { const cb = J.chatBlock(contact, text), tp = J.topicBlock(contact); if (cb) out.append(h("details", { class: "ban" }, h("summary", { text: "📖 Chat jo padhi (" + cb.split("\n").filter(x => !x.startsWith("--") && !x.startsWith("[")).length + " message)" }), h("div", { class: "chatlog", text: (tp ? "🧭 " + tp + "\n\n" : "") + cb }))); }
     shown = r.opts.slice(0, 4);
     const tc = J.todayCards(st).find(cd => !cd.cid || cd.cid === contact.id);
     if (tc) out.append(ban("", tc.title + ".", "neeche se ek chuno, box mein bhar jayega."));

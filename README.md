@@ -108,3 +108,6 @@ Saathi → Android app → **Notification access** chalu karo. Phir WhatsApp ban
 
 ## Mera Din (exam ki tayari)
 Saathi tab mein "🗓️ Mera Din": exam calendar, subah ka plan (kamzor topic pehle, bhoole kaam aage), shaam ka check-in (Hua/Aadha/Nahi), AI test aur sach-jaanch, yaad dilana ("kal subah 7 baje maths", "roz shaam 6 baje ..."). Sab data sirf phone par (`mm-din`). Android app mein yaad dilana AlarmManager se bajta hai, app band ho tab bhi. AI calls: Saathi panel ab sirf naye (live) message par apne aap AI bulata hai; chat kholne ya scroll par "🤖 AI se jawab banao" button aata hai.
+
+## Yaaddasht (har insaan ke liye chhota "folder")
+Har dost ke saath: pichhle 15 message (rolling), topic ki list (AI wahi call mein topic bhi likhta hai, extra call nahi), jo message mit rahe hain unka 3 shabd ka nichod, pakke tathya aur andaaz. AI ko sirf kaam ka hissa jaata hai. "🧹 chat-yaad mitao" se sirf chat ki yaad jaati hai. "Main" taraf: Mera Din (`mm-din`): exam ho jaye to hisaab hat jata hai aur ek line ka nichod bachta hai. Android mein data ki ek surakshit copy app ke private folder mein bhi rehti hai (keys/token nahi). App aur bubble panel ek hi data mein likhte hain; ab save karte samay dusri window ka likha hua jod liya jata hai (pehle naya jorha hua insaan mit jata tha).

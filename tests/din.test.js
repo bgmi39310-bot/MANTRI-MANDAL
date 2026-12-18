@@ -49,3 +49,12 @@ test("test: sawal padhna, number, kamzor topic, 'haan' par jhooth pakadna", () =
   assert.ok(D.weak.B >= 2);
   assert.ok(r.flags.some(f => f.k === "kam" && f.t === "B")); assert.ok(r.flags.some(f => f.k === "pakka" && f.t === "A"));
 });
+
+test("exam ho gaya: hisaab hata, sirf nichod bacha", () => {
+  const D = base(); D.exams = [{ n: "SSC", d: "2026-12-10" }, { n: "Bank", d: "2027-02-01" }];
+  D.weak = { Percentage: 4, Series: 2, Algebra: 0.5 }; D.done = { Geometry: "2026-12-01" }; D.tests = [{ c: 6, total: 10 }, { c: 8, total: 10 }]; D.hist = [{ a: 1 }]; D.carry = [{ t: "X" }];
+  assert.equal(M.retire(D, "2026-12-18"), true);
+  assert.deepEqual(D.exams.map(e => e.n), ["Bank"]); assert.equal(D.tests.length + D.hist.length + D.carry.length, 0);
+  assert.match(D.past[0].s, /SSC .*Test ka average 70%.*Kamzor tha: Percentage, Series.*Achha tha: Geometry/);
+  assert.equal(M.retire(D, "2026-12-18"), false);
+});

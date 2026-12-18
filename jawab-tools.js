@@ -1,5 +1,22 @@
 /* jawab-tools.js: Saathi ke chhote auzaar. Notebook, Padhai sahayak, backup yaad dilana, Mukhiya se jodna.
    Sab kuch sirf is phone ke browser mein ("mm-notes"). Cloud mein kuch nahi jata. */
+/* Surakshit copy: Android app mein data ki ek copy app ke private folder mein bhi rakhte hain (WebView ka data saaf ho jaye to wapas aa sake).
+   Keys aur GitHub token isme kabhi nahi jaate. Ye jawab-ui se pehle chalta hai taaki khaali hone par data turant wapas aa jaye. */
+(function () {
+  "use strict";
+  const KEYS = ["mm-jawab", "mm-din", "mm-notes"];
+  if (typeof Android === "undefined" || !Android || typeof Android.mirrorLoad !== "function") return;
+  try {
+    if (!localStorage.getItem("mm-jawab")) {
+      const raw = Android.mirrorLoad();
+      if (raw) { const o = JSON.parse(raw); for (const k of KEYS) if (typeof o[k] === "string" && !localStorage.getItem(k)) localStorage.setItem(k, o[k]); }
+    }
+  } catch (e) { /* copy kharab: koi baat nahi */ }
+  const push = () => { try { const o = {}; for (const k of KEYS) { const v = localStorage.getItem(k); if (v) o[k] = v; } if (o["mm-jawab"]) Android.mirrorSave(JSON.stringify(o)); } catch (e) { /* storage band */ } };
+  setInterval(push, 60000); setTimeout(push, 15000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") push(); });
+})();
+
 (function () {
   "use strict";
   const KEY = "mm-notes", BK = "mm-last-backup";
