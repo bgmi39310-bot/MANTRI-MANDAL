@@ -37,6 +37,7 @@
 <div id="tools" class="bar" style="margin:0 0 6px" hidden></div>
 <div id="out" aria-live="polite"></div>
 <script src="jawab.js"></script>
+<script src="jawab-din.js"></script>
 <script>
 (() => {
   "use strict";
@@ -158,6 +159,11 @@
     chip("wait", "⏳ soch raha hai");
     const tb = $("tools"); tb.hidden = !text && !nid; tb.replaceChildren();
     if (nid) tb.append(h("button", { type: "button", onclick: () => renderInbox() }, "← Sab messages"));
+    if (text && window.mmDin && mmDin.parseWhen(text)) tb.append(h("button", { type: "button", onclick: ev => {
+      const arm = (id, at, t, b, d) => { try { if (B && B.remind) { B.remind(id, String(at), t, b, !!d); return true; } } catch (e) { /* purana app */ } return false; };
+      const r = mmDin.remindNow(text, arm, (cur.name ? cur.name + ": " : "") + text.slice(0, 50));
+      ev.target.textContent = r ? "✅ " + new Date(r.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " ko yaad dilaunga" + (r.native ? "" : " (app khula ho tab)") : "⚠️ Samay nahi samjha";
+    } }, "⏰ Yaad dilao"));
     if (text) tb.append(h("button", { type: "button", onclick: ev => { addNote(cur.text, cur.name); ev.target.textContent = "✅ Notebook mein"; } }, "📝 Message Notebook mein"),
       h("button", { type: "button", onclick: ev => { ev.target.textContent = "⏳ Screenshot…"; shotBtn = ev.target; try { B && B.shot && B.shot(); } catch (e) { onShot(null); } } }, "📸 Screenshot"));
     if (!text) { chip("local", ""); out.append(h("p", { class: "note", text: "Abhi koi naya message nahi." })); return; }

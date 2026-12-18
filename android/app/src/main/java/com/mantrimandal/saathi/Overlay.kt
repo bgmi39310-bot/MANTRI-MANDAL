@@ -219,6 +219,8 @@ class OverlayBridge(private val c: Context) {
     @JavascriptInterface fun fill(text: String): Boolean = WaService.fill(text)
     @JavascriptInterface fun send(): Boolean = WaService.send()
     @JavascriptInterface fun why(): String = WaService.lastErr
+    /** Panel se "Yaad dilao": Mera Din ka alarm lagao (sirf is phone par). */
+    @JavascriptInterface fun remind(id: String, at: String, title: String, body: String, daily: Boolean) { val t = at.toLongOrNull() ?: return; Reminder.schedule(c.applicationContext, id.take(40), t, title.take(80), body.take(160), daily) }
     @JavascriptInterface fun sent(): Boolean = WaService.sentOk()
     @JavascriptInterface fun close() { Overlay.collapse() }
     @JavascriptInterface fun status(kind: String) { Overlay.setState(kind) }

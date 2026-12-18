@@ -115,3 +115,6 @@ Har dost ke saath: pichhle 15 message (rolling), topic ki list (AI wahi call mei
 ## Mera Din: home screen window (Android)
 Home screen par lamba dabao, Widgets, "Mantrimandal Saathi" ka "Mera Din" chuno. Isme aaj ke 5 task, kitne hue, exam mein kitne din, aur har task ke saamne "Hua" button hai. "Hua" dabane par widget par tick lagta hai aur app khulne par plan mein bhi lag jata hai. Plan khud app ke andar banta hai, isliye naye din widget par "tap karo" dikhe to ek baar app khol lo. Sab sirf is phone par.
 Widget par teen button: 🎤 Bolo (phone ki awaaz-pehchan: "SSC exam 12 March" ya "kal subah 7 baje maths yaad dilana"), ⏰ Yaad dilao, 📅 Exam. Widget mein exam ke din, aaj ke task aur agle 3 yaad dilane dikhte hain.
+
+### Mukhiya se exam / yaad dilana
+Mukhiya chat mein bolo: "SSC CGL exam 12 March ko hai", "kal subah 7 baje maths yaad dilana", "mera exam kab hai", "aaj ka plan", "current affairs". Ye sab free (0 API call). Sirf naam likho ("UPSC prelims exam date kya hai") to Tavily se tareekh dhundhi jaati hai aur **aapki "haan" ke baad hi** calendar mein judti hai. WhatsApp panel mein "⏰ Yaad dilao" button sirf aapke dabane par chalta hai.

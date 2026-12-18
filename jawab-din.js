@@ -16,7 +16,7 @@
   const dayDiff = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], plan: null, hist: [], weak: {}, done: {}, carry: [], tests: [], rem: [] });
+  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], ca: null, plan: null, hist: [], weak: {}, done: {}, carry: [], tests: [], rem: [] });
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { d = null; }
     const f = fresh(); d = Object.assign(f, d && typeof d === "object" ? d : {});
@@ -133,6 +133,74 @@
   function armDaily(D) {
     arm("din-mor", nextAt(D.tMor), "🗓️ Mera Din · subah", "Aaj ka plan taiyar hai. Dekh lo.", true);
     arm("din-chk", nextAt(D.tChk), "🗓️ Mera Din · shaam", "Aaj ke task hue? Check-in karo, phir chhota test.", true);
+  }
+
+  const fmtAt = at => new Date(at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  // Yaad dilana: samay samajhkar D mein rakho aur (Android ho to) alarm lagao. armFn(id, at, title, body, daily) -> bool.
+  function remindNow(text, armFn, label) {
+    const p = parseWhen(text); if (!p) return null;
+    const D = load(), id = "r" + Date.now(), txt = String(label || clean(text)).slice(0, 80);
+    D.rem.push({ id, at: p.at, txt, daily: p.daily }); save(D);
+    const native = !!(armFn && armFn(id, p.at, "⏰ " + txt, "Mera Din se yaad dilana", p.daily));
+    return { id, at: p.at, txt, daily: p.daily, native };
+  }
+  function examNow(e) {
+    const D = load(); D.exams = D.exams.filter(x => !(x.n === e.n && x.d === e.d)); D.exams.push({ n: String(e.n).slice(0, 40), d: e.d }); D.exams.sort((a, b) => a.d.localeCompare(b.d));
+    if (!D.plan || !D.plan.tasks.some(t => t.st)) D.plan = makePlan(D, ymd());
+    save(D); return D;
+  }
+  // Web (Tavily) se exam ki tareekh: dhundo, AI se tareekh nikalwao. Hamesha aapki haan ke baad hi calendar mein jaati hai.
+  const EXSYS = "Neeche web results hain. Diye gaye exam ki agli (aane wali) tareekh nikaalo. Sirf results mein jo likha hai wahi; andaaza mat lagao. Sirf ek JSON do: {\"d\":\"YYYY-MM-DD\" (pakki tareekh na ho to khaali), \"n\":\"exam ka chhota naam\", \"src\":\"jis site se mili uska link\", \"note\":\"ek line Hinglish: pakki hai ya anumaan, aur kya baki hai\"}.";
+  async function lookupExam(name) {
+    if (typeof tavilyResults !== "function" || typeof ask !== "function") throw new Error("Web search ya AI abhi taiyar nahi.");
+    const y = new Date().getFullYear(), res = await tavilyResults(name + " exam date " + y + " " + (y + 1) + " official notification", 6);
+    if (!res.length) throw new Error("Web se kuch nahi mila" + (typeof lastSearchError === "string" && lastSearchError ? ": " + lastSearchError : "."));
+    const raw = await ask(EXSYS, "Aaj ki tareekh: " + ymd() + "\nExam: " + name + "\n\nWeb results:\n" + res.map((r, i) => (i + 1) + ". " + r.title + " (" + r.url + ") " + (r.date || "") + "\n" + r.text).join("\n\n"), true);
+    let j = {}; try { const a = String(raw).indexOf("{"), b = String(raw).lastIndexOf("}"); j = JSON.parse(String(raw).slice(a, b + 1)); } catch (e) { j = {}; }
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(j.d || "") && dayDiff(ymd(), j.d) >= 0 && dayDiff(ymd(), j.d) < 800 ? j.d : "";
+    return { n: String(j.n || name).slice(0, 40), d, src: String(j.src || res[0].url).slice(0, 200), note: String(j.note || "").slice(0, 200) };
+  }
+  // Roz ka current affairs (web se): 5 khabar + 1 sawal. Din mein ek baar, phone par yaad.
+  async function caBrief() {
+    const D = load(); if (D.ca && D.ca.date === ymd()) return D.ca.text;
+    if (typeof tavilyResults !== "function" || typeof ask !== "function") throw new Error("Web search ya AI abhi taiyar nahi.");
+    const res = await tavilyResults("India current affairs today " + ymd() + " important news for competitive exams", 8, { topic: "news" });
+    if (!res.length) throw new Error("Web se khabar nahi mili" + (typeof lastSearchError === "string" && lastSearchError ? ": " + lastSearchError : "."));
+    const text = String(await ask("Tum competitive exam ke teacher ho. Diye gaye web results se hi, exam ke nazariye se 5 sabse zaroori taaza khabar likho: har ek 1-2 line saaf Hinglish mein. Phir 'Aaj ka sawal:' likhkar ek MCQ (4 options) aur uska jawab. Sirf plain text, bina markdown. Results mein jo nahi hai wo mat likho.", "Aaj: " + ymd() + "\n\n" + res.map((r, i) => (i + 1) + ". " + r.title + " (" + r.url + ")\n" + r.text).join("\n\n"), true)).trim();
+    const D2 = load(); D2.ca = { date: ymd(), text }; save(D2); return text;
+  }
+  // Mukhiya chat se: exam, yaad dilana, plan. Pehchan sync (free); kaam async. Kuch na mile to null (baat AI tak jaati hai).
+  let pendingExam = null;
+  const armNative = (id, at, t, b, d) => arm(id, at, t, b, d);
+  function chatIntent(txt) {
+    const t = String(txt || "").trim(); if (!t || t.length > 300) return null;
+    if (pendingExam && Date.now() - pendingExam.t < 600000) {
+      if (/^(haan|han|ha|yes|y|jodo|jod do|kar do|theek hai|ok|okay)\b/i.test(t)) { const p = pendingExam; pendingExam = null; return async () => { examNow(p); return "📅 Joda: " + p.n + " · " + p.d + " (" + dayDiff(ymd(), p.d) + " din bache). Mera Din mein plan aur widget par dikhega."; }; }
+      if (/^(nahi|na|no|mat)\b/i.test(t)) { pendingExam = null; return async () => "Theek hai, nahi joda. Sahi tareekh pata ho to aise bolo: \"SSC CGL exam 12 March ko hai\"."; }
+    }
+    if (/yaad\s*dil|remind(er)?\b/i.test(t)) return async () => { const r = remindNow(t, armNative); return r ? "⏰ Set: " + fmtAt(r.at) + (r.daily ? " (roz)" : "") + " — " + r.txt + (r.native ? "" : "\n(Android app mein notification bajegi; yahan app khula ho tab hi.)") : "Samay samajh nahi aaya. Aise likho: \"kal subah 7 baje maths yaad dilana\", \"30 minute baad paani\"."; };
+    if (/\b(exam|pariksha)\b|परीक्षा/i.test(t)) {
+      const e = parseExam(t);
+      if (e) return async () => { examNow(e); return "📅 Exam joda: " + e.n + " · " + e.d + " (" + dayDiff(ymd(), e.d) + " din bache). Mera Din mein plan aur widget par dikhega."; };
+      const asks = /\b(kab|date|tareekh|when|kitne din|din bache|bacha|bache)\b/i.test(t);
+      if (asks) {
+        const D = load(), x = nextExam(D);
+        if (x && /\b(mera|meri|mere|kitne din|din bache)\b/i.test(t)) return async () => "📅 " + x.e.n + " mein " + x.d + " din bache (" + x.e.d + ")." + (D.exams.length > 1 ? "\nBaaki: " + D.exams.filter(q => q !== x.e).map(q => q.n + " " + q.d).join(", ") : "");
+        const nm = t.replace(/\b(exam|pariksha|kab|hai|hoga|ka|ki|ke|date|tareekh|kya|batao|bata|do|when|is|the|of|mera|meri|mere|ye|wo)\b/gi, " ").replace(/\s+/g, " ").trim();
+        if (nm.length >= 2) return async () => {
+          const r = await lookupExam(nm);
+          if (!r.d) return "🔎 \"" + nm + "\" ki pakki tareekh web par nahi mili." + (r.note ? "\n" + r.note : "") + "\nPata chale to bolo: \"" + nm + " exam 12 March ko hai\".";
+          pendingExam = { n: r.n, d: r.d, t: Date.now() };
+          return "🔎 Web se: " + r.n + " · " + r.d + " (" + dayDiff(ymd(), r.d) + " din bache)." + (r.note ? "\n" + r.note : "") + "\nSource: " + r.src + "\nOfficial site par ek baar pakka kar lena, tareekh badal sakti hai.\nCalendar mein jodun? \"haan\" ya \"nahi\" likho.";
+        };
+      }
+    }
+    if (/\b(aaj ka plan|mera din|aaj ke task|aaj kya padhna)\b/i.test(t)) return async () => {
+      const D = load(); rollover(D, ymd()); if (!D.plan) D.plan = makePlan(D, ymd()); save(D);
+      return D.plan ? "🗓️ Aaj ka plan:\n" + D.plan.tasks.map(q => (q.st === "haan" ? "✅ " : "• ") + q.s + ": " + q.t + " (" + q.min + " min)").join("\n") + "\n\nCheck-in aur test: Saathi tab, Mera Din." : "Pehle Mera Din mein subject chuno.";
+    };
+    if (/current affairs|daily gk|aaj ka gk/i.test(t)) return async () => "📰 Aaj ka current affairs:\n\n" + await caBrief();
+    return null;
   }
 
   // ---------- AI test (4) aur sach-jaanch (5)
@@ -256,14 +324,13 @@
       return w;
     }
     function setReminder(text) {
-      const p = parseWhen(text); if (!p) { toast("Samay samajh nahi aaya. Aise likho: shaam 6 baje, kal subah 7:30, 30 minute baad."); return false; }
-      const id = "r" + Date.now(), txt = clean(text); D.rem.push({ id, at: p.at, txt, daily: p.daily }); save(D);
-      const okN = arm(id, p.at, "⏰ " + txt, "Mera Din se yaad dilana", p.daily);
-      toast((okN ? "Set: " : "Set (app khula ho tab hi bajega): ") + new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
-      if (!okN) setTimeout(() => toast("⏰ " + txt), Math.min(p.at - Date.now(), 2147e6));
+      const r = remindNow(text, arm); D = load();
+      if (!r) { toast("Samay samajh nahi aaya. Aise likho: shaam 6 baje, kal subah 7:30, 30 minute baad."); return false; }
+      toast((r.native ? "Set: " : "Set (app khula ho tab hi bajega): ") + fmtAt(r.at));
+      if (!r.native) setTimeout(() => toast("⏰ " + r.txt), Math.min(r.at - Date.now(), 2147e6));
       return true;
     }
-    function addExam(e) { D.exams.push(e); D.exams.sort((a, b) => a.d.localeCompare(b.d)); save(D); if (!D.plan || !D.plan.tasks.some(t => t.st)) { D.plan = makePlan(D, today()); save(D); } }
+    function addExam(e) { examNow(e); D = load(); }
     // Widget ke "Bolo" ya likhi hui baat: exam ho to calendar mein, warna yaad dilana
     function handleSay(text) {
       text = String(text || "").trim(); if (!text) return;
@@ -272,6 +339,12 @@
         addExam(e); toast("📅 Exam joda: " + e.n + " · " + e.d + " (" + dayDiff(ymd(), e.d) + " din)"); draw(); return;
       }
       if (setReminder(text)) draw();
+    }
+    function caBox() {
+      const w = h("div", { class: "js-card" }, h("h3", { text: "📰 Aaj ka current affairs" }));
+      if (D.ca && D.ca.date === today()) w.append(h("div", { class: "chatlog", style: "white-space:pre-wrap;max-height:none;color:inherit;font-size:14px", text: D.ca.text }));
+      else w.append(h("p", { class: "hint", text: "Web (Tavily) se aaj ki 5 zaroori khabar aur 1 sawal. Din mein ek baar." }), h("div", { class: "js-bar" }, btn("📰 Dikhao", "main", async ev => { ev.target.textContent = "⏳ Khabar la raha hoon…"; try { await caBrief(); D = load(); draw(); } catch (e) { toast("⚠️ " + e.message); ev.target.textContent = "📰 Dikhao"; } })));
+      return w;
     }
     function remBox() {
       const t = h("input", { type: "text", placeholder: "jaise: kal subah 6 baje Hindi revision", maxlength: 120, "aria-label": "Yaad dilane ki baat", style: inp });
@@ -292,7 +365,13 @@
       b.append(h("h4", { text: "📅 Exam calendar" }));
       for (const p of D.past) b.append(h("p", { class: "hint", text: "🗂️ " + p.s }));
       for (const [i, e] of D.exams.entries()) b.append(h("div", { class: "js-item" }, h("span", { text: e.n + " · " + e.d + " (" + dayDiff(ymd(), e.d) + " din)" }), btn("🗑️", "ghost", () => { D.exams.splice(i, 1); save(D); draw(); })));
-      b.append(en, ed, h("div", { class: "js-bar" }, btn("➕ Exam jodo", "main", () => { if (!en.value.trim() || !ed.value) { toast("Naam aur tareekh dono do."); return; } D.exams.push({ n: en.value.trim(), d: ed.value }); save(D); draw(); })));
+      b.append(en, ed, h("div", { class: "js-bar" }, btn("🔎 Web se tareekh dhundo", "ghost", async ev => {
+        if (!en.value.trim()) { toast("Pehle exam ka naam likho."); return; }
+        ev.target.textContent = "⏳ Dhundh raha hoon…";
+        try { const r = await lookupExam(en.value.trim()); if (r.d) { ed.value = r.d; en.value = r.n; toast("Mili: " + r.d + ". " + (r.note || "") + " Official site par pakka karke \"Exam jodo\" dabao."); } else toast("Pakki tareekh nahi mili. " + (r.note || "")); }
+        catch (e) { toast("⚠️ " + e.message); }
+        ev.target.textContent = "🔎 Web se tareekh dhundo";
+      }), btn("➕ Exam jodo", "main", () => { if (!en.value.trim() || !ed.value) { toast("Naam aur tareekh dono do."); return; } D.exams.push({ n: en.value.trim(), d: ed.value }); save(D); draw(); })));
       b.append(h("h4", { text: "📚 Subject aur kitna zor" }));
       for (const s of Object.keys(TOPICS)) {
         const cur = D.subs.find(x => x.n === s);
@@ -314,7 +393,7 @@
       const open = body.querySelector("details.acc[open]") !== null;
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
-      body.replaceChildren(head(), planBox(), testBox(), remBox(), setBox());
+      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), setBox());
       pushWidget();
       if (open) { const d = body.querySelector("details.acc"); if (d) d.open = true; }
     }
@@ -334,5 +413,5 @@
     return box;
   }
 
-  window.mmDin = { card, retire, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
+  window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
 })();

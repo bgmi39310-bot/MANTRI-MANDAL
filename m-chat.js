@@ -329,6 +329,11 @@ async function handleChatSend(){
       });
     }
   }
+  // Mukhiya chat se exam ki tareekh, yaad dilana, aaj ka plan (Mera Din): pehchan free, web/AI sirf zaroorat par
+  if(window.mmDin&&window.mmDin.chatIntent){
+    const act=window.mmDin.chatIntent(txt);
+    if(act){$("chatInput").value="";addChatMsg("user",txt);return work(async()=>{let r;try{r=await act()}catch(e){r="⚠️ "+e.message}addChatMsg("bot",r)})}
+  }
   const own=localReply(txt);
   if(own!==null){$("chatInput").value="";addChatMsg("user",txt);addChatMsg("bot",own+"\n(0 API call)");return}
   needKey();

@@ -70,3 +70,20 @@ test("exam ki tareekh bolkar: 12 March, 12/03/2027, 15 din baad", () => {
   assert.equal(e.d, "2027-03-12"); assert.equal(e.n, "SSC CGL");
   assert.equal(M.parseExam("UPSC pariksha 20 june", now).n, "UPSC");
 });
+
+test("Mukhiya chat: exam, yaad dilana, web se tareekh (haan ke baad hi)", async () => {
+  const store = {}; global.localStorage = { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } };
+  const soon = new Date(Date.now() + 40 * 86400000), ds = soon.getFullYear() + "-" + String(soon.getMonth() + 1).padStart(2, "0") + "-" + String(soon.getDate()).padStart(2, "0");
+  assert.equal(M.chatIntent("aaj mausam kaisa hai"), null);                    // aam baat AI tak jaati hai
+  let a = M.chatIntent("kal subah 7 baje maths yaad dilana"); assert.ok(a);
+  assert.match(await a(), /Set/); assert.equal(JSON.parse(store["mm-din"]).rem.length, 1);
+  assert.match(await M.chatIntent("40 din baad SSC CGL exam hai")(), /Exam joda/); assert.equal(JSON.parse(store["mm-din"]).exams.length, 1);
+  global.tavilyResults = async () => [{ title: "SSC", url: "https://ssc.gov.in/x", text: "exam on " + ds, date: "" }];
+  global.ask = async () => JSON.stringify({ d: ds, n: "UPSC Prelims", src: "https://upsc.gov.in", note: "pakki" });
+  const r = await M.chatIntent("UPSC prelims exam date kya hai")();
+  assert.match(r, /haan/); assert.equal(JSON.parse(store["mm-din"]).exams.length, 1);   // abhi joda nahi
+  assert.match(await M.chatIntent("haan")(), /Joda/); assert.equal(JSON.parse(store["mm-din"]).exams.length, 2);
+  global.ask = async () => JSON.stringify({ d: "", n: "X", src: "", note: "tareekh nahi" });
+  assert.match(await M.chatIntent("NEET exam kab hai")(), /nahi mili/);
+  delete global.tavilyResults; delete global.ask;
+});
