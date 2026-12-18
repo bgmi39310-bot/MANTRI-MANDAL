@@ -616,10 +616,11 @@
   // aam gyan ka sawal (itihas, bhugol, matlab...) jisme aapki apni zindagi ki jaankari nahi chahiye
   const GYAN_W = ["war", "yudh", "yuddh", "itihas", "history", "raja", "rani", "samrat", "badshah", "rajdhani", "capital", "pradhan mantri", "president", "samvidhan", "constitution", "formula", "full form", "matlab", "meaning", "definition", "nadi", "river", "pahad", "grah", "planet", "avishkar", "invented", "discovered", "founder", "kisne banaya", "kisne likha", "kisne khoja", "kis saal", "which year", "sadi", "century", "kya hota hai", "kya hoti hai", "kya hai"];
   const SELF_W = ["aap", "tum", "tu ", "tune", "tumne", "aapne", "tera", "tumhara", "teri", "meri", "mera", "mere", "apna", "apni", "rakh", "yaad", "kal ", "aaj ", "ghar", "humne", "hamare", "mujhe", "kahan ho", "kya kar", "milna", "milte"];
+  const GYAN_L = GYAN_W.map(w => light(w)), SELF_L = SELF_W.map(w => { const l = light(w); return w.endsWith(" ") && !l.endsWith(" ") ? l + " " : l; });   // light() spelling badalti hai (yudh -> yud), isliye shabd bhi usi roop mein
   function isGyan(text) {
     const t = " " + light(text) + " ";
-    if (SELF_W.some(w => t.includes(w.length <= 3 || w.endsWith(" ") ? " " + w.trim() + " " : w))) return false;
-    return GYAN_W.some(w => t.includes(" " + w + " ") || (w.includes(" ") && t.includes(w)));
+    if (SELF_L.some(w => t.includes(w.length <= 3 || w.endsWith(" ") ? " " + w.trim() + " " : w))) return false;
+    return GYAN_L.some(w => t.includes(" " + w + " ") || (w.includes(" ") && t.includes(w)));
   }
 
 

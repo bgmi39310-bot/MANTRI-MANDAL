@@ -424,3 +424,8 @@ test("chat ka log din ke hisaab se aaj/kal likhta hai aur purana (3 din+) hata d
   const blk = J.chatBlock(c, "naya", T);
   assert.match(blk, /-- kal --\nWo: kal ki baat/); assert.match(blk, /-- aaj --/);
 });
+
+test("gyan ke sawal spelling badalne par bhi pakde jaate hain (yudh, banaya...)", () => {
+  for (const t of ["Plassey ka yudh kab hua", "Haldighati ka yudh kab hua", "Taj Mahal kisne banaya", "Bharat ki rajdhani kya hai"]) assert.equal(J.isGyan(t), true, t);
+  for (const t of ["Tu kahan hai", "Tumne khana khaya kya", "Meri chabi kahan hai"]) assert.equal(J.isGyan(t), false, t);
+});

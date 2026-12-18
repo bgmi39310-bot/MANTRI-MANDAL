@@ -38,12 +38,12 @@ object Overlay {
 
     fun pendingJson(): String = pending.toString()
 
-    fun onMessage(c: Context, contact: String, text: String, group: Boolean = false, chat: String = "[]") {
+    fun onMessage(c: Context, contact: String, text: String, group: Boolean = false, chat: String = "[]", live: Boolean = true) {
         if (!Prefs.bubble(c) || !Settings.canDrawOverlays(c)) return
         main.post {
             val ac = c.applicationContext
             // (pehle yahan naam takra raha tha aur chat ka context panel tak kabhi nahi pahunchta tha)
-            pending = JSONObject().put("contact", contact).put("text", text).put("group", group).put("ctx", try { org.json.JSONArray(chat) } catch (e: Exception) { org.json.JSONArray() })
+            pending = JSONObject().put("contact", contact).put("text", text).put("group", group).put("live", live).put("ctx", try { org.json.JSONArray(chat) } catch (e: Exception) { org.json.JSONArray() })
             showBubble(ac)
             setState("wait")
             ensurePanel(ac)      // chhupkar load: jawab abhi se banne lagte hain
@@ -207,7 +207,7 @@ object Overlay {
     private fun pushToPanel() {
         val js = "window.onWa&&onWa(" + JSONObject.quote(pending.optString("contact")) + "," +
             JSONObject.quote(pending.optString("text")) + "," + pending.optBoolean("group") + "," +
-            (pending.optJSONArray("ctx")?.toString() ?: "[]") + ")"
+            (pending.optJSONArray("ctx")?.toString() ?: "[]") + "," + pending.optBoolean("live", true) + ")"
         web?.evaluateJavascript(js, null)
     }
 }

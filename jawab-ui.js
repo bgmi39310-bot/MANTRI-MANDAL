@@ -59,6 +59,7 @@
     root.append(h("div", { class: "js-head" }, h("div", {}, h("h2", { text: "💬 Jawab Saathi" }), h("small", { text: "Dost ka message aao, jawab ke sujhav pao. Bhejna aap hi karte ho." })), ui.stat));
     ui.cons = h("div"); ui.today = h("div"); ui.chips = h("div", { class: "js-chips", role: "tablist", "aria-label": "Kisse baat ho rahi hai" }); ui.add = h("div");
     root.append(ui.cons, ui.today, ui.chips, ui.add);
+    if (window.mmDin) root.insertBefore(window.mmDin.card({ h, btn, toast }), ui.chips);
     ui.main = h("div"); root.append(ui.main);
     renderChips(); renderStats(); renderToday();
     if (!st.order.length) { ui.add.append(addForm(true)); return; }

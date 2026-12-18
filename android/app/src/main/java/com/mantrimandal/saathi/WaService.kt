@@ -58,6 +58,9 @@ class WaService : AccessibilityService() {
     private var lastScroll = 0L
     private var candKey = ""
     private var candAt = 0L
+    private var candLive = false
+    private var stableKey = ""      // chat ka aakhri message jo bottom par tika dikha (naam|text), ya "out|naam" jab aapne bheja
+    private var stableAt = 0L
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
@@ -122,12 +125,17 @@ class WaService : AccessibilityService() {
         if (rows.isEmpty()) return
         val last = rows.last()
         // Sabse neeche ka message aapka ho to kuch nahi karna (aap jawab de chuke ho)
-        if (last.out) { lastKey = ""; candKey = ""; Overlay.hide(); return }
+        if (last.out) {
+            lastKey = ""; candKey = ""
+            stableKey = "out|" + root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_name")?.firstOrNull()?.text?.toString().orEmpty()
+            stableAt = System.currentTimeMillis()
+            Overlay.hide(); return
+        }
 
         val name = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_name")
             ?.firstOrNull()?.text?.toString().orEmpty()
         val key = "$name|${last.text}"
-        if (key == lastKey) return
+        if (key == lastKey) { stableKey = key; stableAt = System.currentTimeMillis(); return }
 
         // Scroll abhi hui ya list upar ki taraf hai: ye purana message hai, jawab nahi banana
         val now = System.currentTimeMillis()
@@ -138,11 +146,15 @@ class WaService : AccessibilityService() {
         // Naya message tabhi maano jab wo ~0.8 second tak wahi bottom par tika rahe (scroll/animation mein chhalak na jaye)
         if (key != candKey) {
             candKey = key; candAt = now
+            // "Live" = isi chat mein abhi (10 min ke andar) pichhla message dekha tha aur ab naya aaya.
+            // Chat pehli baar kholne ya purane message dekhne par live nahi: tab AI apne aap nahi bulaya jata.
+            val chatName = key.substringBefore("|")
+            candLive = stableKey.isNotEmpty() && (stableKey.startsWith("$chatName|") || stableKey == "out|$chatName") && stableKey != key && now - stableAt < 600_000
             main.postDelayed({ rootInActiveWindow?.let { r -> if (r.packageName?.toString() == pkg) scan(r, pkg) } }, 850)
             return
         }
         if (now - candAt < 700) return
-        lastKey = key
+        lastKey = key; stableKey = key; stableAt = now
 
         // Group ka andaaza: header ke neeche 'You, Ram, Shyam' jaisa list (online / last seen / typing nahi)
         val status = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_status")
@@ -151,7 +163,7 @@ class WaService : AccessibilityService() {
         // Screen par dikh rahi pichhli baatein (dono taraf ki): kaun bola, kisne bola
         val ctx = JSONArray()
         for (row in rows.takeLast(12)) ctx.put(JSONObject().put("o", if (row.out) 1 else 0).put("w", row.who).put("x", row.text.take(200)))
-        Overlay.onMessage(applicationContext, name, last.text, group, ctx.toString())
+        Overlay.onMessage(applicationContext, name, last.text, group, ctx.toString(), candLive)
     }
 
     private fun waRoot(): Pair<AccessibilityNodeInfo, String>? {

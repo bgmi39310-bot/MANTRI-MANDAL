@@ -105,3 +105,6 @@ node --test tests/jawab.test.js
 
 ## 📥 WhatsApp khole bina jawab (Notification access)
 Saathi → Android app → **Notification access** chalu karo. Phir WhatsApp band ho tab bhi jo message aate hain, bubble par ginti dikhti hai. Bubble dabao: sab dostom ki list (kisne kya bheja). Ek chuno, jawab chuno, **Bhejo**: jawab notification ke "Reply" button se jata hai, WhatsApp khulta nahi. Sirf WhatsApp ke notification padhe jate hain, kuch save nahi hota. Jis notification ko aap khud padh lo ya hata do, wo list se chala jata hai (tab reply nahi ho sakta).
+
+## Mera Din (exam ki tayari)
+Saathi tab mein "🗓️ Mera Din": exam calendar, subah ka plan (kamzor topic pehle, bhoole kaam aage), shaam ka check-in (Hua/Aadha/Nahi), AI test aur sach-jaanch, yaad dilana ("kal subah 7 baje maths", "roz shaam 6 baje ..."). Sab data sirf phone par (`mm-din`). Android app mein yaad dilana AlarmManager se bajta hai, app band ho tab bhi. AI calls: Saathi panel ab sirf naye (live) message par apne aap AI bulata hai; chat kholne ya scroll par "🤖 AI se jawab banao" button aata hai.

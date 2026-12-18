@@ -1,0 +1,51 @@
+const test = require("node:test"), assert = require("node:assert");
+global.window = {}; global.localStorage = { getItem: () => null, setItem() {} };
+require("../jawab-din.js");
+const M = global.window.mmDin;
+const base = () => M._fresh();
+
+test("yaad dilana: samay samajhna", () => {
+  const now = new Date(2026, 11, 18, 10, 0, 0);
+  const at = x => { const r = M.parseWhen(x, now); return r && new Date(r.at); };
+  assert.equal(at("30 minute baad paani").getTime(), now.getTime() + 30 * 60000);
+  assert.equal(at("2 ghante baad chai").getTime(), now.getTime() + 2 * 3600000);
+  let d = at("shaam 6 baje Hindi revision"); assert.equal(d.getHours(), 18); assert.equal(d.getDate(), 18);
+  d = at("kal subah 7:30 maths"); assert.equal(d.getDate(), 19); assert.equal(d.getHours(), 7); assert.equal(d.getMinutes(), 30);
+  d = at("raat 10 baje"); assert.equal(d.getHours(), 22);
+  d = at("subah 6 baje"); assert.equal(d.getDate(), 19);            // 10 baje ke baad subah 6 = kal
+  assert.equal(M.parseWhen("roz shaam 5 baje padhai", now).daily, true);
+  assert.equal(M.parseWhen("kuch bhi yaad dilana", now), null);
+});
+
+test("plan: kamzor topic pehle, bhoole kaam aage, exam paas to zyada task", () => {
+  const D = base(); D.hrs = 4; D.weak["Percentage"] = 5; D.done["Number system"] = "2026-12-17";
+  let p = M.makePlan(D, "2026-12-18");
+  assert.ok(p.tasks.length >= 4 && p.tasks.length <= 6);
+  assert.ok(p.tasks.some(t => t.t === "Percentage"));
+  assert.ok(new Set(p.tasks.map(t => t.t)).size === p.tasks.length);   // koi topic do baar nahi
+  D.carry = [{ s: "Reasoning", t: "Series", tries: 1 }];
+  p = M.makePlan(D, "2026-12-18"); assert.equal(p.tasks[0].t, "Series"); assert.ok(p.tasks[0].carried);
+  const soon = base(); soon.exams = [{ n: "SSC", d: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) }];
+  assert.equal(M.mode(soon).k, "revision"); assert.ok(M.makePlan(soon, "2026-12-18").tasks.length > M.makePlan(base(), "2026-12-18").tasks.length - 1);
+});
+
+test("naya din: adhoore kaam aage (2 baar tak), kamzor badhta, hua hua mazboot", () => {
+  const D = base();
+  D.plan = { date: "2026-12-17", tasks: [{ s: "Maths", t: "A", st: "haan" }, { s: "Maths", t: "B", st: "nahi", tries: 0 }, { s: "GK/GS", t: "C", st: "aadha", tries: 2 }, { s: "Maths", t: "D", st: "" }] };
+  D.weak.A = 2;
+  assert.equal(M.rollover(D, "2026-12-18"), true);
+  assert.equal(D.done.A, "2026-12-17"); assert.equal(D.weak.A, 1);
+  assert.deepEqual(D.carry.map(c => c.t).sort(), ["B", "D"]);           // C teen baar ho chuka: chhoda
+  assert.ok(D.weak.C > 0 && D.plan === null);
+  assert.equal(M.rollover(D, "2026-12-18"), false);
+});
+
+test("test: sawal padhna, number, kamzor topic, 'haan' par jhooth pakadna", () => {
+  const qs = M.parseQs('bla [{"t":"A","q":"1+1?","o":["1","2","3","4"],"a":1,"e":"jod"},{"t":"zzz","q":"x","o":["a","b"],"a":0},{"t":"B","q":"2+2?","o":["1","2","3","4"],"a":3}] end', ["A", "B"]);
+  assert.equal(qs.length, 2);
+  const D = base(), plan = { tasks: [{ t: "A", st: "haan" }, { t: "B", st: "haan" }] };
+  const r = M.grade(D, qs, { 0: 1, 1: 0 }, plan);
+  assert.equal(r.c, 1); assert.equal(r.total, 2);
+  assert.ok(D.weak.B >= 2);
+  assert.ok(r.flags.some(f => f.k === "kam" && f.t === "B")); assert.ok(r.flags.some(f => f.k === "pakka" && f.t === "A"));
+});

@@ -36,6 +36,8 @@ class MainActivity : Activity() {
             }
         }
         web.webChromeClient = WebChromeClient()
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)   // Mera Din ke yaad dilane ke liye
         if (Prefs.site(this).isEmpty()) askSite() else load(intent)
     }
 
@@ -50,7 +52,10 @@ class MainActivity : Activity() {
         // Kisi app se Share kiya hua text, ya overlay se "app mein kholo"
         val shared: String? = if (i != null && i.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT) else i?.getStringExtra("text")
         i?.removeExtra("text")
-        val url = if (!shared.isNullOrBlank()) "$base/index.html?tab=saathi&text=" + Uri.encode(shared) else "$base/index.html"
+        val go = i?.getStringExtra("go")
+        i?.removeExtra("go")
+        val url = if (!shared.isNullOrBlank()) "$base/index.html?tab=saathi&text=" + Uri.encode(shared)
+            else if (go == "din") "$base/index.html?tab=saathi&din=1" else "$base/index.html"
         web.loadUrl(url)
     }
 
@@ -94,6 +99,16 @@ class MainActivity : Activity() {
             .put("notif", NotifService.isOn(a))
             .put("bubble", Prefs.bubble(a))
             .toString()
+
+        /** Mera Din: yaad dilana. at = milliseconds (text mein), daily = roz dohrao. */
+        @JavascriptInterface
+        fun remind(id: String, at: String, title: String, body: String, daily: Boolean) {
+            val t = at.toLongOrNull() ?: return
+            Reminder.schedule(a.applicationContext, id.take(40), t, title, body, daily)
+        }
+
+        @JavascriptInterface
+        fun remindCancel(id: String) { Reminder.cancel(a.applicationContext, id.take(40)) }
 
         @JavascriptInterface
         fun openAccessibility() {

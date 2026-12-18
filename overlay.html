@@ -147,10 +147,10 @@
   const doneSet = key => { const m = lsGet("mm-ovh"); m[key] = { t: Date.now() }; lsSet("mm-ovh", m, 40); };
   const chatSeen = () => { if (!contact || !cur.ctx || !cur.ctx.length) return; store = J.createStore(ls); const st = store.get(), c2 = st.contacts[contact.id]; if (c2) { J.noteChat(c2, cur.ctx); store.save(); contact = c2; } };
 
-  function render(name, text, group, ctx, force, nid) {
+  function render(name, text, group, ctx, force, nid, live) {
     const p0 = { group: !!group };
     const id = ++runId;
-    cur = { name: name || "", text: text || "", group: !!group, ctx: Array.isArray(ctx) ? ctx : [], nid: nid || null }; sel = -1; shown = []; out.replaceChildren();
+    cur = { name: name || "", text: text || "", group: !!group, ctx: Array.isArray(ctx) ? ctx : [], nid: nid || null, live: live !== false }; sel = -1; shown = []; out.replaceChildren();
     $("who").textContent = name ? "💬 " + name : "💬 Saathi";
     $("msg").hidden = !text; $("msg").textContent = text || "";
     if (!B) out.append(ban("", "ℹ️", "Ye page Android app ke andar hi poora chalta hai."));
@@ -167,7 +167,7 @@
       sel2.value = "dost";
       out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " abhi Saathi mein juda nahi hai. Rishta chuno, ek tap mein juda jayega aur uska andaaz seekhna shuru." }),
         h("div", { class: "bar" }, sel2, h("button", { type: "button", class: "main", onclick: () => {
-          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group, ctx, false, nid);
+          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group, ctx, false, nid, live);
         } }, "➕ Jodo")), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
       return;
     }
@@ -175,7 +175,7 @@
     const key = mkKey(name, text);
     if (!force && !nid && doneGet(key)) {                  // isi message ka jawab abhi de chuke ho
       chip("local", "✅ jawab de chuke ho");
-      out.append(ban("", "✅ Is message ka jawab aap de chuke ho.", "Dobara AI nahi bulaya."), h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => render(name, text, group, ctx, true, nid) }, "Phir bhi jawab do")));
+      out.append(ban("", "✅ Is message ka jawab aap de chuke ho.", "Dobara AI nahi bulaya."), h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => render(name, text, group, ctx, true, nid, true) }, "Phir bhi jawab do")));
       return;
     }
     const r = J.localSuggest(contact, text, st, Date.now());
@@ -188,7 +188,7 @@
       if (!addr && !force) {
         chip("need", "👥 group · aapse nahi lagta");
         out.append(ban("", "👥 Group chat:", "ye message aapko pukarta nahi lagta (naam ya aapke message ka jawab nahi). AI call bachayi."),
-          h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => render(name, text, group, ctx, true, nid) }, "Phir bhi jawab do")));
+          h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => render(name, text, group, ctx, true, nid, true) }, "Phir bhi jawab do")));
         return;
       }
       out.append(ban("", "👥 Group chat:", addr ? "ye aapse hai, chhota jawab dikhaaya jayega." : "aapne kaha, isliye jawab dikhaaya jayega."));
@@ -202,7 +202,13 @@
     if (tc) for (const t of tc.opts.slice(0, 2)) shown.push({ text: contact && tc.cid ? t : t, src: "aaj", tag: "", conf: 0.9 });
     drawOpts();
     if (r.need) { chip("need", "❓ aapki madad chahiye"); needBox(r.need.q); return; }   // sirf aapki apni zindagi ki jaankari aapse poochhte hain
-    if (!shown.length || r.best < 0.8) { runAI(id, ""); return; }                       // baaki sab: AI khud (ek call)
+    if (!shown.length || r.best < 0.8) {                                                  // baaki sab: AI (ek call)
+      if (cur.live || cacheGet(mkKey(name, text))) { runAI(id, ""); return; }
+      // chat abhi kholi / purana message / scroll: AI apne aap nahi, aap kahoge tab
+      chip("local", "⏸ AI ruka hua (calls bachaye)");
+      out.append(h("div", { class: "bar aibtn" }, h("button", { type: "button", class: "main", onclick: ev => { ev.target.closest(".aibtn").remove(); runAI(++runId, ""); } }, "🤖 AI se jawab banao")));
+      return;
+    }
     chip("local", "⚡ bina AI · turant");
   }
 
@@ -282,11 +288,11 @@
     }, 800);
   }
 
-  window.onWa = (n, t, g, c) => render(n, t, g, c);
+  window.onWa = (n, t, g, c, live) => render(n, t, g, c, false, null, live);
   $("close").onclick = () => B && B.close();
   let p = {}; try { p = JSON.parse(B ? B.pending() : "{}"); } catch (e) { /* khaali */ }
   try { inboxList = JSON.parse(B && B.inbox ? B.inbox() : "[]"); } catch (e) { inboxList = []; }
-  if (!p.text && inboxList.length) renderInbox(); else render(p.contact, p.text, p.group, p.ctx);
+  if (!p.text && inboxList.length) renderInbox(); else render(p.contact, p.text, p.group, p.ctx, false, null, p.live);
 })();
 </script>
 </body>

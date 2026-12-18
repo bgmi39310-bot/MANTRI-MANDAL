@@ -20,4 +20,8 @@ object Prefs {
     fun setRk(c: Context, v: String) { p(c).edit().putString("rk", v).apply() }
     fun rks(c: Context): String = p(c).getString("rks", "") ?: ""
     fun setRks(c: Context, v: String) { p(c).edit().putString("rks", v).apply() }
+
+    // Mera Din ke reminder (sirf is phone par)
+    fun rem(c: Context): String = p(c).getString("rem", "") ?: ""
+    fun setRem(c: Context, v: String) { p(c).edit().putString("rem", v).apply() }
 }
