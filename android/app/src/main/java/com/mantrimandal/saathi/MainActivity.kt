@@ -53,9 +53,12 @@ class MainActivity : Activity() {
         val shared: String? = if (i != null && i.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT) else i?.getStringExtra("text")
         i?.removeExtra("text")
         val go = i?.getStringExtra("go")
-        i?.removeExtra("go")
+        val sec = i?.getStringExtra("sec") ?: "1"
+        val say = i?.getStringExtra("say")
+        i?.removeExtra("go"); i?.removeExtra("sec"); i?.removeExtra("say")
+        if (!say.isNullOrBlank()) Prefs.setSay(this, say.take(300))
         val url = if (!shared.isNullOrBlank()) "$base/index.html?tab=saathi&text=" + Uri.encode(shared)
-            else if (go == "din") "$base/index.html?tab=saathi&din=1" else "$base/index.html"
+            else if (go == "din") "$base/index.html?tab=saathi&din=" + Uri.encode(sec) + (if (!say.isNullOrBlank()) "&say=1" else "") else "$base/index.html"
         web.loadUrl(url)
     }
 
@@ -119,6 +122,10 @@ class MainActivity : Activity() {
         fun dinSnapshot(json: String) { Prefs.setDin(a.applicationContext, json.take(6000)); DinWidget.refresh(a.applicationContext) }
 
         /** Widget par dabaye "Hua" ticks (ek baar dene ke baad saaf). */
+        /** Widget ke "Bolo" se aayi baat (ek baar deke saaf). */
+        @JavascriptInterface
+        fun say(): String { val t = Prefs.say(a.applicationContext); Prefs.setSay(a.applicationContext, ""); return t }
+
         @JavascriptInterface
         fun dinMarks(): String { val m = Prefs.dinm(a.applicationContext); Prefs.setDinm(a.applicationContext, ""); return if (m.isEmpty()) "[]" else m }
 

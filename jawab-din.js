@@ -107,6 +107,23 @@
     }
     return at && at > now ? { at: at.getTime(), daily } : null;
   }
+  // "12 march", "12/03/2027", "15 din baad": exam ki tareekh bolkar/likhkar batane ke liye
+  const MON = { jan: 1, janvari: 1, january: 1, feb: 2, farvari: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, aprail: 4, may: 5, mai: 5, jun: 6, june: 6, jul: 7, july: 7, julai: 7, aug: 8, august: 8, agast: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, aktubar: 10, nov: 11, november: 11, dec: 12, december: 12 };
+  function parseDate(txt, now) {
+    now = now || new Date(); const s = String(txt || "").toLowerCase(); let m, d = null, mo = null, y = null;
+    if ((m = s.match(/(\d+)\s*din\s*(?:baad|mein|me|bad)/))) { const x = new Date(now); x.setDate(x.getDate() + (+m[1])); return ymd(x); }
+    if ((m = s.match(/(\d{1,2})\s*(?:st|nd|rd|th)?\s*(?:of\s*)?([a-z]{3,9})\s*(20\d\d)?/)) && MON[m[2]]) { d = +m[1]; mo = MON[m[2]]; y = m[3] ? +m[3] : null; }
+    else if ((m = s.match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?/))) { d = +m[1]; mo = +m[2]; y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : null; }
+    if (!d || !mo || d > 31 || mo > 12) return null;
+    if (!y) { y = now.getFullYear(); if (new Date(y, mo - 1, d) < new Date(now.getFullYear(), now.getMonth(), now.getDate())) y++; }
+    const x = new Date(y, mo - 1, d); return x.getMonth() === mo - 1 ? ymd(x) : null;
+  }
+  function parseExam(txt, now) {
+    const date = parseDate(txt, now); if (!date) return null;
+    let name = String(txt).replace(/(\d+)\s*din\s*(?:baad|mein|me|bad)/gi, " ").replace(/\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:of\s*)?[a-zA-Z]{3,9}\s*(?:20\d\d)?/g, " ").replace(/\d{1,2}\s*[\/\-.]\s*\d{1,2}(?:\s*[\/\-.]\s*\d{2,4})?/g, " ")
+      .replace(/\b(exam|pariksha|test|hai|hoga|ka|ki|ke|ko|kab|on|mein|me|date|tareekh|meri|mera|mere)\b/gi, " ").replace(/\s+/g, " ").trim();
+    return { n: (name || "Exam").slice(0, 40), d: date };
+  }
   const clean = t => String(t || "").replace(/\b(yaad\s*dil(?:ana|ao|a do)|remind(?:er)?|mujhe|please)\b/gi, "").replace(/\s+/g, " ").trim() || "Yaad dilana";
 
   const native = () => typeof Android !== "undefined" && Android && typeof Android.remind === "function";
@@ -166,7 +183,7 @@
     function pushWidget() {
       if (typeof Android === "undefined" || !Android || typeof Android.dinSnapshot !== "function") return;
       const x = nextExam(D), p = D.plan;
-      try { Android.dinSnapshot(JSON.stringify({ date: today(), exam: x ? x.e.n : "", days: x ? x.d : -1, done: doneCount(), total: p ? p.tasks.length : 0, tasks: (p ? p.tasks : []).slice(0, 5).map(t => ({ id: t.id, s: t.s, t: t.t, st: t.st })) })); } catch (e) { /* purana app */ }
+      try { Android.dinSnapshot(JSON.stringify({ date: today(), exam: x ? x.e.n : "", days: x ? x.d : -1, exams: D.exams.map(e => ({ n: e.n, d: dayDiff(ymd(), e.d) })).filter(e => e.d >= 0).sort((a, b) => a.d - b.d).slice(0, 3), rem: D.rem.filter(r => r.daily || r.at > Date.now()).sort((a, b) => a.at - b.at).slice(0, 3).map(r => ({ t: r.txt.slice(0, 40), at: r.at, d: !!r.daily })), done: doneCount(), total: p ? p.tasks.length : 0, tasks: (p ? p.tasks : []).slice(0, 5).map(t => ({ id: t.id, s: t.s, t: t.t, st: t.st })) })); } catch (e) { /* purana app */ }
     }
     function ensureDay() { applyMarks(); const t = today(); if (retire(D, t)) { save(D); toast("🎓 Exam ho gaya: poora hisaab hata diya, bas nichod rakha."); } if (rollover(D, t)) save(D); if (!D.plan) { D.plan = makePlan(D, t); if (D.plan) save(D); } armDaily(D); }
     const doneCount = () => D.plan ? D.plan.tasks.filter(t => t.st === "haan").length : 0;
@@ -238,19 +255,30 @@
       if (last) w.append(h("p", { class: "hint", text: "Pichhla test (" + last.date + "): " + last.c + "/" + last.total }));
       return w;
     }
+    function setReminder(text) {
+      const p = parseWhen(text); if (!p) { toast("Samay samajh nahi aaya. Aise likho: shaam 6 baje, kal subah 7:30, 30 minute baad."); return false; }
+      const id = "r" + Date.now(), txt = clean(text); D.rem.push({ id, at: p.at, txt, daily: p.daily }); save(D);
+      const okN = arm(id, p.at, "⏰ " + txt, "Mera Din se yaad dilana", p.daily);
+      toast((okN ? "Set: " : "Set (app khula ho tab hi bajega): ") + new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+      if (!okN) setTimeout(() => toast("⏰ " + txt), Math.min(p.at - Date.now(), 2147e6));
+      return true;
+    }
+    function addExam(e) { D.exams.push(e); D.exams.sort((a, b) => a.d.localeCompare(b.d)); save(D); if (!D.plan || !D.plan.tasks.some(t => t.st)) { D.plan = makePlan(D, today()); save(D); } }
+    // Widget ke "Bolo" ya likhi hui baat: exam ho to calendar mein, warna yaad dilana
+    function handleSay(text) {
+      text = String(text || "").trim(); if (!text) return;
+      if (/\b(exam|pariksha)\b|परीक्षा/i.test(text) && !/yaad\s*dil/i.test(text)) {
+        const e = parseExam(text); if (!e) { toast("Exam ki tareekh samajh nahi aayi. Aise bolo: SSC exam 12 March."); return; }
+        addExam(e); toast("📅 Exam joda: " + e.n + " · " + e.d + " (" + dayDiff(ymd(), e.d) + " din)"); draw(); return;
+      }
+      if (setReminder(text)) draw();
+    }
     function remBox() {
       const t = h("input", { type: "text", placeholder: "jaise: kal subah 6 baje Hindi revision", maxlength: 120, "aria-label": "Yaad dilane ki baat", style: inp });
       const live = D.rem.filter(r => r.daily || r.at > Date.now());
       const w = h("div", { class: "js-card" }, h("h3", { text: "⏰ Yaad dilao" }), t,
         h("div", { class: "js-bar" },
-          btn("⏰ Set karo", "main", () => {
-            const p = parseWhen(t.value); if (!p) { toast("Samay samajh nahi aaya. Aise likho: shaam 6 baje, kal subah 7:30, 30 minute baad."); return; }
-            const id = "r" + Date.now(), txt = clean(t.value); D.rem.push({ id, at: p.at, txt, daily: p.daily }); save(D);
-            const okN = arm(id, p.at, "⏰ " + txt, "Mera Din se yaad dilana", p.daily);
-            toast((okN ? "Set: " : "Set (app khula ho tab hi bajega): ") + new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
-            if (!okN) setTimeout(() => toast("⏰ " + txt), Math.min(p.at - Date.now(), 2147e6));
-            draw();
-          }),
+          btn("⏰ Set karo", "main", () => { if (setReminder(t.value)) draw(); }),
           (window.SpeechRecognition || window.webkitSpeechRecognition) ? btn("🎤 Bolo", "ghost", () => { try { const R = window.SpeechRecognition || window.webkitSpeechRecognition, r = new R(); r.lang = "hi-IN"; r.onresult = e => { t.value = e.results[0][0].transcript; }; r.onerror = () => toast("Mic nahi chala. Keyboard ka mic use karo."); r.start(); } catch (e) { toast("Mic nahi chala."); } }) : null),
         h("p", { class: "hint", text: "Bolne ke liye keyboard ka 🎤 bhi chalta hai. \"roz\" likho to har din dohrayega." }));
       for (const r of live.sort((a, b) => a.at - b.at)) w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: r.txt }), h("div", { class: "hint", text: (r.daily ? "🔁 roz · " : "") + new Date(r.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }),
@@ -293,9 +321,18 @@
     box.addEventListener("toggle", () => { if (box.open) draw(); });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { D = load(); if (!qz) draw(); } });
     draw();
-    if (/[?&]din=1/.test(location.search)) { box.open = true; setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "start" }), 400); }
+    const q = new URLSearchParams(location.search), sec = q.get("din");
+    if (sec) {
+      box.open = true; draw();
+      setTimeout(() => {
+        box.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (q.get("say")) { let t = ""; try { t = (typeof Android !== "undefined" && Android.say) ? Android.say() : ""; } catch (e) { t = ""; } handleSay(t); }
+        else if (sec === "rem") { const i = body.querySelector('input[placeholder^="jaise: kal"]'); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } }
+        else if (sec === "exam") { const d = [...body.querySelectorAll("details.acc")].find(x => /Exam aur settings/.test(x.textContent)); if (d) { d.open = true; const i = d.querySelector('input[placeholder^="Exam ka naam"]'); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } } }
+      }, 500);
+    }
     return box;
   }
 
-  window.mmDin = { card, retire, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
+  window.mmDin = { card, retire, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
 })();

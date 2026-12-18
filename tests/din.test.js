@@ -58,3 +58,15 @@ test("exam ho gaya: hisaab hata, sirf nichod bacha", () => {
   assert.match(D.past[0].s, /SSC .*Test ka average 70%.*Kamzor tha: Percentage, Series.*Achha tha: Geometry/);
   assert.equal(M.retire(D, "2026-12-18"), false);
 });
+
+test("exam ki tareekh bolkar: 12 March, 12/03/2027, 15 din baad", () => {
+  const now = new Date(2026, 11, 18);
+  assert.equal(M.parseDate("SSC exam 12 March", now), "2027-03-12");           // saal nahi to agla aane wala
+  assert.equal(M.parseDate("exam 12 march 2027", now), "2027-03-12");
+  assert.equal(M.parseDate("bank pariksha 5/1/2027", now), "2027-01-05");
+  assert.equal(M.parseDate("railway exam 40 din baad", now), "2027-01-27");
+  assert.equal(M.parseDate("exam kab hai", now), null);
+  const e = M.parseExam("mera SSC CGL exam 12 March ko hai", now);
+  assert.equal(e.d, "2027-03-12"); assert.equal(e.n, "SSC CGL");
+  assert.equal(M.parseExam("UPSC pariksha 20 june", now).n, "UPSC");
+});

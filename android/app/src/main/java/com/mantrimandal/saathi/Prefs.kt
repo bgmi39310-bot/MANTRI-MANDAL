@@ -30,4 +30,8 @@ object Prefs {
     fun setDin(c: Context, v: String) { p(c).edit().putString("din", v).apply() }
     fun dinm(c: Context): String = p(c).getString("dinm", "") ?: ""
     fun setDinm(c: Context, v: String) { p(c).edit().putString("dinm", v).apply() }
+
+    // Widget ke "Bolo" se aayi baat (URL mein nahi bhejte, taaki server tak na jaye)
+    fun say(c: Context): String = p(c).getString("say", "") ?: ""
+    fun setSay(c: Context, v: String) { p(c).edit().putString("say", v).apply() }
 }
