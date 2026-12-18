@@ -118,3 +118,6 @@ Widget par teen button: 🎤 Bolo (phone ki awaaz-pehchan: "SSC exam 12 March" y
 
 ### Mukhiya se exam / yaad dilana
 Mukhiya chat mein bolo: "SSC CGL exam 12 March ko hai", "kal subah 7 baje maths yaad dilana", "mera exam kab hai", "aaj ka plan", "current affairs". Ye sab free (0 API call). Sirf naam likho ("UPSC prelims exam date kya hai") to Tavily se tareekh dhundhi jaati hai aur **aapki "haan" ke baad hi** calendar mein judti hai. WhatsApp panel mein "⏰ Yaad dilao" button sirf aapke dabane par chalta hai.
+
+### Mera Din: streak, hafte ka review, galti ki copy
+Din ke aadhe se zyada task "Hua" to 🔥 streak badhti hai, warna 0. "📊 Is hafte ka review" (ya Mukhiya mein "hafte ka review") sab local dikhata hai. Test mein galat hue sawal yaad rakhe jaate hain aur agle test mein 3 tak dobara aate hain (🔁); do baar sahi hone par hat jaate hain.

@@ -87,3 +87,17 @@ test("Mukhiya chat: exam, yaad dilana, web se tareekh (haan ke baad hi)", async 
   assert.match(await M.chatIntent("NEET exam kab hai")(), /nahi mili/);
   delete global.tavilyResults; delete global.ask;
 });
+
+test("streak, galti ki copy, hafte ka review", () => {
+  const D = base(), day = n => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const mk = (n, sts) => ({ date: day(n), tasks: sts.map((st, i) => ({ id: "t" + i, s: i ? "Maths" : "GK/GS", t: "x" + i, min: 30, q: 5, st })) });
+  D.plan = mk(2, ["haan", "haan", "nahi"]); M.rollover(D, day(1)); assert.equal(D.streak, 1);
+  D.plan = mk(1, ["haan", "haan", "haan"]); M.rollover(D, day(0)); assert.equal(D.streak, 2);
+  D.plan = mk(0, ["nahi", "nahi", "haan"]); M.rollover(D, day(-1)); assert.equal(D.streak, 0);
+  const qs = [{ t: "x0", q: "Q1", o: ["a", "b", "c", "d"], a: 1, e: "" }];
+  M.grade(D, qs, { 0: 0 }, null); assert.equal(D.mist.length, 1);
+  M.grade(D, qs, { 0: 1 }, null); assert.equal(D.mist.length, 1);   // ek baar sahi: abhi rahega
+  M.grade(D, qs, { 0: 1 }, null); assert.equal(D.mist.length, 0);   // do baar sahi: hat gaya
+  const w = M.weekly(D); assert.equal(w.total, 9); assert.equal(w.done, 6);
+  assert.match(M.weeklyText(w), /6\/9/);
+});

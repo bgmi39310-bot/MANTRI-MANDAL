@@ -16,11 +16,11 @@
   const dayDiff = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], ca: null, plan: null, hist: [], weak: {}, done: {}, carry: [], tests: [], rem: [] });
+  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], ca: null, plan: null, hist: [], mist: [], streak: 0, sd: "", weak: {}, done: {}, carry: [], tests: [], rem: [] });
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { d = null; }
     const f = fresh(); d = Object.assign(f, d && typeof d === "object" ? d : {});
-    for (const k of ["exams", "subs", "hist", "carry", "tests", "rem", "past"]) if (!Array.isArray(d[k])) d[k] = f[k];
+    for (const k of ["exams", "subs", "hist", "carry", "tests", "rem", "past", "mist"]) if (!Array.isArray(d[k])) d[k] = f[k];
     for (const k of ["weak", "done", "custom"]) if (!d[k] || typeof d[k] !== "object") d[k] = {};
     return d;
   }
@@ -80,6 +80,8 @@
         if ((t.tries || 0) < 2) carry.push({ s: t.s, t: t.t, tries: (t.tries || 0) + 1 });
       }
     }
+    const tot = D.plan.tasks.length, dn = D.plan.tasks.filter(t => t.st === "haan").length;       // aadhe se zyada task hue to din ginta hai
+    if (tot && dn * 2 >= tot) { D.streak = D.sd && dayDiff(D.sd, D.plan.date) === 1 ? (D.streak || 0) + 1 : 1; D.sd = D.plan.date; } else D.streak = 0;
     D.hist.push({ date: D.plan.date, tasks: D.plan.tasks.map(t => ({ s: t.s, t: t.t, st: t.st })) });
     D.carry = carry; D.plan = null; return true;
   }
@@ -199,10 +201,24 @@
       const D = load(); rollover(D, ymd()); if (!D.plan) D.plan = makePlan(D, ymd()); save(D);
       return D.plan ? "🗓️ Aaj ka plan:\n" + D.plan.tasks.map(q => (q.st === "haan" ? "✅ " : "• ") + q.s + ": " + q.t + " (" + q.min + " min)").join("\n") + "\n\nCheck-in aur test: Saathi tab, Mera Din." : "Pehle Mera Din mein subject chuno.";
     };
+    if (/hafte ka|weekly|is hafte|streak/i.test(t)) return async () => weeklyText(weekly(load(), ymd()));
     if (/current affairs|daily gk|aaj ka gk/i.test(t)) return async () => "📰 Aaj ka current affairs:\n\n" + await caBrief();
     return null;
   }
 
+  // Hafte ka review: pichhle 7 din, sab local (0 API call)
+  function weekly(D, today) {
+    const from = ymd(new Date(Date.now() - 6 * 864e5)), hs = D.hist.filter(h => h.date >= from);
+    let done = 0, total = 0; const sub = {};
+    for (const h of hs) for (const t of h.tasks) { total++; const b = sub[t.s] || (sub[t.s] = { d: 0, n: 0 }); b.n++; if (t.st === "haan") { done++; b.d++; } }
+    const ts = D.tests.filter(t => t.date >= from), avg = ts.length ? Math.round(ts.reduce((a, t) => a + t.c / Math.max(1, t.total), 0) / ts.length * 100) : null;
+    const ranked = Object.entries(sub).filter(([, b]) => b.n >= 2).sort((a, b) => a[1].d / a[1].n - b[1].d / b[1].n);
+    return { days: hs.length, done, total, avg, tests: ts.length, streak: D.streak || 0, low: ranked.length ? ranked[0][0] : "", high: ranked.length > 1 ? ranked[ranked.length - 1][0] : "", mist: (D.mist || []).length };
+  }
+  function weeklyText(w) {
+    if (!w.total) return "Abhi is hafte ka hisaab nahi bana. Kuch din plan par chalo, phir yahan dikhega.";
+    return "📊 Pichhle 7 din: " + w.done + "/" + w.total + " task hue (" + Math.round(w.done / w.total * 100) + "%)" + (w.streak ? " · 🔥 " + w.streak + " din" : "") + (w.avg !== null ? "\nTest ka average: " + w.avg + "% (" + w.tests + " test)" : "") + (w.high ? "\n💪 Sabse achha: " + w.high : "") + (w.low ? "\n⚠️ Sabse kamzor: " + w.low + " — iske liye kal se zyada samay" : "") + (w.mist ? "\n📝 " + w.mist + " galat sawal dobara poochhe jaayenge" : "");
+  }
   // ---------- AI test (4) aur sach-jaanch (5)
   const QSYS = "Tum competitive exam ke teacher ho. Sawal saaf Hinglish/Hindi mein, exam ke star ke. Har sawal ke 4 options, sirf ek sahi. Tareekh, aankde, naam pakke hon; pakka na ho to wo sawal mat likho. Sirf ek JSON array do, aur kuch nahi: [{\"t\":\"topic ka naam jaisa diya gaya\",\"q\":\"sawal\",\"o\":[\"a\",\"b\",\"c\",\"d\"],\"a\":0,\"e\":\"ek line mein vyakhya\"}]. \"a\" sahi option ka number (0 se 3).";
   function parseQs(raw, topics) {
@@ -219,6 +235,13 @@
       const acc = b.c / b.t;
       if (acc < 0.5) D.weak[t] = (D.weak[t] || 0) + 2; else if (acc >= 0.8) D.weak[t] = Math.max(0, (D.weak[t] || 0) - 1);
     }
+    D.mist = D.mist || [];
+    qs.forEach((q, i) => {            // galti ki copy: galat sawal yaad rakho, sahi hone par hata do
+      const k = D.mist.findIndex(m => m.q === q.q);
+      if (picks[i] === q.a) { if (k >= 0) { D.mist[k].ok = (D.mist[k].ok || 0) + 1; if (D.mist[k].ok >= 2) D.mist.splice(k, 1); } }
+      else if (k >= 0) D.mist[k].ok = 0; else D.mist.push({ t: q.t, q: q.q, o: q.o, a: q.a, e: q.e, ok: 0 });
+    });
+    D.mist = D.mist.slice(-40);
     const flags = [];
     for (const t of (plan ? plan.tasks : [])) {
       const b = by[t.t]; if (!b) continue; const acc = b.c / b.t;
@@ -262,6 +285,7 @@
       return h("div", { class: "js-card" },
         h("h3", { text: x ? "⏳ " + x.e.n + ": " + (x.d === 0 ? "aaj!" : x.d + " din bache") : "⏳ Exam ki tareekh daalo" }),
         h("p", { class: "hint", text: m.l }),
+        h("details", {}, h("summary", { text: "📊 Is hafte ka review" }), h("p", { class: "hint", style: "white-space:pre-wrap", text: weeklyText(weekly(D, today())) })),
         n ? h("p", { text: "Aaj: " + doneCount() + "/" + n + " task hue" + (D.streak ? " · 🔥 " + D.streak + " din" : "") }) : null);
     }
     function planBox() {
@@ -295,7 +319,7 @@
       }
       if (qz && qz.busy) { w.append(h("p", { text: "⏳ AI aapke aaj ke topic par sawal bana raha hai…" })); return w; }
       if (qz && qz.qs) {
-        qz.qs.forEach((q, i) => w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (i + 1) + ". " + q.q }), h("div", { class: "hint", text: q.t }),
+        qz.qs.forEach((q, i) => w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (i + 1) + ". " + (q.rep ? "🔁 " : "") + q.q }), h("div", { class: "hint", text: q.t }),
           ...q.o.map((o, j) => btn(o, qz.picks[i] === j ? "main" : "ghost", () => { qz.picks[i] = j; draw(); }, { style: "display:block;width:100%;text-align:left;margin-top:6px", "aria-pressed": String(qz.picks[i] === j) })))));
         const left = qz.qs.filter((_, i) => qz.picks[i] === undefined).length;
         w.append(h("div", { class: "js-bar" }, btn(left ? "Baaki " + left + " sawal" : "✅ Jama karo", "main", () => {
@@ -315,7 +339,8 @@
             const raw = await ask(QSYS, "Exam: " + (x ? x.e.n : "competitive exam") + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + ". Topic (subject: topic):\n" + use.map(t => t.s + ": " + t.t).join("\n") + "\nKul " + n + " sawal, har topic se barabar. Sirf JSON array.", true);
             const qs = parseQs(raw, topics);
             if (qs.length < 3) throw new Error("AI ne theek sawal nahi diye. Dobara try karo.");
-            qz = { qs, picks: {} };
+            const old = (D.mist || []).filter(m => !qs.some(q => q.q === m.q)).slice(0, 3).map(m => ({ t: m.t, q: m.q, o: m.o, a: m.a, e: m.e, rep: true }));
+            qz = { qs: qs.concat(old), picks: {} };
           } catch (e) { qz = null; toast("⚠️ " + (e.message || "AI nahi chala")); }
           draw();
         })));
@@ -413,5 +438,5 @@
     return box;
   }
 
-  window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
+  window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh };
 })();
