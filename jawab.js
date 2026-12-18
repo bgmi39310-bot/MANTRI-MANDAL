@@ -214,6 +214,7 @@
     bhaiya: { l: "Bade bhai / Didi", f: 7, h: 5, e: 4, len: 2, call: "", n: "bade bhai/didi", up: "bada" },
     teacher: { l: "Teacher / Guru", f: 9, h: 1, e: 1, len: 3, call: "sir", n: "teacher/guru", up: "bada" },
     boss: { l: "Boss/Office", f: 9, h: 1, e: 1, len: 3, call: "sir", n: "boss/office ke", up: "bada" },
+    group: { l: "👥 Group chat", f: 6, h: 5, e: 3, len: 1, call: "", n: "group (kai log)", up: "group" },
     dost: { l: "Dost", f: 3, h: 7, e: 5, len: 2, call: "", n: "dost", up: "barabar" },
     bhai: { l: "Bhai/Behen (barabar ke)", f: 4, h: 7, e: 5, len: 2, call: "", n: "bhai/behen", up: "barabar" },
     jeevansathi: { l: "Patni / Pati / Partner", f: 4, h: 6, e: 5, len: 2, call: "", n: "jeevansathi", up: "barabar" },
@@ -242,6 +243,7 @@
   function relLine(c) {
     const r = REL[c.relation] || REL.other, nm = (c.name || "wo"), call = (c.call || "").trim();
     const head = nm + " aapke " + r.n + " hain. ";
+    if (r.up === "group") return nm + " ek group chat hai (kai log padhte hain). Chhota, sabhya jawab likho, sabke liye theek ho. Kisi ek ko \"beta/yaar\" mat kaho jab tak pata na ho wo kaun hai.";
     if (r.up === "bada") return head + "Wo aap se BADE hain. Aap unhe aadar se likho: \"aap\" bolo" + (call ? ", sambodhan \"" + call + "\"" : ", naam ya rishte ke baad \"ji\"") + ", Pranam/Ram Ram/Namaste jaise shabd. Unhe kabhi \"beta\", \"bete\", \"yaar\", \"tu\" mat kaho: \"beta\" wo aapko keh sakte hain, aap unhe nahi.";
     if (r.up === "chhota") return head + "Wo aap se CHHOTE hain. Pyar se likho, \"tum\" ya naam chalega" + (call ? " (\"" + call + "\")" : "") + ", \"beta\" bhi keh sakte ho, par daant ya taana nahi.";
     if (r.up === "barabar") return head + "Wo aapke barabar ke hain. Dostana \"tum/tu\" chalega" + (call ? " (\"" + call + "\")" : "") + ".";

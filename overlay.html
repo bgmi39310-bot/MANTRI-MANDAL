@@ -150,7 +150,7 @@
   function render(name, text, group, ctx, force, nid, live) {
     const p0 = { group: !!group };
     const id = ++runId;
-    cur = { name: name || "", text: text || "", group: !!group, ctx: Array.isArray(ctx) ? ctx : [], nid: nid || null, live: live !== false }; sel = -1; shown = []; out.replaceChildren();
+    cur = { name: name || "", text: text || "", group: !!group, ctx: Array.isArray(ctx) ? ctx : [], nid: nid || null, live: live === true || !!nid }; sel = -1; shown = []; out.replaceChildren();
     $("who").textContent = name ? "💬 " + name : "💬 Saathi";
     $("msg").hidden = !text; $("msg").textContent = text || "";
     if (!B) out.append(ban("", "ℹ️", "Ye page Android app ke andar hi poora chalta hai."));
@@ -164,13 +164,15 @@
     if (!contact) {
       chip("need", "❓ insaan juda nahi");
       const sel2 = h("select", { style: "flex:1;padding:9px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit" }, Object.entries(J.REL).map(([k, v]) => h("option", { value: k, text: v.l })));
-      sel2.value = "dost";
+      sel2.value = group ? "group" : "dost";
+      const nm2 = name ? null : h("input", { type: "text", placeholder: "Naam likho (chat ka naam padh nahi paya)", maxlength: 40, style: "width:100%;padding:9px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin-bottom:6px" });
       out.append(h("p", { class: "note", text: (name ? "\"" + name + "\"" : "Ye insaan") + " abhi Saathi mein juda nahi hai. Rishta chuno, ek tap mein juda jayega aur uska andaaz seekhna shuru." }),
-        h("div", { class: "bar" }, sel2, h("button", { type: "button", class: "main", onclick: () => {
-          store = J.createStore(ls); const s2 = store.get(); J.newContact(s2, name || "Naya", sel2.value); store.save(); render(name, text, group, ctx, false, nid, live);
+        nm2, h("div", { class: "bar" }, sel2, h("button", { type: "button", class: "main", onclick: () => {
+          store = J.createStore(ls); const s2 = store.get(); const nn = (name || (nm2 && nm2.value) || "").trim(); if (!nn) { nm2 && nm2.focus(); return; } J.newContact(s2, nn, sel2.value); store.save(); render(nn, text, group, ctx, false, nid, live);
         } }, "➕ Jodo")), h("div", { class: "bar" }, appBtn("📲 App mein kholo")));
       return;
     }
+    if (contact.relation === "group") { p0.group = true; cur.group = true; }     // group ke roop mein joda hua
     chatSeen();                                            // dikhi hui chat ko yaad mein jodo (dono taraf ke message)
     const key = mkKey(name, text);
     if (!force && !nid && doneGet(key)) {                  // isi message ka jawab abhi de chuke ho
@@ -267,7 +269,7 @@
     out.querySelectorAll(".sendbar").forEach(x => x.remove());
     const t = shown[i].text;
     out.append(h("div", { class: "sendbar" },
-      h("p", { class: "note", text: cur.nid ? "Neeche \"Bhejo\" dabao. WhatsApp khole bina jayega." : ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho." }),
+      h("p", { class: "note", text: cur.nid ? "Neeche \"Bhejo\" dabao. WhatsApp khole bina jayega." : ok ? "✅ Message box mein aa gaya. Badalna ho to WhatsApp mein badlo." : (B && B.why && B.why() === "chat" ? "⚠️ Aap doosri chat mein ho. Ye jawab " + (cur.name || "us dost") + " ke liye tha, uski chat kholo." : "⚠️ Box nahi mila. WhatsApp mein chat khuli rakho.") }),
       ok ? h("div", { class: "bar" }, h("button", { type: "button", class: "main", onclick: () => doSend(t) }, "📤 Bhejo: " + (t.length > 40 ? t.slice(0, 40) + "…" : t))) : null,
       h("div", { class: "bar" },
         h("button", { type: "button", onclick: ev => { store = J.createStore(ls); const s2 = store.get(), c2 = s2.contacts[contact.id]; const okc = c2 && J.addCanned(c2, cur.text, t); store.save(); ev.target.textContent = okc ? "✅ Tayyar jawab ban gaya" : "ℹ️ Pehle se hai"; } }, "💾 Ise tayyar jawab bana lo"),

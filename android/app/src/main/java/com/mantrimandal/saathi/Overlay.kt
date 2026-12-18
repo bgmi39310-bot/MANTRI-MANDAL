@@ -37,6 +37,7 @@ object Overlay {
     private val hideRunnable = Runnable { removeAll() }
 
     fun pendingJson(): String = pending.toString()
+    fun pendingContact(): String = pending.optString("contact")
 
     fun onMessage(c: Context, contact: String, text: String, group: Boolean = false, chat: String = "[]", live: Boolean = true) {
         if (!Prefs.bubble(c) || !Settings.canDrawOverlays(c)) return
@@ -217,6 +218,7 @@ class OverlayBridge(private val c: Context) {
     @JavascriptInterface fun pending(): String = Overlay.pendingJson()
     @JavascriptInterface fun fill(text: String): Boolean = WaService.fill(text)
     @JavascriptInterface fun send(): Boolean = WaService.send()
+    @JavascriptInterface fun why(): String = WaService.lastErr
     @JavascriptInterface fun sent(): Boolean = WaService.sentOk()
     @JavascriptInterface fun close() { Overlay.collapse() }
     @JavascriptInterface fun status(kind: String) { Overlay.setState(kind) }

@@ -461,3 +461,10 @@ test("topic: AI se milta hai, repeat par taaza hota hai, prompt mein aata hai, p
   assert.ok(c.log.length <= 15); assert.ok(c.topics.some(x => x.r && /cricket|kohli|match/.test(x.t)));
   J.forgetChat(c); assert.equal(c.log.length + c.topics.length, 0);
 });
+
+test("group ek alag 'rishta' hai: prompt mein kai log, beta/yaar nahi", () => {
+  assert.ok(J.REL.group);
+  const { st, c } = mk("group", "Family Group");
+  assert.match(J.relLine(c), /group chat hai/); assert.match(J.relLine(c), /beta\/yaar/);
+  assert.match(J.buildPrompt(c, "Sab kaise ho", st).user, /\[RISHTA\] Family Group ek group chat hai/);
+});

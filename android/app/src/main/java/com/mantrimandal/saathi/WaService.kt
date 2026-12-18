@@ -35,6 +35,7 @@ class WaService : AccessibilityService() {
 
         fun isOn(): Boolean = instance != null
         fun forget() { lastKey = "" }
+        @Volatile var lastErr = ""      // fill/send fail hone ka karan: "chat" (doosri chat khuli hai) ya "box"
         fun fill(text: String): Boolean = instance?.doFill(text) ?: false
         fun send(): Boolean = instance?.doSend() ?: false
         fun sentOk(): Boolean = instance?.entryEmpty() ?: true
@@ -59,6 +60,17 @@ class WaService : AccessibilityService() {
     private var candKey = ""
     private var candAt = 0L
     private var candLive = false
+    private var curChat = ""
+
+    /** Khuli hui chat ka naam. WhatsApp ke alag-alag version/group mein view-id alag ho sakta hai, isliye kai try karte hain. */
+    private fun chatName(root: AccessibilityNodeInfo, pkg: String): String {
+        for (id in arrayOf("conversation_contact_name", "conversation_title", "toolbar_title")) {
+            val t = root.findAccessibilityNodeInfosByViewId("$pkg:id/$id")?.firstOrNull()?.text?.toString()?.trim()
+            if (!t.isNullOrEmpty()) return t
+        }
+        return ""
+    }
+    private fun sameName(a: String, b: String) = a.trim().equals(b.trim(), ignoreCase = true)
     private var stableKey = ""      // chat ka aakhri message jo bottom par tika dikha (naam|text), ya "out|naam" jab aapne bheja
     private var stableAt = 0L
 
@@ -68,7 +80,15 @@ class WaService : AccessibilityService() {
         if (pkg in PKGS && event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) { lastScroll = System.currentTimeMillis(); return }
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != pkg) return
-        if (pkg in PKGS) scan(root, pkg)
+        if (pkg in PKGS) {
+            // Doosre dost ki chat khuli: pehle dost ke sujhav aur bubble hata do (warna uska jawab is chat mein bhar jata tha)
+            val nm = chatName(root, pkg)
+            if (nm.isNotEmpty() && !sameName(nm, curChat)) {
+                val old = curChat; curChat = nm
+                if (old.isNotEmpty()) { lastKey = ""; candKey = ""; stableKey = ""; Overlay.hide() }
+            }
+            scan(root, pkg)
+        }
         else if (pkg in Rakshak.APPS) Rakshak.onEvent(this, pkg, root)   // Mera Rakshak: sirf aapke chune apps
     }
 
@@ -127,13 +147,12 @@ class WaService : AccessibilityService() {
         // Sabse neeche ka message aapka ho to kuch nahi karna (aap jawab de chuke ho)
         if (last.out) {
             lastKey = ""; candKey = ""
-            stableKey = "out|" + root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_name")?.firstOrNull()?.text?.toString().orEmpty()
+            stableKey = "out|" + chatName(root, pkg)
             stableAt = System.currentTimeMillis()
             Overlay.hide(); return
         }
 
-        val name = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_name")
-            ?.firstOrNull()?.text?.toString().orEmpty()
+        val name = chatName(root, pkg)
         val key = "$name|${last.text}"
         if (key == lastKey) { stableKey = key; stableAt = System.currentTimeMillis(); return }
 
@@ -159,7 +178,8 @@ class WaService : AccessibilityService() {
         // Group ka andaaza: header ke neeche 'You, Ram, Shyam' jaisa list (online / last seen / typing nahi)
         val status = root.findAccessibilityNodeInfosByViewId("$pkg:id/conversation_contact_status")
             ?.firstOrNull()?.text?.toString().orEmpty()
-        val group = status.contains(",") && !Regex("online|last seen|typing|ऑनलाइन", RegexOption.IGNORE_CASE).containsMatchIn(status)
+        val group = rows.any { !it.out && it.who.isNotEmpty() } ||      // group mein dost ke message ke upar bhejne wale ka naam hota hai
+            (status.contains(",") && !Regex("online|last seen|typing|ऑनलाइन", RegexOption.IGNORE_CASE).containsMatchIn(status))
         // Screen par dikh rahi pichhli baatein (dono taraf ki): kaun bola, kisne bola
         val ctx = JSONArray()
         for (row in rows.takeLast(12)) ctx.put(JSONObject().put("o", if (row.out) 1 else 0).put("w", row.who).put("x", row.text.take(200)))
@@ -173,8 +193,16 @@ class WaService : AccessibilityService() {
         return Pair(root, pkg)
     }
 
+    /** Jis chat ke liye sujhav bane the wahi chat khuli hai? (naam ho to milao) */
+    private fun chatMatches(root: AccessibilityNodeInfo, pkg: String): Boolean {
+        val want = Overlay.pendingContact(); val now = chatName(root, pkg)
+        return want.isBlank() || now.isBlank() || sameName(want, now)
+    }
+
     private fun doFill(text: String): Boolean {
         val (root, pkg) = waRoot() ?: return false
+        if (!chatMatches(root, pkg)) { lastErr = "chat"; return false }
+        lastErr = "box"
         val entry = root.findAccessibilityNodeInfosByViewId("$pkg:id/entry")?.firstOrNull() ?: return false
         val args = Bundle()
         args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
@@ -191,6 +219,7 @@ class WaService : AccessibilityService() {
 
     private fun doSend(): Boolean {
         val (root, pkg) = waRoot() ?: return false
+        if (!chatMatches(root, pkg)) { lastErr = "chat"; return false }   // doosre dost ko galat jawab kabhi nahi
         val entry = root.findAccessibilityNodeInfosByViewId("$pkg:id/entry")?.firstOrNull()
         if (entry?.text.isNullOrBlank()) return false   // khaali box se kuch nahi bhejna
         val send = root.findAccessibilityNodeInfosByViewId("$pkg:id/send")?.firstOrNull() ?: return false
