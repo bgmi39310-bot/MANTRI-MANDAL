@@ -17,7 +17,13 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
+      # Pakka signing key GitHub Secrets (MM_KEYSTORE_B64, MM_KS_PASS) se. Na ho to debug key chalta hai.
+      - name: Signing key taiyar karo
+        env: { KS_B64: "${{ secrets.MM_KEYSTORE_B64 }}" }
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/mm.p12"; echo "MM_KS_FILE=$RUNNER_TEMP/mm.p12" >> "$GITHUB_ENV"; echo "Pakka key mila"; else echo "Secret nahi: debug key"; fi
       - name: APK banao
+        env: { MM_KS_PASS: "${{ secrets.MM_KS_PASS }}" }
         run: gradle -p android assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
