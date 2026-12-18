@@ -55,7 +55,9 @@
 .js-row button.sm{flex:0 0 auto}
 .js-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .js-item{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
-.js-item span{overflow-wrap:anywhere;flex:1}
+.js-item span{overflow-wrap:anywhere;flex:1 1 auto;min-width:0}
+.js-item>button{width:auto;flex:0 0 auto;margin:0;padding:6px 12px}
+.js-item>select{width:auto;flex:0 0 auto;min-width:92px;max-width:45%;margin:0}
 .js-item small{color:var(--muted)}
 .js-field{display:block;margin-top:10px;font-size:12.5px;color:var(--muted);font-weight:650}
 .js-range{display:flex;align-items:center;gap:10px}
