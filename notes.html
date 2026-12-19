@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reel notes</title>
+<style>
+  :root{--ink:#1b1b2f;--soft:#f1f0fb;--go:#4a3fd1;--line:#ddd9f3;--warn:#b26a00}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#fff;color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Devanagari",sans-serif}
+  body{padding:10px 12px 18px}
+  h1{font-size:17px;margin:2px 0 8px;display:flex;align-items:center;gap:8px}
+  h1 .x{margin-left:auto}
+  button,.btn{font:inherit;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer}
+  button.main{background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
+  button:disabled{opacity:.55}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .row>button{flex:1 1 140px}
+  .hint{color:#666;font-size:13px;margin:6px 0}
+  .msg{background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0;white-space:pre-wrap}
+  .msg.err{background:#fde8e8;color:#8a1c1c}
+  .shots{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+  .shots figure{margin:0;position:relative;flex:0 0 auto}
+  .shots img{height:92px;border-radius:8px;border:1px solid var(--line);display:block}
+  .shots button{position:absolute;top:-6px;right:-6px;padding:0;width:24px;height:24px;border-radius:50%;font-size:13px}
+  details{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}
+  summary{font-weight:700;cursor:pointer}
+  .pt{display:flex;gap:6px;align-items:flex-start;padding:4px 0;border-top:1px dashed var(--line)}
+  .pt span{flex:1}.pt b{color:var(--warn)}
+  .pt button{padding:2px 8px;font-size:12px}
+  h3{font-size:14px;margin:10px 0 2px;color:var(--go)}
+  .tabs{display:flex;gap:6px;margin-bottom:6px}.tabs button{flex:1}.tabs .on{background:var(--go);color:#fff;border-color:var(--go)}
+</style>
+</head>
+<body>
+<h1>📚 Reel notes <button class="x" id="rn-close" type="button" hidden aria-label="Band karo">✖</button></h1>
+<div class="tabs"><button type="button" id="t-cap">📸 Pakdo</button><button type="button" id="t-lib">📂 Meri notes</button></div>
+<div id="v-cap">
+  <p class="hint">Reel mein jahan padhai ki cheez aaye, <b>📸 Screen dekho</b> dabao. Kai page ho to reel thodi chalne do, rok kar phir dabao. Jitni chaho utni, phir ek baar <b>Notes banao</b>: AI sirf tabhi chalta hai.</p>
+  <div class="row"><button class="main" type="button" id="b-shot">📸 Screen dekho</button></div>
+  <div class="shots" id="shots"></div>
+  <div class="row"><button class="main" type="button" id="b-make" disabled>📝 Notes banao</button><button type="button" id="b-clear" disabled>🗑️ Saaf</button></div>
+</div>
+<div id="v-lib" hidden></div>
+<div id="msg" class="msg" hidden></div>
+<script src="notes.js"></script>
+<script>
+(function () {
+  "use strict";
+  const N = window.mmNotes, A = window.AndroidNotes || null, $ = id => document.getElementById(id), MAX = 8;
+  const isOv = new URLSearchParams(location.search).get("o") === "1";
+  const caps = [], thumbs = [];
+  let busy = false;
+  const el = (t, a, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a || {})) { if (x === "text") e.textContent = v; else if (x.startsWith("on")) e[x] = v; else if (v !== null && v !== false && v !== undefined) e.setAttribute(x, v === true ? "" : v); } e.append(...k.flat().filter(Boolean)); return e; };
+  function say(t, err) { const m = $("msg"); m.hidden = !t; m.textContent = t || ""; m.className = "msg" + (err ? " err" : ""); }
+  function tab(w) { $("v-cap").hidden = w !== "cap"; $("v-lib").hidden = w !== "lib"; $("t-cap").className = w === "cap" ? "on" : ""; $("t-lib").className = w === "lib" ? "on" : ""; if (w === "lib") lib(); }
+  $("t-cap").onclick = () => tab("cap"); $("t-lib").onclick = () => tab("lib");
+  if (isOv) { $("rn-close").hidden = false; $("rn-close").onclick = () => A && A.close(); }
+  if (!A || !isOv) $("b-shot").disabled = true;
+  if (!isOv) $("t-cap").hidden = true;                 // pakadna sirf Instagram ke upar wali window se hota hai
+
+  function drawShots() {
+    const s = $("shots"); s.replaceChildren(...caps.map((c, i) => el("figure", {}, el("img", { src: c, alt: "Screen " + (i + 1) }), el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { caps.splice(i, 1); thumbs.splice(i, 1); drawShots(); } }))));
+    $("b-make").disabled = busy || !caps.length; $("b-clear").disabled = busy || !caps.length; $("b-make").textContent = "📝 Notes banao" + (caps.length ? " (" + caps.length + ")" : "");
+  }
+  // Android se aaya screenshot
+  window.onShot = async function (data) {
+    $("b-shot").disabled = false;
+    if (!data) { say("Screen nahi li ja saki. Android 11+ aur accessibility chalu honi chahiye; kuch screen surakshit hoti hain.", true); return; }
+    if (caps.length >= MAX) { say("Ek baar mein " + MAX + " screen kaafi. Pehle 'Notes banao' dabao.", true); return; }
+    let th = null; try { th = await N.thumb(data); } catch (e) { /* hash na bane to bhi rakho */ }
+    if (th && thumbs.length && N.sameShot(thumbs[thumbs.length - 1], th)) { say("Ye screen pichhli jaisi hi hai, dobara nahi li."); return; }
+    caps.push(data); thumbs.push(th); say(caps.length + " screen pakdi. Aur lo, ya Notes banao."); drawShots();
+  };
+  $("b-shot").onclick = () => { if (!A) return; if (busy) return; $("b-shot").disabled = true; say("📸 …"); setTimeout(() => { if ($("b-shot").disabled) $("b-shot").disabled = false; }, 4000); A.shot(); };
+  $("b-clear").onclick = () => { caps.length = 0; thumbs.length = 0; say(""); drawShots(); };
+
+  async function savePdf(name, bytes) {
+    if (A) { const r = A.save(name, N.bytesToB64(bytes)); if (!r) throw new Error("PDF phone mein save nahi ho payi."); return r; }
+    const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = el("a", { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); return "";
+  }
+  $("b-make").onclick = async () => {
+    if (busy || !caps.length) return; busy = true; drawShots();
+    try {
+      const r = await N.makeNotes(caps.slice(), { say, savePdf });
+      if (!r.added.length) say(r.dup.length ? "Naya kuch nahi mila: " + r.dup.length + " point pehle se save the." : "Padhai ka kuch nahi dikha" + (r.skip ? ": " + r.skip : "."));
+      else {
+        const by = {}; for (const a of r.added) (by[a.s] = by[a.s] || []).push(a);
+        say("✅ " + Object.entries(by).map(([s, l]) => s + ": " + l.length + " naye (" + l.filter(x => x.k === "trick").length + " trick, " + l.filter(x => x.k === "fig").length + " naqsha)").join("\n") + (r.dup.length ? "\n" + r.dup.length + " pehle se save the, chhod diye." : "") + "\nPDF: Documents/Mantri Notes");
+      }
+      caps.length = 0; thumbs.length = 0;
+    } catch (e) { say("⚠️ " + (e.message || "nahi hua") + "\nScreen bachi hain, dobara dabao.", true); }
+    busy = false; drawShots();
+  };
+
+  async function lib() {
+    const v = $("v-lib"), S = N.load(), subs = Object.entries(S.subs);
+    v.replaceChildren();
+    if (!subs.length) { v.append(el("p", { class: "hint", text: "Abhi koi note nahi. Instagram reel dekhte waqt 📚 bubble se screen pakdo." })); return; }
+    for (const [s, sub] of subs.sort((a, b) => (b[1].upd || "").localeCompare(a[1].upd || ""))) {
+      const tn = Object.keys(sub.topics).length, pn = Object.values(sub.topics).reduce((a, t) => a + t.pts.length, 0), d = el("details", {}, el("summary", { text: s + " · " + tn + " topic · " + pn + " point" }));
+      d.append(el("div", { class: "row" },
+        A && sub.uri ? el("button", { type: "button", text: "📄 PDF kholo", onclick: () => { if (!A.open(sub.uri)) say("PDF nahi khuli. Files app mein Documents/Mantri Notes dekho.", true); } }) : null,
+        A && sub.uri ? el("button", { type: "button", text: "📤 Share", onclick: () => { if (!A.share(sub.uri)) say("Share nahi ho paya.", true); } }) : null,
+        el("button", { type: "button", text: A ? "🔄 PDF dobara banao" : "⬇️ PDF utaro", onclick: async ev => { ev.target.disabled = true; say("📄 PDF ban rahi hai…"); try { const u = await savePdf(s.replace(/\s+/g, "_") + ".pdf", await N.buildPdf(s, sub)); if (u) { const S2 = N.load(); if (S2.subs[s]) { S2.subs[s].uri = u; N.save(S2); } } say("✅ PDF taiyar."); lib(); } catch (e) { say("⚠️ " + e.message, true); } ev.target.disabled = false; } })));
+      for (const [t, T] of Object.entries(sub.topics)) {
+        d.append(el("h3", { text: t }));
+        T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "trick" ? el("b", { text: "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : null, p.t),
+          el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (!T2) return; const q = T2.pts.splice(i, 1)[0]; if (q && q.f) N.figDel(q.f); if (!T2.pts.length) delete S2.subs[s].topics[t]; N.save(S2); lib(); say("Hata diya. PDF mein badlav ke liye 'PDF dobara banao' dabao."); } }))));
+      }
+      v.append(d);
+    }
+    if (A) { const b = el("label", { class: "hint" }); const c = el("input", { type: "checkbox" }); try { c.checked = !!(JSON.parse(A.status()).on); } catch (e) { c.checked = true; } c.onchange = () => A.setOn(c.checked); b.append(c, " Instagram mein 📚 bubble dikhao"); v.append(b); }
+  }
+  drawShots(); tab(isOv ? "cap" : "lib");
+})();
+</script>
+</body>
+</html>

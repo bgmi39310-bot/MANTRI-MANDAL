@@ -819,6 +819,12 @@
       }
       w.append(b); return w;
     }
+    function notesBox() {
+      const w = h("details", { class: "acc" }, h("summary", { text: "📚 Reel notes (Instagram se PDF)" }));
+      w.append(h("div", { class: "acc-body" }, h("p", { class: "hint", text: "Instagram kholte hi baayein taraf 📚 bubble aata hai (Android app mein). Padhai wali reel par screen pakdo, ek baar 'Notes banao': subject-wise PDF Documents/Mantri Notes mein banti hai aur pehle se save points dobara nahi judte." }),
+        h("div", { class: "js-bar" }, h("a", { href: "notes.html", class: "btn", style: "padding:10px 14px;border-radius:12px;background:var(--soft);text-decoration:none;color:inherit", text: "📂 Meri reel notes kholo" }))));
+      return w;
+    }
     function setBox() {
       const w = h("details", { class: "acc" }, h("summary", { text: "⚙️ Exam aur settings" }));
       const b = h("div", { class: "acc-body" });
@@ -856,7 +862,7 @@
       const was = [...body.querySelectorAll("details.acc")].map(d => d.open);          // kaun sa dibba khula tha, wahi khula rahe
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
-      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), sylBox(), setBox());
+      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), notesBox(), sylBox(), setBox());
       pushWidget();
       body.querySelectorAll("details.acc").forEach((d, i) => { if (was[i]) d.open = true; });
     }

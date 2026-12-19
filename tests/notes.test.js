@@ -1,0 +1,56 @@
+const test = require("node:test"), assert = require("node:assert"), { execFileSync } = require("node:child_process"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
+require("../notes.js"); const N = globalThis.mmNotes;
+
+test("subject: naam ke alag roop ek hi subject mein", () => {
+  assert.equal(N.canonSubj("Geography"), "Bhugol"); assert.equal(N.canonSubj("भूगोल"), "Bhugol"); assert.equal(N.canonSubj("Biology"), "Biology");
+  assert.equal(N.canonSubj("Polity (Samvidhan)"), "Polity"); assert.equal(N.canonSubj("kuch aur"), "Anya"); assert.equal(N.canonSubj("Science: Chemistry"), "Chemistry");
+});
+
+test("pehle se save point dobara nahi: shabd thode badle to bhi", () => {
+  assert.ok(N.isDup("गंगा भारत की सबसे लंबी नदी है", "गंगा भारत की सबसे लंबी नदी है।"));
+  assert.ok(N.isDup("Ganga is the longest river of India", "India's longest river is Ganga"));
+  assert.ok(!N.isDup("गंगा की लंबाई 2525 किमी है", "यमुना की लंबाई 1376 किमी है"));
+  assert.ok(!N.isDup("Percentage = x/100", "Ratio = a:b"));
+  assert.ok(N.isDup("a b", "A  B"));                            // bahut chhota text: sirf barabar hone par
+  assert.ok(!N.isDup("a b", "a c"));
+  assert.ok(N.sameTopic("Bharat ki nadiyan", "Nadiyan Bharat ki")); assert.ok(!N.sameTopic("Bharat ki nadiyan", "Bharat ke parvat"));
+});
+
+test("merge: sahi subject ki PDF, topic milta ho to wahi, dup chhodo, trick/naqsha alag", () => {
+  const S = N.fresh();
+  let r = N.merge(S, [
+    { s: "Bhugol", tp: "Bharat ki nadiyan", k: "point", x: "गंगा भारत की सबसे लंबी नदी है" },
+    { s: "Biology", tp: "Koshika", k: "point", x: "माइटोकॉन्ड्रिया कोशिका का पावरहाउस है" },
+    { s: "Maths", tp: "Percentage", k: "trick", x: "10% निकालने के लिए दशमलव एक अंक बाएँ खिसकाओ" },
+    { s: "Geography", tp: "Nadiyan Bharat ki", k: "point", x: "यमुना गंगा की सबसे बड़ी सहायक नदी है" },
+    { s: "Bhugol", tp: "Bharat ki nadiyan", k: "point", x: "गंगा भारत की सबसे लंबी नदी है।" }          // dup
+  ], "2026-12-19");
+  assert.equal(r.added.length, 4); assert.equal(r.dup.length, 1);
+  assert.deepEqual(Object.keys(S.subs).sort(), ["Bhugol", "Biology", "Maths"]);
+  assert.equal(Object.keys(S.subs.Bhugol.topics).length, 1); assert.equal(S.subs.Bhugol.topics["Bharat ki nadiyan"].pts.length, 2);   // naya point usi topic mein
+  // doosre din wahi reel: kuch naya nahi, ek naya
+  r = N.merge(S, [{ s: "Bhugol", tp: "Bharat ki nadiyan", k: "point", x: "यमुना गंगा की सबसे बड़ी सहायक नदी है" }, { s: "Bhugol", tp: "Bharat ki nadiyan", k: "point", x: "सिंधु नदी तिब्बत से निकलती है" }], "2026-12-20");
+  assert.equal(r.added.length, 1); assert.equal(r.dup.length, 1);
+  assert.equal(N.merge(S, [{ s: "Bhugol", tp: "t", k: "point", x: "" }]).added.length, 0);
+  assert.equal(N.merge(S, [{ s: "???", tp: "", k: "ajeeb", x: "kuch" }]).added[0].s, "Anya");
+  const idx = N.indexText(S); assert.match(idx, /Bhugol:/); assert.match(idx, /Bharat ki nadiyan/); assert.ok(N.indexText(S, 40).length <= 40);
+});
+
+test("AI ka jawab: kharab ho to null, naqshe ka dabba theek, bahar ka screenshot number hata", () => {
+  assert.equal(N.parseAI("kuch nahi", 2), null);
+  const r = N.parseAI('x{"items":[{"s":"भूगोल","tp":"Nadiyan","k":"point","x":"गंगा"},{"s":"Bhugol","tp":"Map","k":"fig","x":"भारत का नक्शा","i":1,"b":[0.1,0.2,2,0.5]},{"s":"Bhugol","k":"fig","x":"bahar","i":7,"b":[0,0,1,1]},{"s":"Maths","k":"trick","x":""}],"skip":""}y', 2);
+  assert.equal(r.items.length, 2); assert.equal(r.items[0].s, "Bhugol");
+  assert.deepEqual(r.items[1].b.map(v => Math.round(v * 100) / 100), [0.1, 0.2, 0.9, 0.5]);                      // dabba tasveer ke andar hi
+  assert.deepEqual(N.parseAI('{"items":[],"skip":"timepass reel"}', 1), { items: [], skip: "timepass reel" });
+});
+
+test("PDF: sahi dhanche ki, poppler padh sake", t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rn-"));
+  try { execFileSync("convert", ["-size", "124x175", "xc:white", "-fill", "blue", "-draw", "rectangle 10,10 100,60", path.join(dir, "a.jpg")]); } catch (e) { return t.skip("convert nahi hai"); }
+  const jpg = new Uint8Array(fs.readFileSync(path.join(dir, "a.jpg"))), pdf = N.makePdf([{ jpeg: jpg, w: 124, h: 175 }, { jpeg: jpg, w: 124, h: 175 }, { jpeg: jpg, w: 124, h: 175 }]);
+  fs.writeFileSync(path.join(dir, "o.pdf"), pdf); assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), "%PDF-");
+  let info; try { info = execFileSync("pdfinfo", [path.join(dir, "o.pdf")]).toString(); } catch (e) { return t.skip("pdfinfo nahi hai"); }
+  assert.match(info, /Pages:\s+3/); assert.match(info, /595(\.\d+)? x 842/);
+  execFileSync("pdftoppm", ["-r", "40", "-png", "-f", "1", "-l", "1", path.join(dir, "o.pdf"), path.join(dir, "p")]); assert.ok(fs.readdirSync(dir).some(f => /^p-.*\.png$/.test(f)));
+});

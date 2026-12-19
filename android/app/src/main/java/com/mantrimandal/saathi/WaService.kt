@@ -40,7 +40,9 @@ class WaService : AccessibilityService() {
         fun send(): Boolean = instance?.doSend() ?: false
         fun sentOk(): Boolean = instance?.entryEmpty() ?: true
         /** Screen ka chhota JPEG (base64). Android 11 se purane phone par null. */
-        fun shot(cb: (String?) -> Unit) { val i = instance; if (i == null || Build.VERSION.SDK_INT < 30) cb(null) else i.takeShot(cb) }
+        fun shot(w: Int = 480, q: Int = 55, cb: (String?) -> Unit) { val i = instance; if (i == null || Build.VERSION.SDK_INT < 30) cb(null) else i.takeShot(w, q, cb) }
+        /** Abhi kaun sa app upar hai (pata na chale to khaali). Reel notes ka bubble isse hatta hai. */
+        fun activePkg(): String = try { instance?.rootInActiveWindow?.packageName?.toString() ?: "" } catch (e: Exception) { "" }
     }
 
     override fun onServiceConnected() {
@@ -50,6 +52,7 @@ class WaService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         instance = null
         Overlay.hide()
+        NotesOverlay.hide()
         return super.onUnbind(intent)
     }
 
@@ -76,6 +79,7 @@ class WaService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
+        if (pkg == "com.instagram.android") NotesOverlay.onInstagram(applicationContext)   // Reel notes ka bubble
         // Scroll karte samay purane message bottom par aate hain: unka jawab banana nahi hai.
         if (pkg in PKGS && event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) { lastScroll = System.currentTimeMillis(); return }
         val root = rootInActiveWindow ?: return
@@ -227,7 +231,7 @@ class WaService : AccessibilityService() {
     }
 
     @TargetApi(30)
-    private fun takeShot(cb: (String?) -> Unit) {
+    private fun takeShot(width: Int, quality: Int, cb: (String?) -> Unit) {
         try {
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(r: ScreenshotResult) {
@@ -237,11 +241,11 @@ class WaService : AccessibilityService() {
                         hb.close()
                         val soft = bmp?.copy(Bitmap.Config.ARGB_8888, false)
                         if (soft == null) { cb(null); return }
-                        val w = 480
+                        val w = minOf(width, soft.width)
                         val h = (soft.height * (w.toFloat() / soft.width)).toInt()
-                        val sm = Bitmap.createScaledBitmap(soft, w, h, true)
+                        val sm = if (w == soft.width) soft else Bitmap.createScaledBitmap(soft, w, h, true)
                         val os = ByteArrayOutputStream()
-                        sm.compress(Bitmap.CompressFormat.JPEG, 55, os)
+                        sm.compress(Bitmap.CompressFormat.JPEG, quality, os)
                         cb("data:image/jpeg;base64," + Base64.encodeToString(os.toByteArray(), Base64.NO_WRAP))
                     } catch (e: Exception) { cb(null) }
                 }

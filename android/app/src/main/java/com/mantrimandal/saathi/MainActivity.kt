@@ -25,6 +25,7 @@ class MainActivity : Activity() {
         setContentView(web)
         Web.configure(web)
         web.addJavascriptInterface(Bridge(this), "Android")
+        web.addJavascriptInterface(NotesBridge(applicationContext, false), "AndroidNotes")   // Reel notes: PDF kholna/share, bubble chalu-band
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (Web.sameSite(this@MainActivity, request.url)) return false

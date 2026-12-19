@@ -34,4 +34,8 @@ object Prefs {
     // Widget ke "Bolo" se aayi baat (URL mein nahi bhejte, taaki server tak na jaye)
     fun say(c: Context): String = p(c).getString("say", "") ?: ""
     fun setSay(c: Context, v: String) { p(c).edit().putString("say", v).apply() }
+
+    // Reel notes: Instagram mein bubble dikhana (chalu/band)
+    fun notes(c: Context): Boolean = p(c).getBoolean("notes", true)
+    fun setNotes(c: Context, on: Boolean) { p(c).edit().putBoolean("notes", on).apply() }
 }

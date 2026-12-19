@@ -1,0 +1,198 @@
+/* notes.js: "Reel notes". Instagram reel se padhai ke notes, subject-wise PDF mein.
+   Aap bubble se screen pakadte ho (jitni baar chaho), phir ek baar "Notes banao": sab screenshots ek hi AI call mein jaate hain.
+   AI ko pehle se save points ki list bhi jaati hai, taaki sirf naye points judein. Har subject ki apni PDF (Documents/Mantri Notes).
+   Sab kuch sirf is phone par: points "mm-rnotes" mein, nakshe/diagram IndexedDB mein. */
+(function (root) {
+  "use strict";
+  const KEY = "mm-rnotes";
+  const SUBJ = ["Bhugol", "Itihas", "Polity", "Economy", "Physics", "Chemistry", "Biology", "Maths", "Reasoning", "English", "Hindi", "Current Affairs", "Computer", "Anya"];
+  const SYN = [[/bhugol|bhoogol|geograph|भूगोल/i, "Bhugol"], [/itihas|history|इतिहास/i, "Itihas"], [/polity|samvidhan|constitution|राजव्यवस्था|संविधान/i, "Polity"], [/econom|arthshastra|अर्थ/i, "Economy"],
+    [/physic|bhautik|भौतिक/i, "Physics"], [/chem|rasayan|रसायन/i, "Chemistry"], [/bio|jeev|जीव|vigyan.*jeev/i, "Biology"], [/math|ganit|गणित|quant/i, "Maths"], [/reason|तर्क/i, "Reasoning"],
+    [/engl|अंग्रेज/i, "English"], [/hindi|हिंदी|हिन्दी|vyakaran/i, "Hindi"], [/current|samsamayik|समसामयिक/i, "Current Affairs"], [/comput|कंप्यूटर/i, "Computer"]];
+  const canonSubj = x => { const s = String(x || "").trim(); if (SUBJ.includes(s)) return s; for (const [re, n] of SYN) if (re.test(s)) return n; return "Anya"; };
+  const norm = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+  const tok = s => norm(s).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(w => w.length > 1 || /\d/.test(w));
+  function overlap(a, b) { const A = new Set(tok(a)), B = new Set(tok(b)); if (!A.size || !B.size) return { o: 0, j: 0, min: 0 }; let i = 0; for (const w of A) if (B.has(w)) i++; return { o: i / Math.min(A.size, B.size), j: i / (A.size + B.size - i), min: Math.min(A.size, B.size) }; }
+  // wahi baat (shabdon ke thode farak ke saath)?
+  function isDup(a, b) { const na = norm(a).toLowerCase(), nb = norm(b).toLowerCase(); if (na === nb) return true; const v = overlap(a, b); return v.min >= 3 && (v.o >= 0.85 || v.j >= 0.7); }
+  const sameTopic = (a, b) => { const na = norm(a).toLowerCase(), nb = norm(b).toLowerCase(); if (na === nb) return true; const v = overlap(a, b); return v.min >= 1 && v.o >= 0.6 && (v.min >= 2 || v.j >= 0.5); };
+
+  const fresh = () => ({ v: 1, subs: {}, n: 0 });
+  function load() {
+    try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && typeof d === "object" && d.subs && typeof d.subs === "object" && !Array.isArray(d.subs)) { d.n = Number(d.n) || 0; return d; } } catch (e) { /* storage band */ }
+    return fresh();
+  }
+  function save(S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } }
+  const ymd = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+  // AI ke items ko store mein judo: pehle se hai to chhodo, topic milta ho to wahi topic. Return: kya jud gaya, kya pehle se tha
+  function merge(S, items, today) {
+    const added = [], dup = [];
+    for (const it of items || []) {
+      const s = canonSubj(it.s), tp = norm(it.tp).slice(0, 60) || "Anya", k = ["point", "trick", "fig"].includes(it.k) ? it.k : "point", x = norm(it.x).slice(0, 400);
+      if (!x) continue;
+      const sub = S.subs[s] || (S.subs[s] = { topics: {}, uri: "", upd: "" });
+      const all = Object.values(sub.topics).flatMap(t => t.pts);
+      if (all.some(p => isDup(p.t, x))) { dup.push({ s, x }); continue; }
+      const tn = Object.keys(sub.topics).find(n => sameTopic(n, tp)) || tp, T = sub.topics[tn] || (sub.topics[tn] = { pts: [] });
+      T.pts.push({ k, t: x, f: it.f || "", d: today || ymd() }); sub.upd = today || ymd();
+      added.push({ s, tp: tn, k, x });
+    }
+    for (const s of Object.keys(S.subs)) if (!Object.keys(S.subs[s].topics).length && !S.subs[s].uri) delete S.subs[s];
+    return { added, dup };
+  }
+  // AI ko jaane wali "pehle se save" list: chhoti rakhi hai (har point ke shuruaati shabd), taaki kharcha kam rahe
+  function indexText(S, max) {
+    max = max || 6000; let out = "";
+    for (const [s, sub] of Object.entries(S.subs)) {
+      out += s + ":\n";
+      for (const [t, T] of Object.entries(sub.topics)) { out += "  " + t + ": " + T.pts.slice(-25).map(p => p.t.slice(0, 55)).join(" | ") + "\n"; if (out.length > max) return out.slice(0, max); }
+    }
+    return out;
+  }
+  const NSYS = "Tum competitive exam ke teacher ho. Neeche Instagram reels ke screenshots hain (ek hi reel ke alag page bhi ho sakte hain, ya alag-alag reel). Sirf PADHAI ki cheez nikalo: notes, trick, formula, map/naqsha, diagram, table, kaam ke tathya. Instagram ka interface, username, like/comment, timepass caption, ad, comment sab chhodo. Kaam ki cheez na ho to items khaali rakho aur skip mein ek line likho.\n" +
+    "Har item mein: s = subject (inme se ek: " + SUBJ.join(", ") + "); tp = topic ka chhota naam (jaise 'Bharat ki nadiyan'); k = 'point' (note ka ek point ya tathya, 1-2 line), 'trick' (yaad rakhne ya sawal hal karne ki trick), ya 'fig' (map/diagram/table: iski tasveer crop karke rakhi jayegi, x mein ek line ka caption); x = text shuddh Hindi (Devanagari) mein, English shabd/naam/formula jaise ke taise, aankde bilkul waise jaise screen par hain. 'fig' ho to i = screenshot ka number (0 se shuru) aur b = [x,y,w,h], 0 se 1 ke bhaag mein (crop ka dabba).\n" +
+    "'Pehle se save' list di gayi hai: jo baat usme (shabdon ke farak se bhi) pehle se hai use dobara mat likho, sirf naye points do. Topic ka naam list mein ho to wahi use karo. Ek hi topic ke points saath rakho. Apni taraf se koi tathya mat jodo, sirf wahi jo screen par likha ya dikha hai. Sirf ek JSON do: {\"items\":[{\"s\":\"Bhugol\",\"tp\":\"..\",\"k\":\"point\",\"x\":\"..\"}],\"skip\":\"\"}";
+  function parseAI(raw, nImg) {
+    const s = String(raw || ""), a = s.indexOf("{"), b = s.lastIndexOf("}"); let j = null;
+    if (a >= 0 && b > a) { try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { j = null; } }
+    if (!j) return null;
+    const cl = v => Math.min(1, Math.max(0, Number(v) || 0));
+    const items = (Array.isArray(j.items) ? j.items : []).slice(0, 60).map(i => {
+      const k = ["point", "trick", "fig"].includes(i && i.k) ? i.k : "point", o = { s: canonSubj(i && i.s), tp: norm(i && i.tp).slice(0, 60), k, x: norm(i && i.x).slice(0, 400) };
+      if (k === "fig") {
+        const bx = Array.isArray(i.b) && i.b.length === 4 ? i.b.map(cl) : [0, 0, 1, 1];
+        o.i = Number.isInteger(i.i) && i.i >= 0 && i.i < nImg ? i.i : -1; o.b = [bx[0], bx[1], Math.max(0.05, Math.min(bx[2], 1 - bx[0])), Math.max(0.05, Math.min(bx[3], 1 - bx[1]))];
+        if (o.i < 0) return null;
+      }
+      return o.x ? o : null;
+    }).filter(Boolean);
+    return { items, skip: norm(j.skip).slice(0, 200) };
+  }
+
+  // ---------- PDF (sirf tasveer ke pannon se; Devanagari browser hi sahi banata hai). Samsung Notes import karne par har panna ek page.
+  function makePdf(pages) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const push = b => { parts.push(b); len += b.length; }, str = s => push(enc.encode(s));
+    push(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+    const n = pages.length, total = 2 + 3 * n, obj = (id, fn) => { offs[id] = len; str(id + " 0 obj\n"); fn(); str("\nendobj\n"); };
+    obj(1, () => str("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => str("<< /Type /Pages /Count " + n + " /Kids [" + pages.map((_, i) => (5 + 3 * i) + " 0 R").join(" ") + "] >>"));
+    pages.forEach((p, i) => {
+      const im = 3 + 3 * i, ct = 4 + 3 * i, pg = 5 + 3 * i, c = "q 595 0 0 842 0 0 cm /Im0 Do Q";
+      obj(im, () => { str("<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.jpeg.length + " >>\nstream\n"); push(p.jpeg); str("\nendstream"); });
+      obj(ct, () => str("<< /Length " + c.length + " >>\nstream\n" + c + "\nendstream"));
+      obj(pg, () => str("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + ct + " 0 R >>"));
+    });
+    const xr = len; str("xref\n0 " + (total + 1) + "\n0000000000 65535 f \n");
+    for (let i = 1; i <= total; i++) str(String(offs[i]).padStart(10, "0") + " 00000 n \n");
+    str("trailer\n<< /Size " + (total + 1) + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF\n");
+    const out = new Uint8Array(len); let p = 0; for (const b of parts) { out.set(b, p); p += b.length; } return out;
+  }
+  const b64ToBytes = d => { const s = atob(String(d).replace(/^data:[^,]*,/, "")), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const bytesToB64 = u => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+
+  // ---------- tasveer (nakshe) IndexedDB mein
+  const mem = new Map();
+  const idb = () => new Promise((ok, no) => { try { const r = indexedDB.open("mm-rn", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+  async function figPut(id, data) { mem.set(id, data); try { const db = await idb(); await new Promise((ok, no) => { const t = db.transaction("f", "readwrite"); t.objectStore("f").put(data, id); t.oncomplete = ok; t.onerror = () => no(t.error); }); } catch (e) { /* sirf memory mein */ } }
+  async function figGet(id) { if (mem.has(id)) return mem.get(id); try { const db = await idb(); return await new Promise((ok, no) => { const r = db.transaction("f").objectStore("f").get(id); r.onsuccess = () => ok(r.result || ""); r.onerror = () => no(r.error); }); } catch (e) { return ""; } }
+  async function figDel(id) { mem.delete(id); try { const db = await idb(); await new Promise(ok => { const t = db.transaction("f", "readwrite"); t.objectStore("f").delete(id); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { /* theek */ } }
+
+  const load_ = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("tasveer nahi khuli")); im.src = src; });
+  async function cropFig(src, b) {
+    const im = await load_(src), sx = Math.round(b[0] * im.width), sy = Math.round(b[1] * im.height), sw = Math.max(20, Math.round(b[2] * im.width)), sh = Math.max(20, Math.round(b[3] * im.height));
+    const sc = Math.min(1, 900 / sw), c = document.createElement("canvas"); c.width = Math.round(sw * sc); c.height = Math.round(sh * sc);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82);
+  }
+  // do screenshot lagbhag ek jaise? (16x16 chhota roop milakar)
+  async function thumb(src) { const im = await load_(src), c = document.createElement("canvas"); c.width = 16; c.height = 16; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data, v = []; for (let i = 0; i < d.length; i += 4) v.push((d[i] + d[i + 1] + d[i + 2]) / 3); return v; }
+  const sameShot = (a, b) => a && b && a.length === b.length && a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length < 5;
+
+  const FONT = '"Noto Sans Devanagari","Noto Sans","Segoe UI",system-ui,sans-serif', PW = 1240, PH = 1754, M = 90;
+  function wrap(g, text, maxW) {
+    const out = []; let line = "";
+    for (const w of String(text).split(/\s+/)) {
+      const t = line ? line + " " + w : w;
+      if (g.measureText(t).width <= maxW) { line = t; continue; }
+      if (line) out.push(line);
+      if (g.measureText(w).width <= maxW) line = w; else { line = ""; for (const ch of w) { if (g.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; } }
+    }
+    if (line) out.push(line); return out;
+  }
+  // ek subject ki saari notes -> JPEG pannon ki list
+  async function renderPages(subject, sub) {
+    const pages = []; let c, g, y;
+    const newPage = () => { c = document.createElement("canvas"); c.width = PW; c.height = PH; g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, PW, PH); y = M; pages.push(c); };
+    const need = h => { if (y + h > PH - M - 30) newPage(); };
+    newPage(); g.fillStyle = "#2a2470"; g.font = "bold 54px " + FONT; g.textBaseline = "alphabetic"; y += 46; g.fillText(subject + " : Reel notes", M, y); y += 20;
+    g.fillStyle = "#777"; g.font = "24px " + FONT; y += 30; g.fillText("Mantri Mandal · " + (sub.upd || ymd()), M, y); y += 36;
+    for (const [tn, T] of Object.entries(sub.topics)) {
+      need(110); g.fillStyle = "#eceaff"; g.fillRect(M - 14, y, PW - 2 * M + 28, 56); g.fillStyle = "#2a2470"; g.font = "bold 34px " + FONT; g.fillText(tn, M, y + 40); y += 84;
+      for (const p of T.pts) {
+        if (p.k === "fig") {
+          const src = p.f ? await figGet(p.f) : ""; if (!src) continue;
+          const im = await load_(src), maxW = PW - 2 * M, sc = Math.min(maxW / im.width, 760 / im.height, 1.4), w = im.width * sc, h = im.height * sc;
+          need(h + 80); g.strokeStyle = "#cfcbe8"; g.lineWidth = 2; g.strokeRect(M - 2, y - 2, w + 4, h + 4); g.drawImage(im, M, y, w, h); y += h + 34;
+          g.fillStyle = "#555"; g.font = "italic 25px " + FONT; for (const l of wrap(g, p.t, maxW)) { need(36); g.fillText(l, M, y); y += 36; } y += 22; continue;
+        }
+        const trick = p.k === "trick"; g.font = "28px " + FONT; const lines = wrap(g, p.t, PW - 2 * M - (trick ? 70 : 34)), h = lines.length * 42;
+        need(h + 40);
+        if (trick) { g.fillStyle = "#fff6d6"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, h + 24); g.fillStyle = "#b26a00"; g.font = "bold 24px " + FONT; g.fillText("TRICK", M, y); g.font = "28px " + FONT; }
+        else { g.fillStyle = "#2a2470"; g.fillText("•", M, y); }
+        g.fillStyle = "#222"; lines.forEach((l, i) => g.fillText(l, M + (trick ? 0 : 34), y + (trick ? 38 : 0) + i * 42)); y += h + (trick ? 38 : 8) + 14;
+      }
+      y += 16;
+    }
+    return pages.map((p, i) => { const g2 = p.getContext("2d"); g2.fillStyle = "#999"; g2.font = "22px " + FONT; g2.textAlign = "right"; g2.fillText(subject + " · " + (i + 1) + "/" + pages.length, PW - M, PH - 40); return { jpeg: b64ToBytes(p.toDataURL("image/jpeg", 0.85)), w: PW, h: PH }; });
+  }
+  async function buildPdf(subject, sub) { return makePdf(await renderPages(subject, sub)); }
+
+  // ---------- AI: sab screenshot ek hi call mein (Gemini)
+  function keys(t) { try { return (JSON.parse(localStorage.getItem("mm-keys") || "{}")[t] || []).map(k => String(k || "").trim()).filter(Boolean); } catch (e) { return []; } }
+  async function askImages(system, text, imgs) {
+    const ks = keys("gemini"); if (!ks.length) throw new Error("Gemini key nahi mili. App ki Settings mein daalo.");
+    const parts = []; imgs.forEach((d, i) => { parts.push({ text: "Screenshot " + i + ":" }, { inline_data: { mime_type: "image/jpeg", data: String(d).replace(/^data:[^,]*,/, "") } }); }); parts.push({ text });
+    let last = "AI nahi chala";
+    for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) for (const key of ks) for (const wait of [2000, 6000, 0]) {
+      let r, d;
+      try {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+        try { r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, signal: ctl.signal, body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json" } }) }); d = await r.json().catch(() => ({})); } finally { clearTimeout(t); }
+      } catch (e) { last = e.name === "AbortError" ? "AI ko der lag gayi" : "Internet dikkat"; break; }
+      const out = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
+      if (r.ok && out) return out;
+      last = r.status === 429 ? "Gemini ka free limit khatam" : (d.error && d.error.message) || ("Gemini error " + r.status);
+      if ((r.status !== 503 && r.status !== 500) || !wait) break;
+      await new Promise(ok => setTimeout(ok, wait));
+    }
+    throw new Error(last);
+  }
+  // sab screenshots se notes: items (nakshe crop karke), merge, jin subject mein kuch jura unki PDF
+  async function makeNotes(shots, hooks) {
+    hooks = hooks || {}; const say = hooks.say || (() => {});
+    say("🤖 AI padh raha hai (" + shots.length + " screen)…");
+    const S0 = load(), raw = await askImages(NSYS, "Pehle se save:\n" + (indexText(S0) || "(kuch nahi)") + "\n\nAb in screenshots se sirf naye padhai ke points do.", shots), r = parseAI(raw, shots.length);
+    if (!r) throw new Error("AI ka jawab samajh nahi aaya. Dobara try karo.");
+    const items = [];
+    for (const it of r.items) {
+      if (it.k === "fig") { try { const id = "f" + Date.now().toString(36) + items.length; await figPut(id, await cropFig(shots[it.i], it.b)); it.f = id; } catch (e) { continue; } }
+      items.push(it);
+    }
+    const S = load(), res = merge(S, items, ymd());
+    const used = new Set(Object.values(S.subs).flatMap(x => Object.values(x.topics).flatMap(t => t.pts.map(q => q.f))));   // jo nakshe pehle se the (dup) unki nayi tasveer hatao
+    for (const it of items) if (it.f && !used.has(it.f)) figDel(it.f);
+    S.n = (S.n || 0) + 1; if (!save(S)) throw new Error("Phone mein jagah nahi (storage bhar gaya).");
+    const subs = [...new Set(res.added.map(a => a.s))], files = [];
+    for (const s of subs) {
+      say("📄 " + s + " ki PDF ban rahi hai…");
+      const bytes = await buildPdf(s, S.subs[s]), name = s.replace(/\s+/g, "_") + ".pdf", uri = hooks.savePdf ? await hooks.savePdf(name, bytes) : "";
+      S.subs[s].uri = uri || S.subs[s].uri || ""; S.subs[s].pdfAt = Date.now(); files.push({ s, name, uri });
+    }
+    save(S);
+    return { added: res.added, dup: res.dup, skip: r.skip, files };
+  }
+
+  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, makeNotes, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, b64ToBytes, bytesToB64, NSYS, KEY };
+})(typeof window !== "undefined" ? window : globalThis);
