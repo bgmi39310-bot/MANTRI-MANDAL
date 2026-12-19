@@ -62,11 +62,13 @@ class DinWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_voice, PendingIntent.getActivity(c, 98, Intent(c, VoiceActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             v.setOnClickPendingIntent(R.id.w_rem, act(c, 97, "rem"))
             v.setOnClickPendingIntent(R.id.w_exam, act(c, 96, "exam"))
+            v.setOnClickPendingIntent(R.id.w_test, act(c, 95, "test"))   // 📝 Test: app khulkar seedha test banata hai
 
             // Exam: sabse paas wala upar, doosra neeche line mein. Exam nahi daala to batao kaise.
             val exams = s.optJSONArray("exams")
             val e0 = exams?.optJSONObject(0)
             val others = (1 until (exams?.length() ?: 0)).joinToString(" · ") { val e = exams!!.getJSONObject(it); e.optString("n") + ": " + e.optInt("d") + " din" }
+            // (Test button upar bandha hai; neeche title)
             v.setTextViewText(R.id.w_title, if (e0 != null) "🗓️ " + e0.optString("n") + ": " + (if (e0.optInt("d") == 0) "aaj!" else e0.optInt("d").toString() + " din bache") else "📅 Exam kab hai? Neeche \"Exam\" ya \"Bolo\" dabao")
 
             val tasks = s.optJSONArray("tasks")

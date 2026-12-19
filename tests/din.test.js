@@ -101,3 +101,87 @@ test("streak, galti ki copy, hafte ka review", () => {
   const w = M.weekly(D); assert.equal(w.total, 9); assert.equal(w.done, 6);
   assert.match(M.weeklyText(w), /6\/9/);
 });
+
+test("syllabus: AI/manual se saaf, har topic alag, kam topic to nakaro", () => {
+  const r = M.parseSyl('x {"subjects":{"Maths":["Percentage","Algebra","Percentage"],"Reasoning":["Series","Algebra"]},"src":"https://ssc.gov.in","note":"pakka"} y');
+  assert.deepEqual(r.subjects.Maths, ["Percentage", "Algebra"]);
+  assert.deepEqual(r.subjects.Reasoning, ["Series", "Algebra (Reasoning)"]);       // doosre subject mein wahi naam: alag pehchan
+  assert.equal(r.src, "https://ssc.gov.in");
+  assert.equal(M.parseSyl('{"subjects":{"Maths":["A","B"]}}').subjects, null);       // 3 se kam topic: bharosa nahi
+  assert.equal(M.parseSyl("kuch nahi").subjects, null);
+  const m = M.parseManual("Maths: Percentage, Algebra\nGeometry; Mensuration\nGK: Polity (Samvidhan)");
+  assert.deepEqual(m.Maths, ["Percentage", "Algebra", "Geometry", "Mensuration"]); assert.deepEqual(m.GK, ["Polity (Samvidhan)"]);
+  assert.equal(M.parseManual("   "), null);
+  for (const [n, t] of Object.entries(M.TEMPLATES)) assert.ok(M.cleanSyl(t) && Object.keys(M.cleanSyl(t)).length >= 2, n);
+});
+
+test("syllabus: web se dhundna (Tavily + AI), na mile to error", async () => {
+  global.tavilyResults = async () => [{ title: "SSC CGL syllabus", url: "https://ssc.gov.in/s", text: "Quant: percentage, algebra. Reasoning: series" }];
+  global.ask = async () => JSON.stringify({ subjects: { Maths: ["Percentage", "Algebra"], Reasoning: ["Series"] }, src: "https://ssc.gov.in/s", note: "pakka" });
+  const r = await M.lookupSyllabus("SSC CGL"); assert.equal(r.n, "SSC CGL"); assert.equal(r.subjects.Maths.length, 2);
+  global.ask = async () => "pata nahi"; await assert.rejects(() => M.lookupSyllabus("SSC CGL"), /nahi nikle/);
+  global.tavilyResults = async () => []; await assert.rejects(() => M.lookupSyllabus("SSC CGL"), /nahi mila/);
+  delete global.tavilyResults; delete global.ask;
+});
+
+test("har exam ka alag syllabus: plan usi se, % bar, level badhna-ghatna", () => {
+  const D = base(), future = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  D.exams = [{ n: "SSC CGL", d: future(40) }, { n: "Bank PO", d: future(200) }];
+  M.saveSyl(D, "ssc cgl", { Maths: ["Percentage", "Algebra", "Mensuration"], Hindi: ["Vyakaran", "Sandhi"] }, "https://x", "2026-12-18");
+  assert.deepEqual(Object.keys(D.syl), ["ssc cgl"]);                                   // naam jaisa likha waisa
+  assert.equal(M.activeSyl(D).subjects.Maths.length, 3);                               // exam naam bada-chhota mile to bhi
+  assert.deepEqual(D.plan.tasks.map(t => t.t).filter(t => !["Percentage", "Algebra", "Mensuration", "Vyakaran", "Sandhi"].includes(t)), []);   // plan mein syllabus ke bahar ka topic nahi
+  D.exams[0].d = future(-1); D.exams.push({ n: "Railway", d: future(10) });          // ab agla exam Railway: uska syllabus nahi -> aam list
+  assert.equal(M.activeSyl(D), null); assert.ok(M.makePlan(D, "2026-12-18").tasks.some(t => !["Percentage", "Algebra", "Mensuration", "Vyakaran", "Sandhi"].includes(t.t)));
+  // % bar
+  const E = base(); E.exams = [{ n: "A", d: future(30) }]; M.saveSyl(E, "A", { S: ["t1", "t2", "t3", "t4"] }, "", "2026-12-18");
+  assert.equal(M.sylStats(E, E.syl.A).pct, 0);
+  E.lvl.t1 = 2; E.lvl.t2 = 1; E.done.t3 = "2026-12-17";                                 // 100 + 60 + 25 + 0
+  const s = M.sylStats(E, E.syl.A); assert.equal(s.pct, Math.round(185 / 4)); assert.equal(s.seen, 3); assert.deepEqual(s.subs.S.lv, [2, 1, 1]);
+  // zor 0 wala subject plan mein nahi aata
+  E.syl.A.subjects.T = ["u1", "u2"]; E.syl.A.w = { S: 0 }; E.plan = null;
+  assert.ok(M.makePlan(E, "2026-12-18").tasks.every(t => t.s === "T"));
+});
+
+test("level: 2+ sawal par hi badlta hai, 80%+ upar, 50% se kam neeche; pichhla number yaad", () => {
+  const D = base(), mk = (t, ok, n) => Array.from({ length: n }, (_, i) => ({ t, q: t + i, o: ["a", "b", "c", "d"], a: 0, e: "", f: null, ok: i < ok }));
+  const run = (t, ok, n) => { const qs = mk(t, ok, n), picks = {}; qs.forEach((q, i) => { picks[i] = q.ok ? 0 : 1; }); return M.grade(D, qs, picks, null); };
+  let r = run("Percentage", 3, 3); assert.equal(D.lvl.Percentage, 1); assert.deepEqual(r.up, [{ t: "Percentage", from: 0, to: 1 }]);
+  run("Percentage", 3, 3); assert.equal(D.lvl.Percentage, 2);
+  run("Percentage", 3, 3); assert.equal(D.lvl.Percentage, 2);                          // 2 se upar nahi
+  r = run("Percentage", 0, 3); assert.equal(D.lvl.Percentage, 1); assert.equal(D.tlast.Percentage.c, 0); assert.equal(D.tlast.Percentage.t, 3);
+  run("Series", 1, 2); assert.equal(D.lvl.Series, 0);                                  // 50%: wahi
+  run("Algebra", 1, 1); assert.equal(D.lvl.Algebra, 0);                                // ek sawal: level nahi hilta
+  assert.equal(M.lvl(D, "kabhi-nahi"), 0);
+});
+
+test("Hindi test ka prompt aur sawal: aakriti wale sawal bina aakriti ke nahi chalte", () => {
+  assert.match(M.QSYS, /DEVANAGARI/); assert.match(M.QSYS, /level/i); assert.match(M.QSYS, /\"k\":\"pie\"/);
+  const q = (extra, text) => Object.assign({ t: "A", q: text || "एक सवाल?", o: ["१", "२", "३", "४"], a: 1 }, extra);
+  const pie = { k: "pie", title: "खर्च", u: "%", items: [{ l: "किराया", v: 40 }, { l: "खाना", v: 35 }, { l: "बचत", v: 25 }] };
+  const raw = JSON.stringify([
+    q({ f: pie }, "दी गई आकृति में खाने का हिस्सा कितना है?"),
+    q({}, "दिए गए पाई चार्ट में किराया कितना है?"),                                     // chart ka zikr par chart nahi: hatao
+    q({ f: { k: "pie", items: [{ l: "a", v: 1 }] } }, "दिए गए पाई चार्ट से?"),             // kharab chart: hatao
+    q({}, "भारत की राजधानी क्या है?"),
+    q({ f: { k: "script", html: "<img onerror=alert(1)>" } }, "सामान्य सवाल")             // anjaan prakar: chart nahi, par sawal rahega
+  ]);
+  const qs = M.parseQs(raw, ["A"]); assert.deepEqual(qs.map(x => !!x.f), [true, false, false]);
+  assert.equal(qs[0].f.items.length, 3); assert.equal(qs[2].f, null);
+});
+
+test("aakriti: pie, bar, line, table, venn, tri sab ban-te hain aur AI ka text escape hota hai", () => {
+  const ok = f => { const c = M.cleanFig(f); assert.ok(c, JSON.stringify(f)); const s = M.figStr(M.figNode(c)); assert.match(s, /^<(svg|div)/); return s; };
+  let s = ok({ k: "pie", title: "T", u: "%", items: [{ l: "A", v: 50 }, { l: "B", v: 30 }, { l: "C", v: 20 }] }); assert.equal((s.match(/<path/g) || []).length, 3); assert.match(s, /A: 50%/);
+  s = ok({ k: "bar", cats: ["2019", "2020"], series: [{ n: "पुरुष", v: [10, 20] }, { n: "महिला", v: [5, 8] }] }); assert.equal((s.match(/<rect/g) || []).length, 4 + 2);   // 4 bar + 2 legend
+  s = ok({ k: "line", cats: ["a", "b", "c"], series: [{ n: "", v: [3, -1, 4] }] }); assert.match(s, /<polyline/);
+  s = ok({ k: "table", cols: ["वर्ष", "बिक्री"], rows: [["2020", "50"], ["2021", "70"]] }); assert.match(s, /<table/); assert.equal((s.match(/<td/g) || []).length, 4);
+  s = ok({ k: "venn", sets: ["A", "B"], r: ["10", "5", "7", "3"] }); assert.equal((s.match(/<circle/g) || []).length, 2);
+  s = ok({ k: "venn", sets: ["A", "B", "C"], r: ["1", "2", "3", "4", "5", "6", "7", "8"] }); assert.equal((s.match(/<circle/g) || []).length, 3);
+  s = ok({ k: "tri", pts: ["P", "Q", "R"], sides: ["5 सेमी", "", "7 सेमी"], angles: ["60°", "", ""] }); assert.match(s, /<polygon/); assert.match(s, /5 सेमी/);
+  // galat aankde / bhari hui cheezein
+  for (const bad of [null, "x", { k: "pie", items: [{ l: "a", v: -1 }, { l: "b", v: 2 }] }, { k: "bar", cats: ["a", "b"], series: [{ v: [1] }] }, { k: "bar", cats: ["a", "b"], series: [{ v: [1, null] }] },
+    { k: "venn", sets: ["A", "B"], r: ["1"] }, { k: "table", cols: ["a"], rows: [["1"]] }, { k: "bar", cats: Array(12).fill("c"), series: [{ v: Array(12).fill(1) }, { v: Array(12).fill(1) }] }]) assert.equal(M.cleanFig(bad), null);
+  const evil = M.cleanFig({ k: "pie", title: "<script>alert(1)</script>", items: [{ l: "\"><img src=x onerror=alert(1)>", v: 1 }, { l: "b", v: 1 }] });
+  const es = M.figStr(M.figNode(evil)); assert.ok(!/<script|<img/.test(es)); assert.match(es, /&lt;script&gt;/);
+});

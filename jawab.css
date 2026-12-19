@@ -71,3 +71,9 @@
 .js-bubble{background:var(--user-msg);color:#fff;border-radius:16px 16px 4px 16px;padding:11px 14px;margin:8px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px}
 .js-toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:80;max-width:min(92vw,440px);background:#16183a;color:#fff;padding:11px 16px;border-radius:14px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center}
 .js-toast button{width:auto;margin:0;padding:6px 10px;border-radius:10px;background:#7a5cf0;color:#fff;font-size:12.5px}
+
+/* Mera Din: syllabus % bar */
+.js-pbar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:6px 0}
+.js-pbar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--go),var(--go2));transition:width .3s}
+.js-pbar.sm{height:6px;margin:4px 0 8px}
+@media (prefers-reduced-motion:reduce){.js-pbar>i{transition:none}}
