@@ -20,12 +20,16 @@
 
   // syl: har exam ka apna syllabus {examNaam: {subjects:{Subject:[topic]}, w:{Subject:zor}, src, ts}}
   // lvl: topic ka level 0=Shuru 1=Theek 2=Mazboot; tlast: topic ka pichhla test {c, t, date}
-  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], ca: null, plan: null, hist: [], mist: [], streak: 0, sd: "", weak: {}, done: {}, carry: [], tests: [], rem: [], syl: {}, lvl: {}, tlast: {} });
+  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], ca: null, plan: null, hist: [], mist: [], streak: 0, sd: "", weak: {}, done: {}, carry: [], tests: [], rem: [], syl: {}, lvl: {}, tlast: {}, tg: {}, sir: { items: [], cat: {}, n: 0, seen: [], styles: [] } });
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { d = null; }
     const f = fresh(); d = Object.assign(f, d && typeof d === "object" ? d : {});
     for (const k of ["exams", "subs", "hist", "carry", "tests", "rem", "past", "mist"]) if (!Array.isArray(d[k])) d[k] = f[k];
-    for (const k of ["weak", "done", "custom", "syl", "lvl", "tlast"]) if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) d[k] = {};
+    for (const k of ["weak", "done", "custom", "syl", "lvl", "tlast", "tg"]) if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) d[k] = {};
+    if (!d.sir || typeof d.sir !== "object" || Array.isArray(d.sir)) d.sir = f.sir;
+    for (const k of ["items", "seen", "styles"]) if (!Array.isArray(d.sir[k])) d.sir[k] = [];
+    if (!d.sir.cat || typeof d.sir.cat !== "object" || Array.isArray(d.sir.cat)) d.sir.cat = {};
+    if (!Number.isFinite(d.sir.n)) d.sir.n = 0;
     return d;
   }
   function save(D) { try { D.hist = D.hist.slice(-120); D.tests = D.tests.slice(-120); localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* storage band */ } }
@@ -259,14 +263,119 @@
     return k;
   }
 
+  // ---------- sir ki roz ki PDF: Telegram bot se aaye -> Gemini saar banaye -> current affairs mein judey; AI sir ke topic ka dhang seekhe
+  const SIRSYS = "Ye ek sir ki roz ki current affairs PDF hai (competitive exam ki taiyari ke liye). Isse padhkar sirf ek JSON do, aur kuch nahi: {\"date\":\"YYYY-MM-DD (PDF ki tareekh; na mile to khaali)\",\"style\":\"ek line Hinglish mein: ye PDF kis tarah ke topic/dhang ki hai\",\"items\":[{\"c\":\"category: Rashtriya, Antarrashtriya, Rajya, Economy, Polity, Science-Tech, Khel, Puraskar, Niyukti, Samjhauta, Raksha, Paryavaran, Yojana, Report/Index, Anya mein se ek\",\"t\":\"topic ka chhota naam\",\"s\":\"1-2 line saar shuddh Hindi (Devanagari) mein; naam, aankde, tareekh bilkul waise jaise PDF mein hain\"}]}. Sirf wahi jo PDF mein likha hai, apni taraf se kuch mat jodo. Sabse zaroori khabar pehle, zyada se zyada 40 items.";
+  const dOK = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || "")) && !isNaN(Date.parse(x));
+  function parseSir(raw) {
+    const s = String(raw || ""), a = s.indexOf("{"), b = s.lastIndexOf("}"); let j = null;
+    if (a >= 0 && b > a) { try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { j = null; } }
+    const items = (j && Array.isArray(j.items) ? j.items : []).slice(0, 40).map(i => ({ c: norm(i && i.c).slice(0, 20) || "Anya", t: norm(i && i.t).slice(0, 70), s: norm(i && i.s).slice(0, 260) })).filter(i => i.t && i.s);
+    return items.length ? { date: j && dOK(j.date) ? j.date : "", style: norm(j && j.style).slice(0, 200), items } : null;
+  }
+  // PDF ka record judo. Aam se zyada 21 din ki khabar rakho (phone ki jagah bachane ke liye); category ki ginti hamesha badhti hai = sir ka dhang
+  function addSir(D, rec) {
+    const S = D.sir, d = rec.date || ymd(), today_ = ymd();
+    for (const i of rec.items) { S.items.push({ d, c: i.c, t: i.t, s: i.s, f: rec.from || "" }); S.cat[i.c] = (S.cat[i.c] || 0) + 1; }
+    S.items = S.items.filter(i => dayDiff(i.d, today_) <= 21).slice(-400);
+    const cs = Object.entries(S.cat).sort((a, b) => b[1] - a[1]).slice(0, 30); S.cat = Object.fromEntries(cs);
+    S.n++; if (rec.id) S.seen = S.seen.concat(rec.id).slice(-60);
+    if (rec.style) S.styles = S.styles.concat({ d, s: rec.style }).slice(-5);
+    S.last = today_;
+  }
+  // pichhle 7 din ke sir ke points (AI ko dene ke liye)
+  function sirFacts(D, n) {
+    const t0 = ymd(), it = (D.sir.items || []).filter(i => dayDiff(i.d, t0) <= 7).sort((a, b) => b.d.localeCompare(a.d)).slice(0, n || 12);
+    return it.map(i => "- " + i.c + ": " + i.t + " — " + i.s).join("\n");
+  }
+  // sir ka dhang: kin category par zor, haal ke topic, PDF ka style. Isse web khoj aur AI ka dhyan usi taraf jaata hai
+  function sirProfile(D) {
+    const S = D.sir; if (!S || !S.n) return { cats: [], txt: "" };
+    const cats = Object.entries(S.cat).sort((a, b) => b[1] - a[1]).slice(0, 5), t0 = ymd();
+    const rec = [...new Set((S.items || []).filter(i => dayDiff(i.d, t0) <= 7).map(i => i.t))].slice(-12);
+    const st = S.styles.length ? S.styles[S.styles.length - 1].s : "";
+    return { cats: cats.map(c => c[0]), txt: "Sir (" + S.n + " PDF dekhi) in vishayon par zor dete hain: " + cats.map(c => c[0] + " (" + c[1] + ")").join(", ") + "." + (rec.length ? " Haal ke topic: " + rec.join("; ") + "." : "") + (st ? " PDF ka dhang: " + st : "") };
+  }
+  const toB64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const TGTOK = /^\d{5,12}:[\w-]{30,60}$/;
+  async function tgApi(tok, method, params) {          // seedha Telegram; browser rok de to apne /api/tg se
+    let r;
+    try { r = await fetch("https://api.telegram.org/bot" + tok + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params || {}) }); }
+    catch (e) { r = await fetch("/api/tg", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tok, method, params: params || {} }) }); }
+    const d = await r.json().catch(() => ({}));
+    if (!d.ok) throw new Error("Telegram: " + (d.description || d.error || "jawab nahi aaya"));
+    return d.result;
+  }
+  async function tgFile(tok, path) {
+    try { const r = await fetch("https://api.telegram.org/file/bot" + tok + "/" + path); if (r.ok) return toB64(await r.arrayBuffer()); } catch (e) { /* neeche proxy */ }
+    const r = await fetch("/api/tg", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tok, file_path: path }) }), d = await r.json().catch(() => ({}));
+    if (!d.b64) throw new Error("PDF nahi utri" + (d.error ? ": " + d.error : "."));
+    return d.b64;
+  }
+  async function geminiPdf(b64, system, text) {
+    const keys = typeof getKeys === "function" ? getKeys("gemini") : [];
+    if (!keys.length) throw new Error("PDF padhne ke liye Settings mein Gemini key chahiye.");
+    let last = "";
+    for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) for (const key of keys) {
+      try {
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ inline_data: { mime_type: "application/pdf", data: b64 } }, { text }] }], generationConfig: { responseMimeType: "application/json" } }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) { const out = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join(""); if (out) return out; last = "Gemini ne khaali jawab diya."; }
+        else last = r.status === 429 ? "Gemini ka free limit khatam." : (d.error && d.error.message) || ("Gemini error " + r.status);
+      } catch (e) { last = "Internet dikkat (" + e.message + ")"; }
+    }
+    throw new Error(last || "Gemini nahi chala.");
+  }
+  const fwdName = m => {
+    const o = m.forward_origin || {}, u = o.sender_user || m.forward_from || {};
+    return norm(o.sender_user_name || m.forward_sender_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || (o.chat && o.chat.title) || (m.forward_from_chat && m.forward_from_chat.title) || "");
+  };
+  // bot ko aayi nayi PDF utha kar Gemini se saar banwao. Ek baar mein zyada se zyada 3. Net/limit ki dikkat par ruk jao (PDF agli baar phir milegi)
+  async function tgSync() {
+    let D = load(); const tok = D.tg.token; if (!tok) throw new Error("Pehle bot ka token daalo.");
+    const ups = (await tgApi(tok, "getUpdates", { offset: D.tg.off || 0, limit: 50, timeout: 0, allowed_updates: ["message"] })).sort((a, b) => a.update_id - b.update_id);
+    let added = 0, skipped = 0, off = D.tg.off || 0, err = "";
+    for (const u of ups) {
+      const m = u.message; D = load();
+      const done = () => { off = u.update_id + 1; };
+      if (!m || !m.chat || m.chat.type !== "private") { done(); continue; }
+      if (!D.tg.chat) { D.tg.chat = m.chat.id; save(D); }                 // pehle bhejne wala hi malik
+      if (m.chat.id !== D.tg.chat) { done(); continue; }
+      const doc = m.document;
+      if (!doc || !(doc.mime_type === "application/pdf" || /\.pdf$/i.test(doc.file_name || ""))) { done(); continue; }
+      const from = fwdName(m), who = norm(D.tg.who).toLowerCase();
+      if (who && from && !from.toLowerCase().includes(who)) { skipped++; done(); continue; }
+      if (D.sir.seen.includes(doc.file_unique_id)) { done(); continue; }
+      if (added >= 3) break;
+      if (doc.file_size > 14 * 1024 * 1024) { skipped++; err = "PDF bahut badi (14 MB se zyada), chhodi."; done(); continue; }
+      try {
+        const f = await tgApi(tok, "getFile", { file_id: doc.file_id }), b64 = await tgFile(tok, f.file_path);
+        const rec = parseSir(await geminiPdf(b64, SIRSYS, "PDF ka naam: " + (doc.file_name || "") + ". Aaj: " + ymd()));
+        D = load();
+        if (!rec) { D.sir.seen = D.sir.seen.concat(doc.file_unique_id).slice(-60); err = "\"" + (doc.file_name || "PDF") + "\" se current affairs nahi nikle."; skipped++; }
+        else { addSir(D, Object.assign(rec, { id: doc.file_unique_id, from })); added++; }
+        D.tg.off = u.update_id + 1; save(D); done();
+      } catch (e) { err = e.message || "PDF nahi padh payi"; break; }
+    }
+    D = load(); D.tg.off = Math.max(D.tg.off || 0, off); D.tg.last = Date.now(); save(D);
+    return { added, skipped, err, total: D.sir.n };
+  }
+
   // Roz ka current affairs (web se): 5 khabar + 1 sawal. Din mein ek baar, phone par yaad.
   async function caBrief() {
-    const D = load(); if (D.ca && D.ca.date === ymd()) return D.ca.text;
-    if (typeof tavilyResults !== "function" || typeof ask !== "function") throw new Error("Web search ya AI abhi taiyar nahi.");
-    const res = await tavilyResults("India current affairs today " + ymd() + " important news for competitive exams", 8, { topic: "news" });
-    if (!res.length) throw new Error("Web se khabar nahi mili" + (typeof lastSearchError === "string" && lastSearchError ? ": " + lastSearchError : "."));
-    const text = String(await ask("Tum competitive exam ke teacher ho. Diye gaye web results se hi, exam ke nazariye se 5 sabse zaroori taaza khabar likho: har ek 1-2 line saaf Hinglish mein. Phir 'Aaj ka sawal:' likhkar ek MCQ (4 options) aur uska jawab. Sirf plain text, bina markdown. Results mein jo nahi hai wo mat likho.", "Aaj: " + ymd() + "\n\n" + res.map((r, i) => (i + 1) + ". " + r.title + " (" + r.url + ")\n" + r.text).join("\n\n"), true)).trim();
-    const D2 = load(); D2.ca = { date: ymd(), text }; save(D2); return text;
+    let D = load();
+    if (D.tg.token && Date.now() - (D.tg.last || 0) > 20 * 60000) { try { await tgSync(); } catch (e) { /* sir ki PDF na mile to web wali khabar chalti rahe */ } D = load(); }
+    const sirN = D.sir.n || 0; if (D.ca && D.ca.date === ymd() && (D.ca.sirN || 0) === sirN) return D.ca.text;
+    const sir = sirFacts(D, 16), prof = sirProfile(D);
+    if (!sir && (typeof tavilyResults !== "function" || typeof ask !== "function")) throw new Error("Web search ya AI abhi taiyar nahi.");
+    if (typeof ask !== "function") throw new Error("AI abhi taiyar nahi.");
+    let res = [];
+    if (typeof tavilyResults === "function") { try { res = await tavilyResults("India current affairs today " + ymd() + " important news for competitive exams" + (prof.cats.length ? " " + prof.cats.slice(0, 3).join(" ") : ""), 8, { topic: "news" }); } catch (e) { if (!sir) throw e; } }
+    if (!res.length && !sir) throw new Error("Web se khabar nahi mili" + (typeof lastSearchError === "string" && lastSearchError ? ": " + lastSearchError : "."));
+    const sys = "Tum competitive exam ke teacher ho. " + (sir ? "Neeche 'Sir ki PDF ke points' sabse bharosemand hain: unhe pehle rakho aur har ek ke aage 🧑‍🏫 lagao; phir web results se baaki. " + (prof.txt ? prof.txt + " Web wali khabar bhi inhi prakar ki chuno. " : "") : "") +
+      "Diye gaye results se hi, exam ke nazariye se " + (sir ? "zyada se zyada 8" : "5") + " sabse zaroori taaza khabar likho: har ek 1-2 line saar Hinglish mein. Phir 'Aaj ka sawal:' likhkar ek MCQ (4 options) aur uska jawab. Sirf plain text, bina markdown. Results mein jo nahi hai wo mat likho.";
+    const text = String(await ask(sys, "Aaj: " + ymd() + (sir ? "\n\nSir ki PDF ke points:\n" + sir : "") + (res.length ? "\n\nWeb results:\n" + res.map((r, i) => (i + 1) + ". " + r.title + " (" + r.url + ")\n" + r.text).join("\n\n") : ""), true)).trim();
+    const D2 = load(); D2.ca = { date: ymd(), text, sirN }; save(D2); return text;
   }
   // Mukhiya chat se: exam, yaad dilana, plan. Pehchan sync (free); kaam async. Kuch na mile to null (baat AI tak jaati hai).
   let pendingExam = null;
@@ -318,7 +427,7 @@
   }
   // ---------- AI test (4) aur sach-jaanch (5)
   // Test HINDI (Devanagari) mein. Har topic ke saath uska level aur pichhla number jaata hai, taaki sawal ka star usi hisaab se ho.
-  const QSYS = "Tum competitive exam ke teacher ho. Test ke sawal, options aur vyakhya (\"e\") shuddh HINDI mein, DEVANAGARI lipi mein likho (Roman/Hinglish bilkul nahi). Sirf 'English' subject ke sawal English mein likho (kyunki wahan bhasha ki jaanch hai), unki vyakhya Hindi mein. Har sawal ke 4 options, sirf ek sahi. Tareekh, aankde, naam pakke hon; pakka na ho to wo sawal mat likho.\n" +
+  const QSYS = "Tum competitive exam ke teacher ho. Agar 'galti ke concept' diye hon: har ek ke liye ek NAYA sawal banao, wahi concept par naye aankde/naam/sthiti ke saath (purana sawal ya uske options dohrana mat), uske JSON mein \"m\": us concept ka number (0 se shuru) do; baaki sawalon mein \"m\" mat do. Test ke sawal, options aur vyakhya (\"e\") shuddh HINDI mein, DEVANAGARI lipi mein likho (Roman/Hinglish bilkul nahi). Sirf 'English' subject ke sawal English mein likho (kyunki wahan bhasha ki jaanch hai), unki vyakhya Hindi mein. Har sawal ke 4 options, sirf ek sahi. Tareekh, aankde, naam pakke hon; pakka na ho to wo sawal mat likho.\n" +
     "Har topic ke saath uska level aur pichhle test ka number diya hai. Level 'Shuru': aasaan, buniyadi concept ya formula ke seedhe sawal. 'Theek': exam ke madhyam star ke. 'Mazboot': kathin, ulajhe, kai step wale. Pichhle test mein kam number aaye hon to us topic ke aasaan/buniyadi hisse poochho; zyada aaye hon to ek star upar.\n" +
     "AAKRITI: jin sawalon ko samajhne ke liye chart ya aakriti zaroori ho (Data interpretation, Venn, triangle wala Geometry), unke saath \"f\" do, sirf in prakaron mein:\n" +
     "{\"k\":\"pie\",\"title\":\"\",\"u\":\"%\",\"items\":[{\"l\":\"नाम\",\"v\":25}]} (2 se 8 hisse)\n" +
@@ -428,10 +537,10 @@
   }
   // sawal mein "chart/aakriti" ka zikr ho par aakriti na ho: wo sawal bekaar hai, hata do
   const FIG_WORD = /(?:दी गई|दिए गए|दिये गए|दिये गये|उपरोक्त|निम्न|नीचे)\s*(?:आकृति|चित्र|आरेख|चार्ट|ग्राफ|तालिका)|पाई\s*चार्ट|बार\s*ग्राफ|वेन\s*आरेख|(?:आकृति|चित्र|आरेख|चार्ट|ग्राफ|तालिका)\s*में|\b(?:figure|chart|graph|diagram)\b/i;
-  function parseQs(raw, topics) {
+  function parseQs(raw, topics, nm) {
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = [];
     if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = []; } }
-    return (Array.isArray(arr) ? arr : []).map(x => ({ t: topics.includes(x && x.t) ? x.t : topics[0], q: String((x && x.q) || "").slice(0, 500), o: Array.isArray(x && x.o) ? x.o.map(v => String(v).slice(0, 160)).slice(0, 4) : [], a: Number.isInteger(x && x.a) ? x.a : -1, e: String((x && x.e) || "").slice(0, 300), f: cleanFig(x && x.f) }))
+    return (Array.isArray(arr) ? arr : []).map(x => ({ mi: Number.isInteger(x && x.m) && x.m >= 0 && x.m < (nm || 0) ? x.m : -1, t: topics.includes(x && x.t) ? x.t : topics[0], q: String((x && x.q) || "").slice(0, 500), o: Array.isArray(x && x.o) ? x.o.map(v => String(v).slice(0, 160)).slice(0, 4) : [], a: Number.isInteger(x && x.a) ? x.a : -1, e: String((x && x.e) || "").slice(0, 300), f: cleanFig(x && x.f) }))
       .filter(x => x.q && x.o.length === 4 && x.a >= 0 && x.a < 4 && (x.f || !FIG_WORD.test(x.q))).slice(0, 15);
   }
   // test ke baad: kamzor topic badhao, mazboot ghatao (6); "haan" bola par test mein kamzor = shayad padha nahi (5)
@@ -449,10 +558,11 @@
       if (to !== from) up.push({ t, from, to });
     }
     D.mist = D.mist || [];
-    qs.forEach((q, i) => {            // galti ki copy: galat sawal yaad rakho, sahi hone par hata do
-      const k = D.mist.findIndex(m => m.q === q.q);
+    qs.forEach((q, i) => {            // galti ki copy: galat sawal yaad rakho. Uska naya roop (q.mk = purane sawal ka text) sahi hone par bhi wahi galti gini jaati hai; 2 baar sahi to hata do
+      const k = D.mist.findIndex(m => m.q === (q.mk || q.q));
+      if (k >= 0) { D.mist[k].sh = ymd(); if (q.same) D.mist[k].same = 1; }
       if (picks[i] === q.a) { if (k >= 0) { D.mist[k].ok = (D.mist[k].ok || 0) + 1; if (D.mist[k].ok >= 2) D.mist.splice(k, 1); } }
-      else if (k >= 0) D.mist[k].ok = 0; else D.mist.push({ t: q.t, q: q.q, o: q.o, a: q.a, e: q.e, f: q.f || null, ok: 0 });
+      else if (k >= 0) D.mist[k].ok = 0; else D.mist.push({ t: q.t, q: q.q, o: q.o, a: q.a, e: q.e, f: q.f || null, ok: 0, d: ymd() });
     });
     D.mist = D.mist.slice(-40);
     const flags = [];
@@ -556,13 +666,22 @@
       if (typeof ask !== "function" || (typeof hasAnyAiKey === "function" && !hasAnyAiKey())) { toast("Settings mein ek AI key daalo."); return; }
       const topics = [...new Set(use.map(t => t.t))], n = clamp(topics.length * 3, 8, 15), x = nextExam(D);
       const lines = use.map(t => { const l = D.tlast[t.t]; return t.s + ": " + t.t + " | level: " + LV[lvl(D, t.t)] + " | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi"); });
+      // galti ke sawal: wahi sawal nahi, wahi concept ka NAYA sawal. Jo aaj pehle hi aa chuka, wo chhodo; kam dikhe wale pehle
+      const td = ymd(), mist = (D.mist || []).filter(m => m.sh !== td).sort((a, b) => String(a.sh || "").localeCompare(String(b.sh || ""))).slice(0, 3);
+      const sirPts = /GK|GS|GA|current/i.test(use.map(t => t.s + " " + t.t).join(" ")) ? sirFacts(D, 12) : "";
       qz = { busy: true }; draw();
       try {
-        const raw = await ask(QSYS, "Exam: " + (x ? x.e.n : "competitive exam") + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + ". Topic (subject: topic | level | pichhla number):\n" + lines.join("\n") + "\nKul " + n + " sawal, har topic se barabar, har topic ke level ke hisaab se. Sirf JSON array.", true);
-        const qs = parseQs(raw, topics);
+        const raw = await ask(QSYS, "Exam: " + (x ? x.e.n : "competitive exam") + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + ". Topic (subject: topic | level | pichhla number):\n" + lines.join("\n") + "\nKul " + n + " sawal, har topic se barabar, har topic ke level ke hisaab se." +
+          (mist.length ? "\n\nGalti ke concept (inke naye sawal alag se, upar ki ginti ke alawa):\n" + mist.map((m, i) => i + ". " + m.t + " | purana sawal: " + m.q + " | sahi jawab: " + m.o[m.a] + (m.e ? " | vyakhya: " + m.e : "")).join("\n") : "") +
+          (sirPts ? "\n\nCurrent affairs ke 2-3 sawal in points se banao (sir ki PDF ke, ye bhi Hindi mein):\n" + sirPts : "") + "\nSirf JSON array.", true);
+        const all = parseQs(raw, topics.concat(mist.map(m => m.t)), mist.length), qs = all.filter(q => q.mi < 0);
         if (qs.length < 3) throw new Error("AI ne theek sawal nahi diye. Dobara try karo.");
-        const old = (D.mist || []).filter(m => !qs.some(q => q.q === m.q)).slice(0, 3).map(m => ({ t: m.t, q: m.q, o: m.o, a: m.a, e: m.e, f: cleanFig(m.f), rep: true }));
-        qz = { qs: qs.concat(old), picks: {} };
+        const used = new Set(), vr = [];
+        for (const q of all) if (q.mi >= 0 && !used.has(q.mi) && q.q !== mist[q.mi].q) { used.add(q.mi); vr.push(Object.assign(q, { mk: mist[q.mi].q, rep: true })); }
+        // wahi purana sawal sirf ek baar, 3+ din baad (tab tak bhool chuke hote ho)
+        const same = (D.mist || []).find(m => !m.same && (!m.d || dayDiff(m.d, td) >= 3) && !qs.some(q => q.q === m.q));
+        const old = same ? [{ t: same.t, q: same.q, o: same.o, a: same.a, e: same.e, f: cleanFig(same.f), rep: true, mk: same.q, same: true }] : [];
+        qz = { qs: qs.concat(vr, old), picks: {} };
       } catch (e) { qz = null; toast("⚠️ " + (e.message || "AI nahi chala")); }
       draw();
     }
@@ -671,6 +790,35 @@
         h("div", { class: "js-bar" }, btn("✍️ Tick list banao", "ghost", () => { const sub = parseManual(sy.txt); if (!sy.name.trim()) { toast("Pehle exam ka naam likho."); return; } if (!sub) { toast("Aise likho: Maths: Percentage, Algebra"); return; } setPend(sy.name.trim(), sub, "", "", "manual"); draw(); })));
       w.append(b); return w;
     }
+    // ---------- sir ki PDF (Telegram bot) aur sir ke topic ka seekha hua dhang
+    const sr = { busy: false, msg: "", tok: null };
+    async function sirGo() {
+      sr.busy = true; sr.msg = ""; draw();
+      try { const r = await tgSync(); sr.msg = r.added ? "✅ " + r.added + " nayi PDF judi" + (r.err ? ". Par: " + r.err : ".") : r.err ? "⚠️ " + r.err : "Nayi PDF nahi mili. Sir ki PDF apne bot ko forward karo."; }
+      catch (e) { sr.msg = "⚠️ " + (e.message || "nahi hua"); }
+      sr.busy = false; D = load(); draw();
+    }
+    function sirBox() {
+      const w = h("details", { class: "acc" }, h("summary", { text: "📨 Sir ki PDF (Telegram) aur unke topic" }));
+      const b = h("div", { class: "acc-body" }), tg = D.tg, S = D.sir, prof = sirProfile(D);
+      b.append(h("p", { class: "hint", style: "white-space:pre-wrap", text: "Sir ki roz ki current affairs PDF Gemini padhkar saar banata hai, wo 📰 current affairs mein judti hai, aur AI seekhta hai ki sir kin topic par zor dete hain.\n1) Telegram mein @BotFather kholo → /newbot → token copy karo.\n2) Token neeche daalo, save dabao.\n3) Apne bot ko /start bhejo (pehle bhejne wala hi malik banta hai).\n4) Sir ki PDF bot ko forward karo, phir yahan 'Abhi PDF laao'." }));
+      if (typeof getKeys === "function" && !getKeys("gemini").length) b.append(h("p", { class: "ban danger", text: "⚠️ PDF padhne ke liye Settings mein Gemini key chahiye." }));
+      const ti = h("input", { type: "password", placeholder: tg.token ? "Token save hai (badalna ho to naya daalo)" : "Bot token (123456:ABC...)", "aria-label": "Telegram bot token", autocomplete: "off", style: inp, oninput: ev => { sr.tok = ev.target.value; } });
+      const wi = h("input", { type: "text", placeholder: "Sir ka naam (optional, jaise: Rakesh Sir)", maxlength: 40, value: tg.who || "", "aria-label": "Sir ka naam", style: inp, oninput: ev => { sr.who = ev.target.value; } });
+      b.append(ti, wi, h("div", { class: "js-bar" }, btn("💾 Save", "main", async () => {
+        const t = (sr.tok || "").trim(), E = load(); if (t) { if (!TGTOK.test(t)) { toast("Token aisa dikhta hai: 123456789:AAH... (poora copy karo)"); return; }
+          try { const me = await tgApi(t, "getMe", {}); E.tg.token = t; E.tg.bot = me.username || ""; E.tg.chat = null; E.tg.off = 0; toast("Bot mila: @" + (me.username || "")); } catch (e) { toast("⚠️ " + e.message); return; } }
+        if (sr.who !== undefined) E.tg.who = norm(sr.who).slice(0, 40); sr.tok = null; save(E); D = load(); draw();
+      }), tg.token ? btn(sr.busy ? "⏳ Pad raha hoon…" : "📥 Abhi PDF laao", "ghost", sirGo, sr.busy ? { disabled: "" } : null) : null));
+      if (tg.token) b.append(h("p", { class: "hint", text: "Bot: @" + (tg.bot || "?") + (tg.chat ? " · malik jura" : " · abhi bot ko /start bhejo") + (tg.who ? " · sirf \"" + tg.who + "\" ki PDF" : " · har PDF") }));
+      if (sr.msg) b.append(h("p", { class: sr.msg[0] === "⚠" ? "ban danger" : "hint", text: sr.msg }));
+      if (S.n) {
+        b.append(h("h4", { text: "🧑‍🏫 Sir ka dhang (" + S.n + " PDF se seekha)" }), h("p", { class: "hint", style: "white-space:pre-wrap", text: prof.txt }));
+        for (const i of sirFacts(D, 5).split("\n").filter(Boolean)) b.append(h("div", { class: "hint", text: i }));
+        b.append(h("div", { class: "js-bar" }, btn("🗑️ Sir ka data hatao", "ghost", () => { if (!confirm("Sir ki PDF ka saar aur seekha hua dhang hata dein? Bot ka token rehta hai.")) return; const E = load(); E.sir = fresh().sir; E.ca = null; save(E); D = load(); draw(); })));
+      }
+      w.append(b); return w;
+    }
     function setBox() {
       const w = h("details", { class: "acc" }, h("summary", { text: "⚙️ Exam aur settings" }));
       const b = h("div", { class: "acc-body" });
@@ -708,13 +856,14 @@
       const was = [...body.querySelectorAll("details.acc")].map(d => d.open);          // kaun sa dibba khula tha, wahi khula rahe
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
-      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sylBox(), setBox());
+      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), sylBox(), setBox());
       pushWidget();
       body.querySelectorAll("details.acc").forEach((d, i) => { if (was[i]) d.open = true; });
     }
     box.addEventListener("toggle", () => { if (box.open) draw(); });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { D = load(); if (!qz) draw(); } });
     draw();
+    if (D.tg.token && Date.now() - (D.tg.last || 0) > 2 * 3600e3) tgSync().then(() => { D = load(); if (!qz) draw(); }).catch(() => {});   // sir ki nayi PDF chupchap le lo
     const q = new URLSearchParams(location.search), sec = q.get("din");
     if (sec) {
       box.open = true; draw();
@@ -730,5 +879,5 @@
   }
 
   window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh,
-    LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
+    parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
 })();

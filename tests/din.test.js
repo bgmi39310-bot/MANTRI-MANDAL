@@ -185,3 +185,71 @@ test("aakriti: pie, bar, line, table, venn, tri sab ban-te hain aur AI ka text e
   const evil = M.cleanFig({ k: "pie", title: "<script>alert(1)</script>", items: [{ l: "\"><img src=x onerror=alert(1)>", v: 1 }, { l: "b", v: 1 }] });
   const es = M.figStr(M.figNode(evil)); assert.ok(!/<script|<img/.test(es)); assert.match(es, /&lt;script&gt;/);
 });
+
+test("sir ki PDF: Gemini ke jawab se items, kharab jawab par kuch nahi", () => {
+  const r = M.parseSir('ok {"date":"2026-12-18","style":"Rajya aur economy par zor","items":[{"c":"Economy","t":"RBI repo","s":"RBI ne repo rate 5.25% rakha"},{"c":"","t":"Khel","s":"India jeeta"},{"c":"Rajya","t":"","s":"x"}]} bye');
+  assert.equal(r.date, "2026-12-18"); assert.equal(r.items.length, 2); assert.equal(r.items[1].c, "Anya");   // bina t wala hata, khaali category = Anya
+  assert.equal(M.parseSir('{"date":"kal","items":[{"c":"A","t":"t","s":"s"}]}').date, "");
+  assert.equal(M.parseSir("PDF nahi padh paya"), null); assert.equal(M.parseSir('{"items":[]}'), null);
+});
+
+test("sir ka dhang seekhna: category ginti, AI ko jaane wala points aur profile", () => {
+  const D = base(), t = new Date().toISOString().slice(0, 10), old = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  assert.equal(M.sirProfile(D).txt, ""); assert.equal(M.sirFacts(D, 5), "");
+  M.addSir(D, { id: "a", date: old, from: "Sir", style: "purana", items: [{ c: "Polity", t: "Purani", s: "p" }] });
+  M.addSir(D, { id: "b", date: t, from: "Sir", style: "Economy par zor", items: [{ c: "Economy", t: "RBI repo", s: "repo 5.25%" }, { c: "Economy", t: "GDP", s: "GDP 7%" }, { c: "Rajya", t: "Bihar yojana", s: "nayi yojana" }] });
+  assert.equal(D.sir.n, 2); assert.equal(D.sir.items.length, 3);                   // 21 din se purani khabar hat gayi
+  assert.deepEqual(D.sir.seen, ["a", "b"]);
+  const p = M.sirProfile(D); assert.equal(p.cats[0], "Economy");
+  assert.match(p.txt, /Economy \(2\)/); assert.match(p.txt, /RBI repo/); assert.match(p.txt, /Economy par zor/);
+  const f = M.sirFacts(D, 10); assert.match(f, /Economy: RBI repo — repo 5\.25%/); assert.ok(!/Purani/.test(f));
+  assert.equal(M.sirFacts(D, 1).split("\n").length, 1);
+});
+
+test("Telegram se PDF: sirf malik ki, sirf chune sir ki, ek hi PDF do baar nahi, galat jawab par ruk jao", async () => {
+  const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
+  const D = base(); D.tg = { token: "123456789:AAH-abcdefghijklmnopqrstuvwxyz012345", who: "rakesh" }; localStorage.setItem("mm-din", JSON.stringify(D));
+  const doc = (id, from) => ({ file_id: "f" + id, file_unique_id: "u" + id, file_name: id + ".pdf", mime_type: "application/pdf", file_size: 1000 });
+  const upd = [
+    { update_id: 10, message: { chat: { id: 7, type: "private" }, text: "/start" } },
+    { update_id: 11, message: { chat: { id: 7, type: "private" }, document: doc(1), forward_origin: { type: "hidden_user", sender_user_name: "Rakesh Sir" } } },
+    { update_id: 12, message: { chat: { id: 7, type: "private" }, document: doc(2), forward_origin: { type: "hidden_user", sender_user_name: "Kisi Aur" } } },
+    { update_id: 13, message: { chat: { id: 99, type: "private" }, document: doc(3) } },                       // anjaan ka chat
+    { update_id: 14, message: { chat: { id: 7, type: "private" }, document: { file_id: "z", file_unique_id: "uz", file_name: "a.docx", mime_type: "application/msword" } } }
+  ];
+  let gem = 0; global.getKeys = () => ["k"];
+  global.fetch = async (url, o) => {
+    if (/getUpdates/.test(url)) return { ok: true, json: async () => ({ ok: true, result: upd }) };
+    if (/getFile/.test(url)) return { ok: true, json: async () => ({ ok: true, result: { file_path: "docs/x.pdf" } }) };
+    if (/\/file\/bot/.test(url)) return { ok: true, arrayBuffer: async () => new TextEncoder().encode("%PDF-1.4 hi").buffer };
+    if (/generativelanguage/.test(url)) { gem++; const b = JSON.parse(o.body); assert.equal(b.contents[0].parts[0].inline_data.mime_type, "application/pdf"); assert.equal(Buffer.from(b.contents[0].parts[0].inline_data.data, "base64").toString(), "%PDF-1.4 hi");
+      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ date: "2026-12-19", style: "Economy", items: [{ c: "Economy", t: "RBI", s: "repo" }] }) }] } }] }) }; }
+    throw new Error("anjaan " + url);
+  };
+  let r = await M.tgSync(); assert.equal(r.added, 1); assert.equal(r.skipped, 1); assert.equal(gem, 1);
+  let S = JSON.parse(store["mm-din"]); assert.equal(S.tg.chat, 7); assert.equal(S.tg.off, 15); assert.equal(S.sir.items[0].f, "Rakesh Sir"); assert.equal(S.sir.n, 1);
+  r = await M.tgSync(); assert.equal(r.added, 0); assert.equal(gem, 1);                                         // wahi update dobara aaye to PDF dobara nahi padhi
+  // Gemini limit: PDF ack nahi hoti, agli baar phir koshish
+  S.tg.who = ""; S.sir = { items: [], cat: {}, n: 0, seen: [], styles: [] }; S.tg.off = 0; store["mm-din"] = JSON.stringify(S);
+  const g0 = global.fetch; global.fetch = async (u, o) => /generativelanguage/.test(u) ? { ok: false, status: 429, json: async () => ({}) } : g0(u, o);
+  r = await M.tgSync(); assert.equal(r.added, 0); assert.match(r.err, /limit/); assert.equal(JSON.parse(store["mm-din"]).tg.off, 11);   // update 11 ack nahi hui: agli baar wahi se shuru
+  assert.equal(M.toB64(new TextEncoder().encode("abc").buffer), "YWJj");
+  delete global.fetch; delete global.getKeys; global.localStorage = { getItem: () => null, setItem() {} };
+});
+
+test("galat sawal: wahi sawal nahi, naya roop; naya roop sahi hone par bhi galti sudharti hai", () => {
+  const D = base(), O = { t: "Percentage", q: "200 ka 10% kitna?", o: ["10", "20", "30", "40"], a: 1, e: "10/100*200", f: null };
+  // pehli baar galat
+  M.grade(D, [Object.assign({}, O)], { 0: 0 }, null);
+  assert.equal(D.mist.length, 1); assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(D.mist[0].d));
+  // naya roop (mk = purane sawal ka text): sahi -> ok 1; fir galat -> ok 0, nayi entry nahi
+  const V = { t: "Percentage", q: "300 ka 20% kitna?", o: ["30", "60", "90", "20"], a: 1, e: "", f: null, mk: O.q, rep: true };
+  M.grade(D, [Object.assign({}, V)], { 0: 1 }, null); assert.equal(D.mist[0].ok, 1); assert.equal(D.mist.length, 1); assert.ok(D.mist[0].sh);
+  M.grade(D, [Object.assign({}, V)], { 0: 0 }, null); assert.equal(D.mist[0].ok, 0); assert.equal(D.mist.length, 1);
+  M.grade(D, [Object.assign({}, V)], { 0: 1 }, null); M.grade(D, [Object.assign({}, V)], { 0: 1 }, null);
+  assert.equal(D.mist.length, 0);                                                                   // 2 baar sahi: galti ki copy se hat gayi
+  // AI ke jawab mein "m": kaun se galti-concept ka naya sawal
+  const raw = JSON.stringify([{ t: "Percentage", q: "q1", o: ["a", "b", "c", "d"], a: 0 }, { m: 0, t: "Percentage", q: "naya", o: ["a", "b", "c", "d"], a: 2 }, { m: 5, t: "Percentage", q: "bahar", o: ["a", "b", "c", "d"], a: 2 }]);
+  assert.deepEqual(M.parseQs(raw, ["Percentage"], 1).map(q => q.mi), [-1, 0, -1]);
+  assert.match(M.QSYS, /NAYA sawal/);
+});
