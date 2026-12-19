@@ -330,6 +330,22 @@
     const o = m.forward_origin || {}, u = o.sender_user || m.forward_from || {};
     return norm(o.sender_user_name || m.forward_sender_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || (o.chat && o.chat.title) || (m.forward_from_chat && m.forward_from_chat.title) || "");
   };
+  // Seedhi PDF (file chuno / Share se): bot ke bina. Wahi padhai, wahi record. id = naam+size, dobara dene par chhod di jaati hai
+  async function sirPdf(b64, name, size) {
+    let D = load(); const id = "f:" + String(name || "pdf").slice(0, 60) + ":" + (size || b64.length);
+    if (D.sir.seen.includes(id)) return { added: 0, dup: true };
+    const rec = parseSir(await geminiPdf(b64, SIRSYS, "PDF ka naam: " + (name || "") + ". Aaj: " + ymd()));
+    D = load();
+    if (!rec) { D.sir.seen = D.sir.seen.concat(id).slice(-60); save(D); throw new Error("\"" + (name || "PDF") + "\" se current affairs nahi nikle."); }
+    addSir(D, Object.assign(rec, { id, from: "" })); save(D);
+    return { added: 1, n: rec.items.length };
+  }
+  async function sirFile(file) {
+    if (!file) throw new Error("File nahi mili.");
+    if (!(file.type === "application/pdf" || /\.pdf$/i.test(file.name || ""))) throw new Error("Sirf PDF chuno.");
+    if (file.size > 14 * 1024 * 1024) throw new Error("PDF bahut badi hai (14 MB se zyada).");
+    return sirPdf(toB64(await file.arrayBuffer()), file.name, file.size);
+  }
   // bot ko aayi nayi PDF utha kar Gemini se saar banwao. Ek baar mein zyada se zyada 3. Net/limit ki dikkat par ruk jao (PDF agli baar phir milegi)
   async function tgSync() {
     let D = load(); const tok = D.tg.token; if (!tok) throw new Error("Pehle bot ka token daalo.");
@@ -858,10 +874,18 @@
       catch (e) { sr.msg = "⚠️ " + (e.message || "nahi hua"); }
       sr.busy = false; D = load(); draw();
     }
+    async function sirPick(file) {
+      sr.busy = true; sr.msg = ""; draw();
+      try { const r = await sirFile(file); sr.msg = r.dup ? "Ye PDF pehle judi hui hai." : "✅ PDF judi: " + r.n + " point mile."; }
+      catch (e) { sr.msg = "⚠️ " + (e.message || "PDF nahi padh payi"); }
+      sr.busy = false; D = load(); draw();
+    }
     function sirBox() {
-      const w = h("details", { class: "acc" }, h("summary", { text: "📨 Sir ki PDF (Telegram) aur unke topic" }));
+      const w = h("details", { class: "acc" }, h("summary", { text: "📨 Sir ki PDF aur unke topic" }));
       const b = h("div", { class: "acc-body" }), tg = D.tg, S = D.sir, prof = sirProfile(D);
-      b.append(h("p", { class: "hint", style: "white-space:pre-wrap", text: "Sir ki roz ki current affairs PDF Gemini padhkar saar banata hai, wo 📰 current affairs mein judti hai, aur AI seekhta hai ki sir kin topic par zor dete hain.\n1) Telegram mein @BotFather kholo → /newbot → token copy karo.\n2) Token neeche daalo, save dabao.\n3) Apne bot ko /start bhejo (pehle bhejne wala hi malik banta hai).\n4) Sir ki PDF bot ko forward karo, phir yahan 'Abhi PDF laao'." }));
+      b.append(h("p", { class: "hint", style: "white-space:pre-wrap", text: "Sir ki roz ki current affairs PDF Gemini padhkar saar banata hai, wo 📰 current affairs mein judti hai, aur AI seekhta hai ki sir kin topic par zor dete hain.\nSabse aasaan: Telegram se PDF phone mein download karo, phir neeche '📄 PDF chuno' dabao (ya Telegram mein PDF par Share → Mantrimandal).\nBot wala raasta (optional): @BotFather → /newbot → token neeche daalo → bot ko /start → PDF bot ko forward." }));
+      const pf = h("input", { type: "file", accept: "application/pdf,.pdf", style: "display:none", onchange: ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (f) sirPick(f); } });
+      b.append(pf, h("div", { class: "js-bar" }, btn(sr.busy ? "⏳ Pad raha hoon…" : "📄 PDF chuno", "main", () => pf.click(), sr.busy ? { disabled: "" } : null)));
       if (typeof getKeys === "function" && !getKeys("gemini").length) b.append(h("p", { class: "ban danger", text: "⚠️ PDF padhne ke liye Settings mein Gemini key chahiye." }));
       const ti = h("input", { type: "password", placeholder: tg.token ? "Token save hai (badalna ho to naya daalo)" : "Bot token (123456:ABC...)", "aria-label": "Telegram bot token", autocomplete: "off", style: inp, oninput: ev => { sr.tok = ev.target.value; } });
       const wi = h("input", { type: "text", placeholder: "Sir ka naam (optional, jaise: Rakesh Sir)", maxlength: 40, value: tg.who || "", "aria-label": "Sir ka naam", style: inp, oninput: ev => { sr.who = ev.target.value; } });
@@ -931,6 +955,14 @@
     draw();
     if (D.tg.token && Date.now() - (D.tg.last || 0) > 2 * 3600e3) tgSync().then(() => { D = load(); if (!qz) draw(); }).catch(() => {});   // sir ki nayi PDF chupchap le lo
     const q = new URLSearchParams(location.search), sec = q.get("din");
+    const openSir = () => { const d = [...body.querySelectorAll("details.acc")].find(x => /Sir ki PDF/.test(x.textContent.slice(0, 40))); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } };
+    if (q.get("pdf") && typeof Android !== "undefined" && Android && typeof Android.sharedPdf === "function") {   // Telegram se Share ki hui PDF
+      setTimeout(async () => { let b = "", nm = ""; try { b = Android.sharedPdf(); nm = Android.sharedPdfName(); } catch (e) { b = ""; }
+        if (!b) { sr.msg = "⚠️ Share ki hui PDF nahi mili."; draw(); return; }
+        sr.busy = true; draw(); openSir();
+        try { const r = await sirPdf(b, nm, 0); sr.msg = r.dup ? "Ye PDF pehle judi hui hai." : "✅ PDF judi: " + r.n + " point mile."; } catch (e) { sr.msg = "⚠️ " + (e.message || "PDF nahi padh payi"); }
+        sr.busy = false; D = load(); draw(); openSir(); }, 600);
+    }
     if (sec) {
       box.open = true; draw();
       setTimeout(() => {
@@ -945,5 +977,5 @@
   }
 
   window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh,
-    testCfg, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
+    testCfg, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
 })();

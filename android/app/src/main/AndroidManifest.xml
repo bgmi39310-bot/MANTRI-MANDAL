@@ -29,6 +29,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Telegram wagairah se PDF Share karke Sir ki PDF mein bhejna -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
         </activity>
 
         <!-- Sirf WhatsApp ki screen padhti hai (packageNames xml mein pakka kiya hai) -->

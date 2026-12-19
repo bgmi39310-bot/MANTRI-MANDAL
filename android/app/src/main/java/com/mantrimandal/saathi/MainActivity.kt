@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -16,8 +17,12 @@ import android.widget.EditText
 import android.widget.Toast
 import org.json.JSONObject
 
+/** Share ki hui PDF ka intezaar karti jagah (page Bridge.sharedPdf se ek baar le leta hai) */
+object Shared { @Volatile var uri: Uri? = null; @Volatile var name: String = "" }
+
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var picker: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,10 +41,29 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            // <input type=file> (jaise Sir ki PDF chuno) ke liye file chunne wali screen
+            override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                picker?.onReceiveValue(null); picker = cb
+                return try {
+                    val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    val t = p.acceptTypes?.firstOrNull { it.contains("/") } ?: "*/*"
+                    i.type = t
+                    startActivityForResult(Intent.createChooser(i, "PDF chuno"), 41); true
+                } catch (e: Exception) { picker = null; cb.onReceiveValue(null); false }
+            }
+        }
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)   // Mera Din ke yaad dilane ke liye
         if (Prefs.site(this).isEmpty()) askSite() else load(intent)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (req == 41) {
+            picker?.onReceiveValue(if (res == RESULT_OK) WebChromeClient.FileChooserParams.parseResult(res, data) else null)
+            picker = null
+        } else super.onActivityResult(req, res, data)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -51,14 +75,20 @@ class MainActivity : Activity() {
     private fun load(i: Intent?) {
         val base = Prefs.site(this)
         // Kisi app se Share kiya hua text, ya overlay se "app mein kholo"
-        val shared: String? = if (i != null && i.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT) else i?.getStringExtra("text")
+        val isPdf = i != null && i.action == Intent.ACTION_SEND && i.type == "application/pdf"
+        if (isPdf) {
+            @Suppress("DEPRECATION") val u = i!!.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            Shared.uri = u
+            Shared.name = u?.let { try { contentResolver.query(it, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } } catch (e: Exception) { null } } ?: "shared.pdf"
+        }
+        val shared: String? = if (i != null && i.action == Intent.ACTION_SEND && !isPdf) i.getStringExtra(Intent.EXTRA_TEXT) else if (isPdf) null else i?.getStringExtra("text")
         i?.removeExtra("text")
         val go = i?.getStringExtra("go")
         val sec = i?.getStringExtra("sec") ?: "1"
         val say = i?.getStringExtra("say")
         i?.removeExtra("go"); i?.removeExtra("sec"); i?.removeExtra("say")
         if (!say.isNullOrBlank()) Prefs.setSay(this, say.take(300))
-        val url = if (!shared.isNullOrBlank()) "$base/index.html?tab=saathi&text=" + Uri.encode(shared)
+        val url = if (isPdf) "$base/index.html?tab=saathi&din=sir&pdf=1" else if (!shared.isNullOrBlank()) "$base/index.html?tab=saathi&text=" + Uri.encode(shared)
             else if (go == "din") "$base/index.html?tab=saathi&din=" + Uri.encode(sec) + (if (!say.isNullOrBlank()) "&say=1" else "") else "$base/index.html"
         web.loadUrl(url)
     }
@@ -103,6 +133,19 @@ class MainActivity : Activity() {
             .put("notif", NotifService.isOn(a))
             .put("bubble", Prefs.bubble(a))
             .toString()
+
+        /** Share ki hui PDF, base64 mein (14 MB tak). Ek baar lene ke baad hat jaati hai. */
+        @JavascriptInterface
+        fun sharedPdf(): String {
+            val u = Shared.uri ?: return ""
+            return try {
+                val b = a.contentResolver.openInputStream(u)?.use { it.readBytes() } ?: return ""
+                if (b.size > 14 * 1024 * 1024) "" else android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP)
+            } catch (e: Exception) { "" }
+        }
+
+        @JavascriptInterface
+        fun sharedPdfName(): String = Shared.name.also { Shared.uri = null }
 
         /** Mera Din: yaad dilana. at = milliseconds (text mein), daily = roz dohrao. */
         @JavascriptInterface

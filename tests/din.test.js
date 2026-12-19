@@ -275,3 +275,18 @@ test("sawal ki jaanch: ek se zyada jawab / galat key wale sawal hat jaate hain",
   assert.deepEqual(M.applyVerdict(qs, null), { keep: qs, drop: 0, checked: 0 });
   assert.match(M.VSYS, /ek se zyada/); assert.match(M.QSYS, /EK hi pakka sahi jawab/);
 });
+
+test("sir ki PDF seedhi file se: judti hai, wahi file dobara nahi, galat file mana", async () => {
+  const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
+  localStorage.setItem("mm-din", JSON.stringify(base())); global.getKeys = () => ["k"];
+  let gem = 0, body = null;
+  global.fetch = async (url, o) => { gem++; body = JSON.parse(o.body);
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ date: "2026-12-19", style: "Revision", items: [{ c: "Revision", t: "WHO-IRCH", s: "Jaipur, 14-17 Sept; 2025 mein Ghaziabad" }] }) }] } }] }) }; };
+  const file = { name: "ca.pdf", type: "application/pdf", size: 100, arrayBuffer: async () => new TextEncoder().encode("%PDF-1.4 hi").buffer };
+  let r = await M.sirFile(file); assert.equal(r.added, 1); assert.equal(gem, 1);
+  assert.equal(body.contents[0].parts[0].inline_data.mime_type, "application/pdf");
+  assert.match(M.sirFacts(JSON.parse(store["mm-din"]), 5), /WHO-IRCH/);
+  r = await M.sirFile(file); assert.equal(r.dup, true); assert.equal(gem, 1);
+  await assert.rejects(() => M.sirFile({ name: "a.docx", type: "application/msword", size: 10 }), /PDF/);
+  await assert.rejects(() => M.sirFile({ name: "b.pdf", type: "application/pdf", size: 20e6 }), /bahut badi/);
+});
