@@ -20,19 +20,19 @@
 
   // syl: har exam ka apna syllabus {examNaam: {subjects:{Subject:[topic]}, w:{Subject:zor}, src, ts}}
   // lvl: topic ka level 0=Shuru 1=Theek 2=Mazboot; tlast: topic ka pichhla test {c, t, date}
-  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], ca: null, plan: null, hist: [], mist: [], streak: 0, sd: "", weak: {}, done: {}, carry: [], tests: [], rem: [], syl: {}, lvl: {}, tlast: {}, tg: {}, sir: { items: [], cat: {}, n: 0, seen: [], styles: [] } });
+  const fresh = () => ({ exams: [], subs: [{ n: "Maths", w: 3 }, { n: "Reasoning", w: 2 }, { n: "GK/GS", w: 2 }], hrs: 4, tMor: "07:00", tChk: "21:00", custom: {}, past: [], ca: null, plan: null, hist: [], mist: [], streak: 0, sd: "", weak: {}, done: {}, carry: [], tests: [], rem: [], syl: {}, lvl: {}, tlast: {}, tg: {}, tcfg: {}, asked: {}, tn: 0, sir: { items: [], cat: {}, n: 0, seen: [], styles: [] } });
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { d = null; }
     const f = fresh(); d = Object.assign(f, d && typeof d === "object" ? d : {});
     for (const k of ["exams", "subs", "hist", "carry", "tests", "rem", "past", "mist"]) if (!Array.isArray(d[k])) d[k] = f[k];
-    for (const k of ["weak", "done", "custom", "syl", "lvl", "tlast", "tg"]) if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) d[k] = {};
+    for (const k of ["weak", "done", "custom", "syl", "lvl", "tlast", "tg", "tcfg", "asked"]) if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) d[k] = {};
     if (!d.sir || typeof d.sir !== "object" || Array.isArray(d.sir)) d.sir = f.sir;
     for (const k of ["items", "seen", "styles"]) if (!Array.isArray(d.sir[k])) d.sir[k] = [];
     if (!d.sir.cat || typeof d.sir.cat !== "object" || Array.isArray(d.sir.cat)) d.sir.cat = {};
     if (!Number.isFinite(d.sir.n)) d.sir.n = 0;
     return d;
   }
-  function save(D) { try { D.hist = D.hist.slice(-120); D.tests = D.tests.slice(-120); localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* storage band */ } }
+  function save(D) { try { D.hist = D.hist.slice(-120); D.tests = D.tests.slice(-120); for (const k of Object.keys(D.asked || {})) D.asked[k] = D.asked[k].slice(-50); const ak = Object.keys(D.asked || {}); if (ak.length > 120) for (const k of ak.slice(0, ak.length - 120)) delete D.asked[k]; localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* storage band */ } }
 
   // exam ho gaya: poora hisaab hatao, sirf ek line ka nichod rakho (kamzor/mazboot topic, test ka average) taaki aage samajh bani rahe
   function retire(D, today) {
@@ -429,6 +429,7 @@
   // Test HINDI (Devanagari) mein. Har topic ke saath uska level aur pichhla number jaata hai, taaki sawal ka star usi hisaab se ho.
   const QSYS = "Tum competitive exam ke teacher ho. Agar 'galti ke concept' diye hon: har ek ke liye ek NAYA sawal banao, wahi concept par naye aankde/naam/sthiti ke saath (purana sawal ya uske options dohrana mat), uske JSON mein \"m\": us concept ka number (0 se shuru) do; baaki sawalon mein \"m\" mat do. Test ke sawal, options aur vyakhya (\"e\") shuddh HINDI mein, DEVANAGARI lipi mein likho (Roman/Hinglish bilkul nahi). Sirf 'English' subject ke sawal English mein likho (kyunki wahan bhasha ki jaanch hai), unki vyakhya Hindi mein. Har sawal ke 4 options, sirf ek sahi. Tareekh, aankde, naam pakke hon; pakka na ho to wo sawal mat likho.\n" +
     "Har topic ke saath uska level aur pichhle test ka number diya hai. Level 'Shuru': aasaan, buniyadi concept ya formula ke seedhe sawal. 'Theek': exam ke madhyam star ke. 'Mazboot': kathin, ulajhe, kai step wale. Pichhle test mein kam number aaye hon to us topic ke aasaan/buniyadi hisse poochho; zyada aaye hon to ek star upar.\n" +
+    "REASONING/MATHS/LOGIC ke sawal: sirf wahi jinka EK hi pakka sahi jawab ho (series, coding-decoding, blood relation, direction, ranking, odd-one-out, analogy, saaf syllogism, poori jaankari wala seating). Aise sawal bilkul mat likho jinke ek se zyada jawab ban sakte hon, jinka jawab nikalna mushkil ho, jaankari adhuri ya aapas mein virodhi ho, ya jinka sahi jawab options mein na ho. Har sawal likhne se pehle khud hal karke jawab pakka karo; shak ho to wo sawal chhod do aur doosra likho. Sawal ginti poori karne ke liye galat/shaky sawal kabhi mat do.\n" +
     "AAKRITI: jin sawalon ko samajhne ke liye chart ya aakriti zaroori ho (Data interpretation, Venn, triangle wala Geometry), unke saath \"f\" do, sirf in prakaron mein:\n" +
     "{\"k\":\"pie\",\"title\":\"\",\"u\":\"%\",\"items\":[{\"l\":\"नाम\",\"v\":25}]} (2 se 8 hisse)\n" +
     "{\"k\":\"bar\" ya \"line\",\"title\":\"\",\"u\":\"\",\"cats\":[\"2019\",\"2020\"],\"series\":[{\"n\":\"नाम\",\"v\":[10,20]}]} (zyada se zyada 3 series, kul bars/points 18 se kam)\n" +
@@ -576,6 +577,32 @@
     return { c, total: qs.length, by, flags, up };
   }
 
+  // ---------- test: jitne chaho utne, har topic ke 10/15/20 sawal, performance ke hisaab se aasaan -> kathin, har sawal ki alag jaanch
+  const PER = [10, 15, 20], DIFF = ["auto", "0", "1", "2"];
+  const LVN = ["Aasaan", "Madhyam", "Kathin"], LVHINT = ["70% aasaan, 30% madhyam: buniyadi concept aur seedhe formula", "20% aasaan, 60% madhyam, 20% kathin", "20% madhyam, 80% kathin: ulajhe, kai step wale"];
+  function testCfg(D) { const c = D.tcfg || {}; return { src: c.src === "syl" ? "syl" : "today", k: clamp(Math.round(+c.k) || 3, 1, 6), per: PER.includes(+c.per) ? +c.per : 15, diff: DIFF.includes(String(c.diff)) ? String(c.diff) : "auto" }; }
+  const testLvl = (D, t, cfg) => cfg.diff === "auto" ? lvl(D, t) : +cfg.diff;
+  // test ke topic: kam level, zyada kamzor, bahut din se na hua pehle (isi se har test alag topic ghumata hai)
+  function pickTopics(D, cfg) {
+    let pool = [];
+    if (cfg.src === "today") { const tk = D.plan ? D.plan.tasks : [], dn = tk.filter(t => t.st === "haan" || t.st === "aadha"); pool = (dn.length ? dn : tk).map(t => ({ s: t.s, t: t.t })); }
+    else for (const s of subjectsOf(D)) for (const t of bank(D, s.n)) pool.push({ s: s.n, t });
+    const seen = new Set(); pool = pool.filter(x => !seen.has(x.t) && seen.add(x.t));
+    pool.sort((a, b) => (lvl(D, a.t) - lvl(D, b.t)) || ((D.weak[b.t] || 0) - (D.weak[a.t] || 0)) || String((D.tlast[a.t] || {}).date || "").localeCompare(String((D.tlast[b.t] || {}).date || "")) || Math.random() - 0.5);
+    return pool.slice(0, cfg.k);
+  }
+  const VSYS = "Tum sawal jaanchne wale ho. Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
+  function parseVerdict(raw) {
+    const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = null;
+    if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = null; } }
+    if (!Array.isArray(arr)) return null;
+    const v = {}; for (const x of arr) if (x && Number.isInteger(x.n)) v[x.n] = { a: Number.isInteger(x.a) ? x.a : -1, ok: x.ok === true };
+    return Object.keys(v).length ? v : null;
+  }
+  // jaanch ka nateeja: jinka jawab judta nahi ya jo ek se zyada jawab wale hain, hata do. Jis sawal ka nateeja nahi aaya wo rakho.
+  function applyVerdict(qs, v) { if (!v) return { keep: qs, drop: 0, checked: 0 }; const keep = qs.filter((q, i) => !v[i] || (v[i].ok && v[i].a === q.a)); return { keep, drop: qs.length - keep.length, checked: qs.filter((_, i) => v[i]).length }; }
+  const verifyText = qs => qs.map((q, i) => i + ". " + q.q + (q.f ? " [Aakriti ka data: " + JSON.stringify(q.f) + "]" : "") + "\n" + q.o.map((o, j) => "   (" + j + ") " + o).join("\n")).join("\n");
+
   // ---------- screen
   function card(k) {
     const { h, btn, toast } = k;
@@ -630,58 +657,91 @@
       return w;
     }
     function testBox() {
-      const w = h("div", { class: "js-card js-testcard" }, h("h3", { text: "📝 Shaam ka test" }));
+      const w = h("div", { class: "js-card js-testcard" }, h("h3", { text: "📝 Test (jitne chaho utne)" }));
       if (qz && qz.res) {
         const r = qz.res;
-        w.append(h("p", { class: "ban", text: "Number: " + r.c + "/" + r.total }));
-        for (const [t, b] of Object.entries(r.by)) w.append(h("div", { class: "hint", text: (b.c / b.t >= 0.8 ? "💪 " : b.c / b.t < 0.5 ? "⚠️ " : "🙂 ") + t + ": " + b.c + "/" + b.t + " · level " + LV[lvl(D, t)] }));
-        for (const u of (r.up || [])) w.append(h("p", { class: "hint", text: (u.to > u.from ? "📈 " : "📉 ") + u.t + ": " + LV[u.from] + " → " + LV[u.to] }));
+        w.append(h("p", { class: "ban", text: "Test #" + qz.n + " · Number: " + r.c + "/" + r.total + " (" + Math.round(100 * r.c / Math.max(1, r.total)) + "%) · Mushkil: " + qz.diff }));
+        for (const [t, b] of Object.entries(r.by)) w.append(h("div", { class: "hint", text: (b.c / b.t >= 0.8 ? "💪 " : b.c / b.t < 0.5 ? "⚠️ " : "🙂 ") + t + ": " + b.c + "/" + b.t + " · ab level " + LV[lvl(D, t)] }));
+        for (const u of (r.up || [])) w.append(h("p", { class: "hint", text: (u.to > u.from ? "📈 " : "📉 ") + u.t + ": " + LV[u.from] + " → " + LV[u.to] + " (agla test " + (u.to > u.from ? "thoda kathin" : "thoda aasaan") + ")" }));
         for (const f of r.flags) w.append(h("p", { class: f.k === "kam" ? "ban danger" : "hint", text: (f.k === "kam" ? "🔎 " : f.k === "ok" ? "👍 " : "✅ ") + f.m }));
         qz.qs.forEach((q, i) => { const ok = qz.picks[i] === q.a; w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (ok ? "✅ " : "❌ ") + q.q }), q.f ? figDom(figNode(q.f)) : null, h("div", { class: "hint", text: "सही: " + q.o[q.a] + (q.e ? " · " + q.e : "") }))); });
-        w.append(h("div", { class: "js-bar" }, btn("📝 Galat sawal Notebook mein", "ghost", () => { const wrong = qz.qs.map((q, i) => ({ q, i })).filter(x => qz.picks[x.i] !== x.q.a); if (window.mmTools) wrong.forEach(x => window.mmTools.addNote(x.q.q + "\nSahi: " + x.q.o[x.q.a] + (x.q.e ? "\n" + x.q.e : ""), x.q.t, "Galti")); toast(wrong.length + " sawal Notebook mein."); }), btn("Band karo", "ghost", () => { qz = null; draw(); })));
+        w.append(h("div", { class: "js-bar" }, btn("🔁 Ek aur test", "main", () => { qz = null; startTest(); }), btn("📝 Galat sawal Notebook mein", "ghost", () => { const wrong = qz.qs.map((q, i) => ({ q, i })).filter(x => qz.picks[x.i] !== x.q.a); if (window.mmTools) wrong.forEach(x => window.mmTools.addNote(x.q.q + "\nSahi: " + x.q.o[x.q.a] + (x.q.e ? "\n" + x.q.e : ""), x.q.t, "Galti")); toast(wrong.length + " sawal Notebook mein."); }), btn("Band karo", "ghost", () => { qz = null; draw(); })));
         return w;
       }
-      if (qz && qz.busy) { w.append(h("p", { text: "⏳ AI aapke aaj ke topic par sawal bana raha hai…" })); return w; }
+      if (qz && qz.busy) { w.append(h("p", { text: "⏳ " + (qz.msg || "AI sawal bana raha hai…") })); return w; }
       if (qz && qz.qs) {
-        qz.qs.forEach((q, i) => w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (i + 1) + ". " + (q.rep ? "🔁 " : "") + q.q }), q.f ? figDom(figNode(q.f)) : null, h("div", { class: "hint", text: q.t + " · level " + LV[lvl(D, q.t)] }),
+        w.append(h("p", { class: "hint", text: "Test #" + qz.n + " · " + qz.qs.length + " sawal · Mushkil: " + qz.diff + (qz.note ? "\n" + qz.note : ""), style: "white-space:pre-wrap" }));
+        qz.qs.forEach((q, i) => w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (i + 1) + ". " + (q.rep ? "🔁 " : "") + q.q }), q.f ? figDom(figNode(q.f)) : null, h("div", { class: "hint", text: q.t + " · " + LVN[testLvl(D, q.t, testCfg(D))] }),
           ...q.o.map((o, j) => btn(o, qz.picks[i] === j ? "main" : "ghost", () => { qz.picks[i] = j; draw(); }, { style: "display:block;width:100%;text-align:left;margin-top:6px", "aria-pressed": String(qz.picks[i] === j) })))));
         const left = qz.qs.filter((_, i) => qz.picks[i] === undefined).length;
         w.append(h("div", { class: "js-bar" }, btn(left ? "Baaki " + left + " sawal" : "✅ Jama karo", "main", () => {
           if (left && !confirm(left + " sawal chhoote hain, ye galat ginenge. Jama karein?")) return;
-          qz.res = grade(D, qz.qs, qz.picks, D.plan); D.tests.push({ date: today(), c: qz.res.c, total: qz.res.total, by: qz.res.by }); save(D); draw();
+          qz.res = grade(D, qz.qs, qz.picks, D.plan); D.tn = (D.tn || 0) + 1; qz.n = D.tn;
+          D.tests.push({ n: qz.n, date: today(), c: qz.res.c, total: qz.res.total, by: qz.res.by, dl: qz.diff }); save(D); draw();
         }), btn("✖️ Chhodo", "ghost", () => { qz = null; draw(); })));
         return w;
       }
-      w.append(h("p", { class: "hint", text: "Jo topic aaj hue ya aadhe hue, unhi par 8-15 sawal, Hindi mein. Har topic ke level (Shuru/Theek/Mazboot) aur pichhle number ke hisaab se aasaan ya kathin. Chart ya aakriti zaroori ho to wo bhi dikhegi." }),
+      const cfg = testCfg(D), set = key => v => { D.tcfg = Object.assign({}, D.tcfg, { [key]: v }); };
+      const row = (label, val, opts, key) => { const s = h("select", { "aria-label": label, style: "padding:8px;border-radius:10px;max-width:60%" }, opts.map(([v, l]) => h("option", { value: String(v), text: l, selected: String(val) === String(v) ? "selected" : null }))); s.onchange = () => { set(key)(s.value); save(D); draw(); }; return h("div", { class: "js-item" }, h("span", { text: label }), s); };
+      w.append(h("p", { class: "hint", text: "Jitne test chaho banao: har baar naye sawal, Hindi mein. Mushkil aapke number ke hisaab se apne aap badhta-ghatta hai. Har sawal ki alag se jaanch hoti hai: jinka jawab ek se zyada ya nikalta nahi, wo hata diye jaate hain. Chart/aakriti zaroori ho to dikhegi." }),
+        row("Topic kahan se", cfg.src, [["today", "Aaj ke topic"], ["syl", "Poore syllabus se (kamzor pehle)"]], "src"),
+        row("Kitne topic", cfg.k, [1, 2, 3, 4, 5, 6].map(n => [n, n + " topic"]), "k"),
+        row("Har topic ke sawal", cfg.per, PER.map(n => [n, n + " sawal"]), "per"),
+        row("Mushkil", cfg.diff, [["auto", "Auto (mere level ke hisaab se)"], ["0", "Aasaan"], ["1", "Madhyam"], ["2", "Kathin"]], "diff"),
         h("div", { class: "js-bar" }, btn("▶️ Test shuru karo", "main", () => startTest())));
-      const last = D.tests[D.tests.length - 1];
-      if (last) w.append(h("p", { class: "hint", text: "Pichhla test (" + last.date + "): " + last.c + "/" + last.total }));
+      const ts = D.tests.filter(t => t.n).slice(-8).reverse();
+      if (ts.length) {
+        const d = h("details", {}, h("summary", { text: "📊 Test ka hisaab (" + (D.tn || ts.length) + " test)" }));
+        for (const t of ts) d.append(h("div", { class: "hint", text: "#" + t.n + " · " + t.date + " · " + t.c + "/" + t.total + " (" + Math.round(100 * t.c / Math.max(1, t.total)) + "%) · " + (t.dl || "") }));
+        const pc = ts.map(t => Math.round(100 * t.c / Math.max(1, t.total))); if (pc.length >= 2) d.append(h("p", { class: "hint", text: "Pichhle " + pc.length + " test ka average: " + Math.round(pc.reduce((a, b) => a + b, 0) / pc.length) + "% · " + (pc[0] > pc[pc.length - 1] ? "📈 sudhar raha hai" : pc[0] < pc[pc.length - 1] ? "📉 thoda gira, mehnat badhao" : "barabar") }));
+        w.append(d);
+      } else { const last = D.tests[D.tests.length - 1]; if (last) w.append(h("p", { class: "hint", text: "Pichhla test (" + last.date + "): " + last.c + "/" + last.total })); }
       return w;
     }
-    // test banao: topic + unka level + pichhla number AI ko jaate hain, sawal Hindi mein aate hain
+    // ek topic ke sawal: zyada banao (jaanch mein kuch hat sakte hain), phir alag jaanch, phir utne rakho jitne maange
+    async function topicQs(p, cfg, exam, extra, mist) {
+      const L = testLvl(D, p.t, cfg), over = Math.min(28, Math.ceil(cfg.per * 1.3)), l = D.tlast[p.t], asked = (D.asked[p.t] || []).slice(-30);
+      const prompt = "Exam: " + exam + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + "\nTopic (subject: topic | level | pichhla number): " + p.s + ": " + p.t + " | level: " + LVN[L] + " (" + LVHINT[L] + ") | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi") +
+        "\nKul " + over + " sawal, sirf is topic ke, is level ke mix ke saath. Har sawal alag concept/numbers ka ho." + (asked.length ? "\n\nPehle poochhe ja chuke sawal (inhe ya inke jaise mat do):\n" + asked.map(x => "- " + x).join("\n") : "") + extra + "\nSirf JSON array.";
+      const all = parseQs(await ask(QSYS, prompt, true), [p.t].concat(mist.map(m => m.t)), mist.length);
+      let qs = all.filter(q => q.mi < 0).map(q => Object.assign(q, { t: p.t })), vr = all.filter(q => q.mi >= 0), drop = 0, checked = 0;
+      if (qs.length >= 3) {
+        try { const r = applyVerdict(qs, parseVerdict(await ask(VSYS, "Sawal:\n" + verifyText(qs) + "\nSirf JSON array.", true))); qs = r.keep; drop = r.drop; checked = r.checked; } catch (e) { /* jaanch na ho payi: sawal rakho, upar note dikhega */ checked = -1; }
+      }
+      return { qs: qs.slice(0, cfg.per), vr, drop, checked, want: cfg.per };
+    }
+    // test banao: har topic alag call mein, level aur pichhla number ke saath, Hindi mein
     async function startTest() {
       if (qz) return;
-      const tasks = (D.plan ? D.plan.tasks : []).filter(t => t.st === "haan" || t.st === "aadha"), use = tasks.length ? tasks : (D.plan ? D.plan.tasks : []);
-      if (!use.length) { toast("Pehle plan banao."); return; }
+      const cfg = testCfg(D), picks = pickTopics(D, cfg);
+      if (!picks.length) { toast(cfg.src === "today" ? "Pehle plan banao (ya 'Poore syllabus se' chuno)." : "Pehle syllabus ya plan banao."); return; }
       if (typeof ask !== "function" || (typeof hasAnyAiKey === "function" && !hasAnyAiKey())) { toast("Settings mein ek AI key daalo."); return; }
-      const topics = [...new Set(use.map(t => t.t))], n = clamp(topics.length * 3, 8, 15), x = nextExam(D);
-      const lines = use.map(t => { const l = D.tlast[t.t]; return t.s + ": " + t.t + " | level: " + LV[lvl(D, t.t)] + " | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi"); });
+      const x = nextExam(D), exam = x ? x.e.n : "competitive exam", td = ymd();
       // galti ke sawal: wahi sawal nahi, wahi concept ka NAYA sawal. Jo aaj pehle hi aa chuka, wo chhodo; kam dikhe wale pehle
-      const td = ymd(), mist = (D.mist || []).filter(m => m.sh !== td).sort((a, b) => String(a.sh || "").localeCompare(String(b.sh || ""))).slice(0, 3);
-      const sirPts = /GK|GS|GA|current/i.test(use.map(t => t.s + " " + t.t).join(" ")) ? sirFacts(D, 12) : "";
-      qz = { busy: true }; draw();
+      const mist = (D.mist || []).filter(m => m.sh !== td).sort((a, b) => String(a.sh || "").localeCompare(String(b.sh || ""))).slice(0, 3);
+      const sirPts = /GK|GS|GA|current/i.test(picks.map(t => t.s + " " + t.t).join(" ")) ? sirFacts(D, 12) : "";
+      const lv = Math.round(picks.reduce((a, p) => a + testLvl(D, p.t, cfg), 0) / picks.length), diff = LVN[lv] + (cfg.diff === "auto" ? " (auto)" : "");
+      qz = { busy: true, msg: "Sawal ban rahe hain…" }; draw();
       try {
-        const raw = await ask(QSYS, "Exam: " + (x ? x.e.n : "competitive exam") + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + ". Topic (subject: topic | level | pichhla number):\n" + lines.join("\n") + "\nKul " + n + " sawal, har topic se barabar, har topic ke level ke hisaab se." +
-          (mist.length ? "\n\nGalti ke concept (inke naye sawal alag se, upar ki ginti ke alawa):\n" + mist.map((m, i) => i + ". " + m.t + " | purana sawal: " + m.q + " | sahi jawab: " + m.o[m.a] + (m.e ? " | vyakhya: " + m.e : "")).join("\n") : "") +
-          (sirPts ? "\n\nCurrent affairs ke 2-3 sawal in points se banao (sir ki PDF ke, ye bhi Hindi mein):\n" + sirPts : "") + "\nSirf JSON array.", true);
-        const all = parseQs(raw, topics.concat(mist.map(m => m.t)), mist.length), qs = all.filter(q => q.mi < 0);
-        if (qs.length < 3) throw new Error("AI ne theek sawal nahi diye. Dobara try karo.");
+        const res = []; let fail = "";
+        for (let i = 0; i < picks.length; i += 2) {                 // do-do topic ek saath
+          qz.msg = "Sawal ban rahe hain: topic " + Math.min(i + 2, picks.length) + "/" + picks.length + " (har topic " + cfg.per + " sawal + jaanch)…"; draw();
+          const part = await Promise.all(picks.slice(i, i + 2).map((p, j) => topicQs(p, cfg, exam,
+            (i + j === 0 && mist.length ? "\n\nGalti ke concept (inke naye sawal alag se, upar ki ginti ke alawa):\n" + mist.map((m, k) => k + ". " + m.t + " | purana sawal: " + m.q + " | sahi jawab: " + m.o[m.a] + (m.e ? " | vyakhya: " + m.e : "")).join("\n") : "") +
+            (i + j === 0 && sirPts ? "\n\nCurrent affairs ke 2-3 sawal in points se banao (sir ki PDF ke, ye bhi Hindi mein):\n" + sirPts : ""), i + j === 0 ? mist : []).catch(e => { fail = e.message || "AI nahi chala"; return null; })));
+          res.push(...part.filter(Boolean));
+        }
+        const qs = res.flatMap(r => r.qs); if (qs.length < 3) throw new Error(fail || "AI ne theek sawal nahi diye. Dobara try karo.");
         const used = new Set(), vr = [];
-        for (const q of all) if (q.mi >= 0 && !used.has(q.mi) && q.q !== mist[q.mi].q) { used.add(q.mi); vr.push(Object.assign(q, { mk: mist[q.mi].q, rep: true })); }
+        for (const r of res) for (const q of r.vr) if (!used.has(q.mi) && q.q !== mist[q.mi].q) { used.add(q.mi); vr.push(Object.assign(q, { mk: mist[q.mi].q, rep: true })); }
         // wahi purana sawal sirf ek baar, 3+ din baad (tab tak bhool chuke hote ho)
         const same = (D.mist || []).find(m => !m.same && (!m.d || dayDiff(m.d, td) >= 3) && !qs.some(q => q.q === m.q));
         const old = same ? [{ t: same.t, q: same.q, o: same.o, a: same.a, e: same.e, f: cleanFig(same.f), rep: true, mk: same.q, same: true }] : [];
-        qz = { qs: qs.concat(vr, old), picks: {} };
+        const drop = res.reduce((a, r) => a + r.drop, 0), short = res.filter(r => r.qs.length < r.want).length, unchecked = res.some(r => r.checked < 0);
+        const note = [drop ? "🔎 Jaanch mein " + drop + " sawal hata diye (ek se zyada jawab ya adhure)." : "", short ? short + " topic ke sawal maange se kam bane (jaanch ke baad)." : "", unchecked ? "⚠️ Kuch sawalon ki jaanch nahi ho payi." : "", fail ? "⚠️ Ek topic nahi bana: " + fail : ""].filter(Boolean).join("\n");
+        for (const q of qs) { const a = (D.asked[q.t] = D.asked[q.t] || []); a.push(q.q.slice(0, 70)); }
+        save(D);
+        qz = { qs: qs.concat(vr, old), picks: {}, diff, note, n: (D.tn || 0) + 1 };
       } catch (e) { qz = null; toast("⚠️ " + (e.message || "AI nahi chala")); }
       draw();
     }
@@ -885,5 +945,5 @@
   }
 
   window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh,
-    parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
+    testCfg, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
 })();

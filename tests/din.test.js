@@ -253,3 +253,25 @@ test("galat sawal: wahi sawal nahi, naya roop; naya roop sahi hone par bhi galti
   assert.deepEqual(M.parseQs(raw, ["Percentage"], 1).map(q => q.mi), [-1, 0, -1]);
   assert.match(M.QSYS, /NAYA sawal/);
 });
+
+test("test settings: galat maan sahi ho jaate hain, topic kamzor/kam level pehle", () => {
+  const D = base(); assert.deepEqual(M.testCfg(D), { src: "today", k: 3, per: 15, diff: "auto" });
+  D.tcfg = { src: "syl", k: 99, per: "20", diff: "2" }; assert.deepEqual(M.testCfg(D), { src: "syl", k: 6, per: 20, diff: "2" });
+  D.tcfg = { src: "x", k: 0, per: 7, diff: "9" }; assert.deepEqual(M.testCfg(D), { src: "today", k: 3, per: 15, diff: "auto" });
+  assert.equal(M.testLvl(D, "t", { diff: "auto" }), 0); D.lvl.t = 2; assert.equal(M.testLvl(D, "t", { diff: "auto" }), 2); assert.equal(M.testLvl(D, "t", { diff: "0" }), 0);
+  const E = base(), future = E.exams = [{ n: "A", d: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10) }];
+  M.saveSyl(E, "A", { S: ["a1", "a2", "a3", "a4", "a5"] }, "", "2026-12-18");
+  E.lvl = { a1: 2, a2: 2, a3: 1 }; E.weak = { a5: 3 }; E.tlast = { a4: { c: 1, t: 1, date: "2026-12-10" }, a5: { c: 1, t: 1, date: "2026-12-18" } };
+  const p = M.pickTopics(E, { src: "syl", k: 3, per: 15, diff: "auto" }).map(x => x.t);
+  assert.deepEqual(p, ["a5", "a4", "a3"]);           // level 0 mein kamzor a5 pehle, phir purana a4; level 1 wala a3
+  assert.equal(M.pickTopics(E, { src: "syl", k: 6, per: 10, diff: "auto" }).length, 5);
+});
+
+test("sawal ki jaanch: ek se zyada jawab / galat key wale sawal hat jaate hain", () => {
+  const qs = [0, 1, 2, 3].map(i => ({ q: "q" + i, o: ["a", "b", "c", "d"], a: 1 }));
+  const v = M.parseVerdict('text [{"n":0,"a":1,"ok":true},{"n":1,"a":1,"ok":false},{"n":2,"a":3,"ok":true}] end');
+  const r = M.applyVerdict(qs, v); assert.deepEqual(r.keep.map(q => q.q), ["q0", "q3"]); assert.equal(r.drop, 2); assert.equal(r.checked, 3);   // q3 ka nateeja nahi aaya: rakha
+  assert.equal(M.parseVerdict("kuch nahi"), null); assert.equal(M.parseVerdict("[]"), null);
+  assert.deepEqual(M.applyVerdict(qs, null), { keep: qs, drop: 0, checked: 0 });
+  assert.match(M.VSYS, /ek se zyada/); assert.match(M.QSYS, /EK hi pakka sahi jawab/);
+});
