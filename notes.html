@@ -42,6 +42,7 @@
   <div class="shots" id="shots"></div>
   <div class="row"><button class="main" type="button" id="b-make" disabled>📝 Notes banao</button><button type="button" id="b-clear" disabled>🗑️ Saaf</button></div>
 </div>
+<div id="v-draft" hidden></div>
 <div id="v-lib" hidden></div>
 <div id="msg" class="msg" hidden></div>
 <script src="notes.js"></script>
@@ -54,7 +55,7 @@
   let busy = false;
   const el = (t, a, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a || {})) { if (x === "text") e.textContent = v; else if (x.startsWith("on")) e[x] = v; else if (v !== null && v !== false && v !== undefined) e.setAttribute(x, v === true ? "" : v); } e.append(...k.flat().filter(Boolean)); return e; };
   function say(t, err) { const m = $("msg"); m.hidden = !t; m.textContent = t || ""; m.className = "msg" + (err ? " err" : ""); }
-  function tab(w) { $("v-cap").hidden = w !== "cap"; $("v-lib").hidden = w !== "lib"; $("t-cap").className = w === "cap" ? "on" : ""; $("t-lib").className = w === "lib" ? "on" : ""; if (w === "lib") lib(); }
+  function tab(w) { $("v-cap").hidden = w !== "cap" || !!draft; $("v-draft").hidden = w !== "cap" || !draft; $("v-lib").hidden = w !== "lib"; $("t-cap").className = w === "cap" ? "on" : ""; $("t-lib").className = w === "lib" ? "on" : ""; if (w === "lib") lib(); }
   $("t-cap").onclick = () => tab("cap"); $("t-lib").onclick = () => tab("lib");
   if (isOv) { $("rn-close").hidden = false; $("rn-close").onclick = () => A && A.close(); }
   if (!A || !isOv) $("b-shot").disabled = true;
@@ -81,16 +82,44 @@
     if (A) { const r = A.save(name, N.bytesToB64(bytes)); if (!r) throw new Error("PDF phone mein save nahi ho payi."); return r; }
     const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = el("a", { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); return "";
   }
+  let draft = null;
+  const fmtDone = r => {
+    if (!r.added.length) return r.dup.length ? "Naya kuch nahi mila: " + r.dup.length + " point pehle se save the." : "Kuch save nahi hua.";
+    const by = {}; for (const a of r.added) (by[a.s] = by[a.s] || []).push(a);
+    return "✅ Save ho gaya\n" + Object.entries(by).map(([s, l]) => s + ": " + l.length + " naye (" + l.filter(x => x.k === "trick").length + " trick, " + l.filter(x => x.k === "tbl").length + " table, " + l.filter(x => x.k === "fig").length + " naqsha)").join("\n") + (r.dup.length ? "\n" + r.dup.length + " pehle se save the, chhod diye." : "") + "\nPDF: Documents/Mantri Notes";
+  };
+  async function drawDraft() {
+    const v = $("v-draft"); v.replaceChildren();
+    if (!draft) { v.hidden = true; $("v-cap").hidden = $("t-cap").className !== "on"; return; }
+    v.hidden = false; $("v-cap").hidden = true;
+    const tags = N.tagDraft(draft.items), nNew = tags.filter(Boolean).length;
+    v.append(el("p", { class: "hint", text: "📝 Ye notes bane hain. Dekh lo, jo na chahiye ✖ se hata do, phir 💾 Save dabao. Save karne par hi PDF banegi." }));
+    const by = {}; draft.items.forEach((it, i) => { const k = N.canonSubj(it.s) + " › " + (it.tp || "Anya"); (by[k] = by[k] || []).push(i); });
+    for (const [k, idxs] of Object.entries(by)) {
+      v.append(el("h3", { text: k }));
+      let num = 0;
+      for (const i of idxs) {
+        const it = draft.items[i], isNew = tags[i], kids = [];
+        if (it.k === "point") num++;
+        const lab = it.k === "sum" ? "📌 सार: " : it.k === "trick" ? (it.ai ? "💡 Trick (AI): " : "💡 Trick: ") : it.k === "tbl" ? "📊 " : it.k === "fig" ? "🗺️ " : num + ". ";
+        kids.push(el("span", {}, el("b", { text: lab }), it.x, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
+        kids.push(el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: async () => { const x = draft.items.splice(i, 1)[0]; if (x && x.f) N.figDel(x.f); await N.draftSave(draft.items); if (!draft.items.length) draft = null; drawDraft(); } }));
+        const row = el("div", { class: "pt", style: isNew ? "" : "opacity:.55" }, kids); v.append(row);
+        if (it.k === "fig" && it.f) N.figGet(it.f).then(src => { if (src) row.firstChild.append(el("img", { src, style: "max-width:100%;border-radius:8px;display:block;margin-top:4px" })); });
+      }
+    }
+    v.append(el("div", { class: "row" }, el("button", { class: "main", type: "button", id: "b-save", text: "💾 Save karo (" + nNew + " naye)", disabled: nNew ? null : "", onclick: async ev => {
+      ev.target.disabled = true; const items = draft.items.slice();
+      try { const r = await N.saveNotes(items, { say, savePdf }); say(fmtDone(r)); draft = null; caps.length = 0; thumbs.length = 0; await N.draftSave([]); drawShots(); drawDraft(); }
+      catch (e) { say("⚠️ " + (e.message || "save nahi hua") + "\nDraft bacha hai, dobara dabao.", true); ev.target.disabled = false; }
+    } }), el("button", { type: "button", text: "🗑️ Chhodo", onclick: async () => { if (!confirm("Ye notes bina save kiye hata dein?")) return; await N.draftDiscard(draft.items); draft = null; drawDraft(); say("Hata diye. Screens abhi bhi pakdi hui hain."); } })));
+  }
   $("b-make").onclick = async () => {
     if (busy || !caps.length) return; busy = true; drawShots();
     try {
-      const r = await N.makeNotes(caps.slice(), { say, savePdf });
-      if (!r.added.length) say(r.dup.length ? "Naya kuch nahi mila: " + r.dup.length + " point pehle se save the." : "Padhai ka kuch nahi dikha" + (r.skip ? ": " + r.skip : "."));
-      else {
-        const by = {}; for (const a of r.added) (by[a.s] = by[a.s] || []).push(a);
-        say("✅ " + Object.entries(by).map(([s, l]) => s + ": " + l.length + " naye (" + l.filter(x => x.k === "trick").length + " trick, " + l.filter(x => x.k === "tbl").length + " table, " + l.filter(x => x.k === "fig").length + " naqsha)").join("\n") + (r.dup.length ? "\n" + r.dup.length + " pehle se save the, chhod diye." : "") + "\nPDF: Documents/Mantri Notes");
-      }
-      caps.length = 0; thumbs.length = 0;
+      const d = await N.draftNotes(caps.slice(), { say });
+      if (!d.items.length) say("Padhai ka kuch nahi dikha" + (d.skip ? ": " + d.skip : ".") + "\nScreens bachi hain.");
+      else { draft = { items: d.items }; await N.draftSave(d.items); say(""); await drawDraft(); }
     } catch (e) { say("⚠️ " + (e.message || "nahi hua") + "\nScreen bachi hain, dobara dabao.", true); }
     busy = false; drawShots();
   };
@@ -115,6 +144,7 @@
     if (A) { const b = el("label", { class: "hint" }); const c = el("input", { type: "checkbox" }); try { c.checked = !!(JSON.parse(A.status()).on); } catch (e) { c.checked = true; } c.onchange = () => A.setOn(c.checked); b.append(c, " Instagram mein 📚 bubble dikhao"); v.append(b); }
   }
   drawShots(); tab(isOv ? "cap" : "lib");
+  if (isOv) N.draftLoad().then(items => { if (items.length && !draft) { draft = { items }; drawDraft(); say("Pichhle notes abhi save nahi hue the. Dekho aur 💾 Save dabao."); } });
   if (isOv) N.capsLoad().then(r => { if (r.caps.length && !caps.length) { caps.push(...r.caps); thumbs.push(...r.caps.map((_, i) => r.thumbs[i] || null)); drawShots(); say(caps.length + " screen pehle se pakdi hui hain."); } });
 })();
 </script>

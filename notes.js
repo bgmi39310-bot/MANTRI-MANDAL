@@ -216,17 +216,31 @@
     }
     throw new Error(last);
   }
-  // sab screenshots se notes: items (nakshe crop karke), merge, jin subject mein kuch jura unki PDF
-  async function makeNotes(shots, hooks) {
+  // 1) sab screenshots se notes ka DRAFT (AI ek call): items + nakshe crop. Abhi save nahi hota; dikhakar poochha jaata hai
+  async function draftNotes(shots, hooks) {
     hooks = hooks || {}; const say = hooks.say || (() => {});
     say("🤖 AI padh raha hai (" + shots.length + " screen)…");
     const S0 = load(), raw = await askImages(NSYS, "Pehle se save:\n" + (indexText(S0) || "(kuch nahi)") + "\n\nAb in screenshots se sirf naye padhai ke points do.", shots), r = parseAI(raw, shots.length);
     if (!r) throw new Error("AI ka jawab samajh nahi aaya. Dobara try karo.");
     const items = [];
     for (const it of r.items) {
-      if (it.k === "fig") { try { const id = "f" + Date.now().toString(36) + items.length; await figPut(id, await cropFig(shots[it.i], it.b)); it.f = id; } catch (e) { continue; } }
+      if (it.k === "fig") { try { const id = "f" + Date.now().toString(36) + items.length; await figPut(id, await cropFig(shots[it.i], it.b)); it.f = id; } catch (e) { continue; } delete it.i; delete it.b; }
       items.push(it);
     }
+    return { items, skip: r.skip };
+  }
+  // draft ke har item ke liye: naya hai ya pehle se save (clone par ek-ek karke judkar dekhte hain)
+  function tagDraft(items) {
+    const S = JSON.parse(JSON.stringify(load()));
+    return items.map(it => merge(S, [it], ymd()).added.length > 0);
+  }
+  const DRK = "__draft";
+  async function draftSave(items) { try { await figPut(DRK, JSON.stringify(items)); } catch (e) { /* theek */ } }
+  async function draftLoad() { try { const j = JSON.parse((await figGet(DRK)) || "null"); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
+  async function draftDiscard(items) { for (const it of items || []) if (it.f) await figDel(it.f); await figDel(DRK); }
+  // 2) save: merge, jin subject mein kuch jura unki PDF
+  async function saveNotes(items, hooks) {
+    hooks = hooks || {}; const say = hooks.say || (() => {});
     const S = load(), res = merge(S, items, ymd());
     const used = new Set(Object.values(S.subs).flatMap(x => Object.values(x.topics).flatMap(t => t.pts.map(q => q.f))));   // jo nakshe pehle se the (dup) unki nayi tasveer hatao
     for (const it of items) if (it.f && !used.has(it.f)) figDel(it.f);
@@ -237,9 +251,12 @@
       const bytes = await buildPdf(s, S.subs[s]), name = s.replace(/\s+/g, "_") + ".pdf", uri = hooks.savePdf ? await hooks.savePdf(name, bytes) : "";
       S.subs[s].uri = uri || S.subs[s].uri || ""; S.subs[s].pdfAt = Date.now(); files.push({ s, name, uri });
     }
-    save(S);
-    return { added: res.added, dup: res.dup, skip: r.skip, files };
+    save(S); await figDel(DRK);
+    return { added: res.added, dup: res.dup, files };
+  }
+  async function makeNotes(shots, hooks) {      // draft + turant save (purana seedha raasta)
+    const d = await draftNotes(shots, hooks), r = await saveNotes(d.items, hooks); r.skip = d.skip; return r;
   }
 
-  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, makeNotes, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, capsSave, capsLoad, cleanRows, b64ToBytes, bytesToB64, NSYS, KEY };
+  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, makeNotes, draftNotes, saveNotes, tagDraft, draftSave, draftLoad, draftDiscard, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, capsSave, capsLoad, cleanRows, b64ToBytes, bytesToB64, NSYS, KEY };
 })(typeof window !== "undefined" ? window : globalThis);
