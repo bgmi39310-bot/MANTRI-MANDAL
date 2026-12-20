@@ -264,18 +264,18 @@
   }
 
   // ---------- sir ki roz ki PDF: Telegram bot se aaye -> Gemini saar banaye -> current affairs mein judey; AI sir ke topic ka dhang seekhe
-  const SIRSYS = "Ye ek sir ki roz ki current affairs PDF hai (competitive exam ki taiyari ke liye). Isse padhkar sirf ek JSON do, aur kuch nahi: {\"date\":\"YYYY-MM-DD (PDF ki tareekh; na mile to khaali)\",\"style\":\"ek line Hinglish mein: ye PDF kis tarah ke topic/dhang ki hai\",\"items\":[{\"c\":\"category: Rashtriya, Antarrashtriya, Rajya, Economy, Polity, Science-Tech, Khel, Puraskar, Niyukti, Samjhauta, Raksha, Paryavaran, Yojana, Report/Index, Anya mein se ek\",\"t\":\"topic ka chhota naam\",\"s\":\"1-2 line saar (Revision mein 3-4 line tak) shuddh Hindi (Devanagari) mein; naam, aankde, tareekh bilkul waise jaise PDF mein hain\"}]}. Ye PDF slides ki tarah hai (sirf tasveer, text nahi): har numbered slide par lal Hindi headline aur neeche English line hoti hai — wahi ek item hai. Item numbered khabar slides se banao. Sir ne kai slides par (khaas kar Revision MCQ, phool-patti, lallantop baatein, GS question) apne haath se jawab aur extra points likhe hain (jaise full form, jagah, tareekh, pichhli baar kahan hua) — ye us topic ka poora revision hai, isliye zaroor padho: har aise slide ka ek item banao, category \"Revision\", s mein sawal ka saar + sahi jawab + sir ke haath ke extra points. Agar haath ka likha saaf na padh paao to wo hissa chhod do, andaza mat lagao. Logo aur kitab ke vigyapan wale pages chhod do. Sabse zaroori khabar pehle, zyada se zyada 90 items.";
+  const SIRSYS = "Ye ek sir ki roz ki current affairs PDF hai (competitive exam ki taiyari ke liye). Ye slides ki tarah hai (sirf tasveer, text nahi). Isse padhkar sirf ek JSON do, aur kuch nahi: {\"date\":\"YYYY-MM-DD (PDF ki tareekh; na mile to khaali)\",\"style\":\"ek line shuddh Hindi (Devanagari) mein: ye PDF kis tarah ke topic/dhang ki hai\",\"items\":[{\"c\":\"vishay ki category Hindi mein, inme se ek: राष्ट्रीय, अंतर्राष्ट्रीय, राज्य, अर्थव्यवस्था, राजव्यवस्था, विज्ञान-तकनीक, खेल, पुरस्कार, नियुक्ति, समझौता, रक्षा, पर्यावरण, योजना, रिपोर्ट/सूचकांक, व्यक्तित्व, दिवस, अन्य\",\"t\":\"topic ka chhota naam Hindi mein\",\"s\":\"3-5 line ka poora saar shuddh Hindi (Devanagari) mein: kya hua, kisne, kahan, kab, aankde, kyun zaroori (exam ke nazariye se). Naam, aankde, tareekh bilkul waise jaise PDF mein hain\",\"r\":\"sir ne us slide par apne haath se jo jawab/extra points likhe hain (full form, jagah, tareekh, pichhli baar kahan hua, jodi gayi baat) Hindi mein; haath ka likha nahi ho to khaali\"}]}. Numbered khabar wali slide ka ek item; Revision MCQ / phool-patti / lallantop baatein / GS question jaise abhyas slides ka bhi ek item banao (sawal + sahi jawab s mein, sir ke haath ke extra points r mein), category sawal ke vishay ke hisaab se (kabhi 'Revision' nahi). Haath ka likha saaf na padh paao to wo hissa chhod do, andaza mat lagao. Logo, vigyapan aur kitab ke cover wale pages chhod do. Sirf wahi jo PDF mein likha hai, apni taraf se kuch mat jodo. Sabse zaroori khabar pehle, zyada se zyada 90 items.";
   const dOK = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || "")) && !isNaN(Date.parse(x));
   function parseSir(raw) {
     const s = String(raw || ""), a = s.indexOf("{"), b = s.lastIndexOf("}"); let j = null;
     if (a >= 0 && b > a) { try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { j = null; } }
-    const items = (j && Array.isArray(j.items) ? j.items : []).slice(0, 90).map(i => ({ c: norm(i && i.c).slice(0, 20) || "Anya", t: norm(i && i.t).slice(0, 70), s: norm(i && i.s).slice(0, 380) })).filter(i => i.t && i.s);
+    const items = (j && Array.isArray(j.items) ? j.items : []).slice(0, 90).map(i => ({ c: norm(i && i.c).slice(0, 20) || "Anya", t: norm(i && i.t).slice(0, 70), s: norm(i && i.s).slice(0, 520), r: norm(i && i.r).slice(0, 300) })).filter(i => i.t && i.s);
     return items.length ? { date: j && dOK(j.date) ? j.date : "", style: norm(j && j.style).slice(0, 200), items } : null;
   }
   // PDF ka record judo. Aam se zyada 21 din ki khabar rakho (phone ki jagah bachane ke liye); category ki ginti hamesha badhti hai = sir ka dhang
   function addSir(D, rec) {
     const S = D.sir, d = rec.date || ymd(), today_ = ymd();
-    for (const i of rec.items) { S.items.push({ d, c: i.c, t: i.t, s: i.s, f: rec.from || "" }); S.cat[i.c] = (S.cat[i.c] || 0) + 1; }
+    for (const i of rec.items) { S.items.push({ d, c: i.c, t: i.t, s: i.s, r: i.r || "", f: rec.from || "" }); S.cat[i.c] = (S.cat[i.c] || 0) + 1; }
     S.items = S.items.filter(i => dayDiff(i.d, today_) <= 21).slice(-400);
     const cs = Object.entries(S.cat).sort((a, b) => b[1] - a[1]).slice(0, 30); S.cat = Object.fromEntries(cs);
     S.n++; if (rec.id) S.seen = S.seen.concat(rec.id).slice(-60);
@@ -285,12 +285,12 @@
   // pichhle 7 din ke sir ke points (AI ko dene ke liye)
   function sirFacts(D, n) {
     const t0 = ymd(), it = (D.sir.items || []).filter(i => dayDiff(i.d, t0) <= 7).sort((a, b) => b.d.localeCompare(a.d)).slice(0, n || 12);
-    return it.map(i => "- " + i.c + ": " + i.t + " — " + i.s).join("\n");
+    return it.map(i => "- " + i.c + ": " + i.t + " — " + i.s + (i.r ? " (sir ne likha: " + i.r + ")" : "")).join("\n");
   }
   // sir ka dhang: kin category par zor, haal ke topic, PDF ka style. Isse web khoj aur AI ka dhyan usi taraf jaata hai
   function sirProfile(D) {
     const S = D.sir; if (!S || !S.n) return { cats: [], txt: "" };
-    const cats = Object.entries(S.cat).sort((a, b) => b[1] - a[1]).slice(0, 5), t0 = ymd();
+    const cats = Object.entries(S.cat).filter(c => c[0] !== "Revision").sort((a, b) => b[1] - a[1]).slice(0, 5), t0 = ymd();
     const rec = [...new Set((S.items || []).filter(i => dayDiff(i.d, t0) <= 7).map(i => i.t))].slice(-12);
     const st = S.styles.length ? S.styles[S.styles.length - 1].s : "";
     return { cats: cats.map(c => c[0]), txt: "Sir (" + S.n + " PDF dekhi) in vishayon par zor dete hain: " + cats.map(c => c[0] + " (" + c[1] + ")").join(", ") + "." + (rec.length ? " Haal ke topic: " + rec.join("; ") + "." : "") + (st ? " PDF ka dhang: " + st : "") };
@@ -381,7 +381,7 @@
   async function caBrief() {
     let D = load();
     if (D.tg.token && Date.now() - (D.tg.last || 0) > 20 * 60000) { try { await tgSync(); } catch (e) { /* sir ki PDF na mile to web wali khabar chalti rahe */ } D = load(); }
-    const sirN = D.sir.n || 0; if (D.ca && D.ca.date === ymd() && (D.ca.sirN || 0) === sirN) return D.ca.text;
+    const sirN = D.sir.n || 0; if (D.ca && D.ca.date === ymd() && (D.ca.sirN || 0) === sirN && D.ca.hi) return D.ca.text;
     const sir = sirFacts(D, 16), prof = sirProfile(D);
     if (!sir && (typeof tavilyResults !== "function" || typeof ask !== "function")) throw new Error("Web search ya AI abhi taiyar nahi.");
     if (typeof ask !== "function") throw new Error("AI abhi taiyar nahi.");
@@ -389,9 +389,9 @@
     if (typeof tavilyResults === "function") { try { res = await tavilyResults("India current affairs today " + ymd() + " important news for competitive exams" + (prof.cats.length ? " " + prof.cats.slice(0, 3).join(" ") : ""), 8, { topic: "news" }); } catch (e) { if (!sir) throw e; } }
     if (!res.length && !sir) throw new Error("Web se khabar nahi mili" + (typeof lastSearchError === "string" && lastSearchError ? ": " + lastSearchError : "."));
     const sys = "Tum competitive exam ke teacher ho. " + (sir ? "Neeche 'Sir ki PDF ke points' sabse bharosemand hain: unhe pehle rakho aur har ek ke aage 🧑‍🏫 lagao; phir web results se baaki. " + (prof.txt ? prof.txt + " Web wali khabar bhi inhi prakar ki chuno. " : "") : "") +
-      "Diye gaye results se hi, exam ke nazariye se " + (sir ? "zyada se zyada 8" : "5") + " sabse zaroori taaza khabar likho: har ek 1-2 line saar Hinglish mein. Phir 'Aaj ka sawal:' likhkar ek MCQ (4 options) aur uska jawab. Sirf plain text, bina markdown. Results mein jo nahi hai wo mat likho.";
+      "Diye gaye results se hi, exam ke nazariye se " + (sir ? "zyada se zyada 8" : "5") + " sabse zaroori taaza khabar likho: har ek 1-2 line saar shuddh Hindi (Devanagari) mein; naam, sankhya, tareekh aur sanstha ke naam (jaise RBI, DRDO) jaise ke taise. Poora jawab Hindi mein ho, Hinglish bilkul nahi. Phir 'आज का सवाल:' likhkar ek MCQ (4 options) aur uska jawab, wo bhi Hindi mein. Sirf plain text, bina markdown. Results mein jo nahi hai wo mat likho.";
     const text = String(await ask(sys, "Aaj: " + ymd() + (sir ? "\n\nSir ki PDF ke points:\n" + sir : "") + (res.length ? "\n\nWeb results:\n" + res.map((r, i) => (i + 1) + ". " + r.title + " (" + r.url + ")\n" + r.text).join("\n\n") : ""), true)).trim();
-    const D2 = load(); D2.ca = { date: ymd(), text, sirN }; save(D2); return text;
+    const D2 = load(); D2.ca = { date: ymd(), text, sirN, hi: 1 }; save(D2); return text;
   }
   // Mukhiya chat se: exam, yaad dilana, plan. Pehchan sync (free); kaam async. Kuch na mile to null (baat AI tak jaati hai).
   let pendingExam = null;
@@ -443,7 +443,7 @@
   }
   // ---------- AI test (4) aur sach-jaanch (5)
   // Test HINDI (Devanagari) mein. Har topic ke saath uska level aur pichhla number jaata hai, taaki sawal ka star usi hisaab se ho.
-  const QSYS = "Tum competitive exam ke teacher ho. Agar 'galti ke concept' diye hon: har ek ke liye ek NAYA sawal banao, wahi concept par naye aankde/naam/sthiti ke saath (purana sawal ya uske options dohrana mat), uske JSON mein \"m\": us concept ka number (0 se shuru) do; baaki sawalon mein \"m\" mat do. Test ke sawal, options aur vyakhya (\"e\") shuddh HINDI mein, DEVANAGARI lipi mein likho (Roman/Hinglish bilkul nahi). Sirf 'English' subject ke sawal English mein likho (kyunki wahan bhasha ki jaanch hai), unki vyakhya Hindi mein. Har sawal ke 4 options, sirf ek sahi. Tareekh, aankde, naam pakke hon; pakka na ho to wo sawal mat likho.\n" +
+  const QSYS = "Tum competitive exam ke teacher ho. Agar 'galti ke concept' diye hon: har ek ke liye ek NAYA sawal banao, wahi concept par naye aankde/naam/sthiti ke saath (purana sawal ya uske options dohrana mat), uske JSON mein \"m\": us concept ka number (0 se shuru) do; baaki sawalon mein \"m\" mat do. Test ke sawal, options aur vyakhya (\"e\") shuddh HINDI mein, DEVANAGARI lipi mein likho (Roman/Hinglish bilkul nahi) — Maths, Reasoning, Science sab ke sawal bhi: jaise 'एक वर्ग का क्षेत्रफल 576 वर्ग सेमी है। उसका परिमाप कितना होगा?', ye nahi 'ek varg ka kshetrafal...'. Formula mein √, ², ³, ×, ÷, π, ≤ jaise asli chinh likho (vargmul(), ^, * nahi); variable x, y, a, b theek hain. Sirf 'English' subject ke sawal English mein likho (kyunki wahan bhasha ki jaanch hai), unki vyakhya Hindi mein. Har sawal ke 4 options, sirf ek sahi. Tareekh, aankde, naam pakke hon; pakka na ho to wo sawal mat likho.\n" +
     "Har topic ke saath uska level aur pichhle test ka number diya hai. Level 'Shuru': aasaan, buniyadi concept ya formula ke seedhe sawal. 'Theek': exam ke madhyam star ke. 'Mazboot': kathin, ulajhe, kai step wale. Pichhle test mein kam number aaye hon to us topic ke aasaan/buniyadi hisse poochho; zyada aaye hon to ek star upar.\n" +
     "REASONING/MATHS/LOGIC ke sawal: sirf wahi jinka EK hi pakka sahi jawab ho (series, coding-decoding, blood relation, direction, ranking, odd-one-out, analogy, saaf syllogism, poori jaankari wala seating). Aise sawal bilkul mat likho jinke ek se zyada jawab ban sakte hon, jinka jawab nikalna mushkil ho, jaankari adhuri ya aapas mein virodhi ho, ya jinka sahi jawab options mein na ho. Har sawal likhne se pehle khud hal karke jawab pakka karo; shak ho to wo sawal chhod do aur doosra likho. Sawal ginti poori karne ke liye galat/shaky sawal kabhi mat do.\n" +
     "AAKRITI: jin sawalon ko samajhne ke liye chart ya aakriti zaroori ho (Data interpretation, Venn, triangle wala Geometry), unke saath \"f\" do, sirf in prakaron mein:\n" +
@@ -558,7 +558,7 @@
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = [];
     if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = []; } }
     return (Array.isArray(arr) ? arr : []).map(x => ({ mi: Number.isInteger(x && x.m) && x.m >= 0 && x.m < (nm || 0) ? x.m : -1, t: topics.includes(x && x.t) ? x.t : topics[0], q: String((x && x.q) || "").slice(0, 500), o: Array.isArray(x && x.o) ? x.o.map(v => String(v).slice(0, 160)).slice(0, 4) : [], a: Number.isInteger(x && x.a) ? x.a : -1, e: String((x && x.e) || "").slice(0, 300), f: cleanFig(x && x.f) }))
-      .filter(x => x.q && x.o.length === 4 && x.a >= 0 && x.a < 4 && (x.f || !FIG_WORD.test(x.q))).slice(0, 15);
+      .filter(x => x.q && x.o.length === 4 && x.a >= 0 && x.a < 4 && (x.f || !FIG_WORD.test(x.q))).slice(0, 32);
   }
   // test ke baad: kamzor topic badhao, mazboot ghatao (6); "haan" bola par test mein kamzor = shayad padha nahi (5)
   function grade(D, qs, picks, plan) {
@@ -607,6 +607,9 @@
     pool.sort((a, b) => (lvl(D, a.t) - lvl(D, b.t)) || ((D.weak[b.t] || 0) - (D.weak[a.t] || 0)) || String((D.tlast[a.t] || {}).date || "").localeCompare(String((D.tlast[b.t] || {}).date || "")) || Math.random() - 0.5);
     return pool.slice(0, cfg.k);
   }
+  // Hindi (Devanagari) sawal? Roman (Hinglish) mein likha ho to Latin akshar zyada honge. English subject ko chhoot.
+  const isHi = q => { const t = String(q && q.q || ""), dv = (t.match(/[\u0900-\u097F]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return dv >= 8 && dv >= la * 1.2; };
+  const HSYS = "Neeche JSON mein sawal Hinglish/Roman ya English mein hain. Har sawal ko shuddh Hindi (Devanagari) mein likho: sawal (q), options (o), vyakhya (e). Jawab ka number (a), aankde, aur sawal ka matlab bilkul wahi rahe. Formula mein √, ², ×, ÷, π likho. Wahi JSON array wapas do, wahi keys.";
   const VSYS = "Tum sawal jaanchne wale ho. Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
   function parseVerdict(raw) {
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = null;
@@ -719,12 +722,21 @@
       const L = testLvl(D, p.t, cfg), over = Math.min(28, Math.ceil(cfg.per * 1.3)), l = D.tlast[p.t], asked = (D.asked[p.t] || []).slice(-30);
       const prompt = "Exam: " + exam + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + "\nTopic (subject: topic | level | pichhla number): " + p.s + ": " + p.t + " | level: " + LVN[L] + " (" + LVHINT[L] + ") | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi") +
         "\nKul " + over + " sawal, sirf is topic ke, is level ke mix ke saath. Har sawal alag concept/numbers ka ho." + (asked.length ? "\n\nPehle poochhe ja chuke sawal (inhe ya inke jaise mat do):\n" + asked.map(x => "- " + x).join("\n") : "") + extra + "\nSirf JSON array.";
-      const all = parseQs(await ask(QSYS, prompt, true), [p.t].concat(mist.map(m => m.t)), mist.length);
+      const topics = [p.t].concat(mist.map(m => m.t)), hiOn = p.s !== "English";
+      let all = parseQs(await ask(QSYS, prompt + (hiOn ? "\n\nYaad rakho: sab sawal aur options Devanagari Hindi mein." : ""), true), topics, mist.length), roman = 0;
+      if (hiOn) {   // Hinglish mein aaye sawal: ek call mein Hindi karwao, phir bhi na ho to hata do
+        const bad = all.filter(q => !isHi(q));
+        if (bad.length) {
+          roman = bad.length; let fixed = [];
+          try { fixed = parseQs(await ask(HSYS, JSON.stringify(bad.map(q => ({ q: q.q, o: q.o, a: q.a, e: q.e || "", t: q.t || p.t, m: q.mi >= 0 ? q.mi : undefined, f: q.f || undefined }))), true), topics, mist.length).filter(isHi); } catch (e) { /* hindi na bane to hata denge */ }
+          all = all.filter(isHi).concat(fixed);
+        }
+      }
       let qs = all.filter(q => q.mi < 0).map(q => Object.assign(q, { t: p.t })), vr = all.filter(q => q.mi >= 0), drop = 0, checked = 0;
       if (qs.length >= 3) {
         try { const r = applyVerdict(qs, parseVerdict(await ask(VSYS, "Sawal:\n" + verifyText(qs) + "\nSirf JSON array.", true))); qs = r.keep; drop = r.drop; checked = r.checked; } catch (e) { /* jaanch na ho payi: sawal rakho, upar note dikhega */ checked = -1; }
       }
-      return { qs: qs.slice(0, cfg.per), vr, drop, checked, want: cfg.per };
+      return { qs: qs.slice(0, cfg.per), vr, drop, checked, want: cfg.per, roman };
     }
     // test banao: har topic alag call mein, level aur pichhla number ke saath, Hindi mein
     async function startTest() {
@@ -898,7 +910,13 @@
       if (sr.msg) b.append(h("p", { class: sr.msg[0] === "⚠" ? "ban danger" : "hint", text: sr.msg }));
       if (S.n) {
         b.append(h("h4", { text: "🧑‍🏫 Sir ka dhang (" + S.n + " PDF se seekha)" }), h("p", { class: "hint", style: "white-space:pre-wrap", text: prof.txt }));
-        for (const i of sirFacts(D, 5).split("\n").filter(Boolean)) b.append(h("div", { class: "hint", text: i }));
+        const dd = h("details", { class: "acc" }, h("summary", { text: "📖 Sir ki saari khabar padho (" + S.items.length + ")" })), by = {};
+        for (const i of S.items.slice().sort((a, c) => c.d.localeCompare(a.d))) (by[i.c === "Revision" ? "अन्य" : i.c] = by[i.c === "Revision" ? "अन्य" : i.c] || []).push(i);
+        for (const [c, l] of Object.entries(by).sort((a, c) => c[1].length - a[1].length)) {
+          dd.append(h("h4", { text: c + " (" + l.length + ")" }));
+          for (const i of l) dd.append(h("div", { class: "js-item", style: "display:block;white-space:pre-wrap" }, h("b", { text: "🧑‍🏫 " + i.t }), h("div", { text: i.s }), i.r ? h("div", { style: "color:#b26a00", text: "✍️ सर ने लिखा: " + i.r }) : null, h("div", { class: "hint", text: i.d })));
+        }
+        b.append(dd);
         b.append(h("div", { class: "js-bar" }, btn("🗑️ Sir ka data hatao", "ghost", () => { if (!confirm("Sir ki PDF ka saar aur seekha hua dhang hata dein? Bot ka token rehta hai.")) return; const E = load(); E.sir = fresh().sir; E.ca = null; save(E); D = load(); draw(); })));
       }
       w.append(b); return w;
@@ -977,5 +995,5 @@
   }
 
   window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh,
-    testCfg, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
+    testCfg, isHi, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
 })();

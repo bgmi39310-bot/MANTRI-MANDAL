@@ -54,3 +54,15 @@ test("PDF: sahi dhanche ki, poppler padh sake", t => {
   assert.match(info, /Pages:\s+3/); assert.match(info, /595(\.\d+)? x 842/);
   execFileSync("pdftoppm", ["-r", "40", "-png", "-f", "1", "-l", "1", path.join(dir, "o.pdf"), path.join(dir, "p")]); assert.ok(fs.readdirSync(dir).some(f => /^p-.*\.png$/.test(f)));
 });
+
+test("table: text mein, nayi rows hi judti hain, kharab table mana", () => {
+  const S = N.fresh(), rows = [["विटामिन", "वैज्ञानिक नाम", "रोग"], ["A", "रेटिनॉल", "रतौंधी"], ["B1", "थायमिन", "बेरी-बेरी"]];
+  let r = N.merge(S, [{ s: "Biology", tp: "विटामिन", k: "tbl", x: "प्रमुख विटामिन", r: rows }], "2026-12-20"); assert.equal(r.added.length, 1);
+  assert.equal(S.subs.Biology.topics["विटामिन"].pts[0].r.length, 3);
+  r = N.merge(S, [{ s: "Biology", tp: "विटामिन", k: "tbl", x: "प्रमुख विटामिन", r: rows }], "2026-12-20"); assert.equal(r.added.length, 0); assert.equal(r.dup.length, 1);   // wahi table dobara
+  r = N.merge(S, [{ s: "Biology", tp: "विटामिन", k: "tbl", x: "और विटामिन", r: rows.concat([["C", "एस्कॉर्बिक अम्ल", "स्कर्वी"]]) }], "2026-12-20");
+  assert.equal(r.added.length, 1); assert.deepEqual(S.subs.Biology.topics["विटामिन"].pts[1].r, [rows[0], ["C", "एस्कॉर्बिक अम्ल", "स्कर्वी"]]);          // sirf nayi row
+  assert.match(N.indexText(S), /table: A, B1.*table: C/);
+  const p = N.parseAI(JSON.stringify({ items: [{ s: "Biology", tp: "x", k: "tbl", x: "t", r: [["a", "b"], ["1", "2"]] }, { s: "Biology", tp: "x", k: "tbl", x: "bad", r: [["only"]] }, { s: "Maths", tp: "t", k: "trick", x: "ट्रिक", ai: true }] }), 1);
+  assert.equal(p.items.length, 2); assert.equal(p.items[1].ai, true);
+});

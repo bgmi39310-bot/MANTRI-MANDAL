@@ -19,6 +19,7 @@
   .hint{color:#666;font-size:13px;margin:6px 0}
   .msg{background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0;white-space:pre-wrap}
   .msg.err{background:#fde8e8;color:#8a1c1c}
+  table.tb{border-collapse:collapse;margin:6px 0;font-size:13px;width:100%}table.tb td,table.tb th{border:1px solid var(--line);padding:3px 6px;text-align:left}table.tb th{background:var(--soft)}
   .shots{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
   .shots figure{margin:0;position:relative;flex:0 0 auto}
   .shots img{height:92px;border-radius:8px;border:1px solid var(--line);display:block}
@@ -61,6 +62,7 @@
 
   function drawShots() {
     const s = $("shots"); s.replaceChildren(...caps.map((c, i) => el("figure", {}, el("img", { src: c, alt: "Screen " + (i + 1) }), el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { caps.splice(i, 1); thumbs.splice(i, 1); drawShots(); } }))));
+    if (!busy) N.capsSave(caps.slice(), thumbs.slice());
     $("b-make").disabled = busy || !caps.length; $("b-clear").disabled = busy || !caps.length; $("b-make").textContent = "📝 Notes banao" + (caps.length ? " (" + caps.length + ")" : "");
   }
   // Android se aaya screenshot
@@ -86,7 +88,7 @@
       if (!r.added.length) say(r.dup.length ? "Naya kuch nahi mila: " + r.dup.length + " point pehle se save the." : "Padhai ka kuch nahi dikha" + (r.skip ? ": " + r.skip : "."));
       else {
         const by = {}; for (const a of r.added) (by[a.s] = by[a.s] || []).push(a);
-        say("✅ " + Object.entries(by).map(([s, l]) => s + ": " + l.length + " naye (" + l.filter(x => x.k === "trick").length + " trick, " + l.filter(x => x.k === "fig").length + " naqsha)").join("\n") + (r.dup.length ? "\n" + r.dup.length + " pehle se save the, chhod diye." : "") + "\nPDF: Documents/Mantri Notes");
+        say("✅ " + Object.entries(by).map(([s, l]) => s + ": " + l.length + " naye (" + l.filter(x => x.k === "trick").length + " trick, " + l.filter(x => x.k === "tbl").length + " table, " + l.filter(x => x.k === "fig").length + " naqsha)").join("\n") + (r.dup.length ? "\n" + r.dup.length + " pehle se save the, chhod diye." : "") + "\nPDF: Documents/Mantri Notes");
       }
       caps.length = 0; thumbs.length = 0;
     } catch (e) { say("⚠️ " + (e.message || "nahi hua") + "\nScreen bachi hain, dobara dabao.", true); }
@@ -105,7 +107,7 @@
         el("button", { type: "button", text: A ? "🔄 PDF dobara banao" : "⬇️ PDF utaro", onclick: async ev => { ev.target.disabled = true; say("📄 PDF ban rahi hai…"); try { const u = await savePdf(s.replace(/\s+/g, "_") + ".pdf", await N.buildPdf(s, sub)); if (u) { const S2 = N.load(); if (S2.subs[s]) { S2.subs[s].uri = u; N.save(S2); } } say("✅ PDF taiyar."); lib(); } catch (e) { say("⚠️ " + e.message, true); } ev.target.disabled = false; } })));
       for (const [t, T] of Object.entries(sub.topics)) {
         d.append(el("h3", { text: t }));
-        T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "trick" ? el("b", { text: "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : null, p.t),
+        T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "trick" ? el("b", { text: p.ai ? "💡 Trick (AI): " : "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : p.k === "tbl" ? el("b", { text: "📊 " }) : null, p.t, p.k === "tbl" && p.r ? el("table", { class: "tb" }, p.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null),
           el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (!T2) return; const q = T2.pts.splice(i, 1)[0]; if (q && q.f) N.figDel(q.f); if (!T2.pts.length) delete S2.subs[s].topics[t]; N.save(S2); lib(); say("Hata diya. PDF mein badlav ke liye 'PDF dobara banao' dabao."); } }))));
       }
       v.append(d);
@@ -113,6 +115,7 @@
     if (A) { const b = el("label", { class: "hint" }); const c = el("input", { type: "checkbox" }); try { c.checked = !!(JSON.parse(A.status()).on); } catch (e) { c.checked = true; } c.onchange = () => A.setOn(c.checked); b.append(c, " Instagram mein 📚 bubble dikhao"); v.append(b); }
   }
   drawShots(); tab(isOv ? "cap" : "lib");
+  if (isOv) N.capsLoad().then(r => { if (r.caps.length && !caps.length) { caps.push(...r.caps); thumbs.push(...r.caps.map((_, i) => r.thumbs[i] || null)); drawShots(); say(caps.length + " screen pehle se pakdi hui hain."); } });
 })();
 </script>
 </body>

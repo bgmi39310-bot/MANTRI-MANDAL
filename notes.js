@@ -29,13 +29,21 @@
   function merge(S, items, today) {
     const added = [], dup = [];
     for (const it of items || []) {
-      const s = canonSubj(it.s), tp = norm(it.tp).slice(0, 60) || "Anya", k = ["point", "trick", "fig"].includes(it.k) ? it.k : "point", x = norm(it.x).slice(0, 400);
+      const s = canonSubj(it.s), tp = norm(it.tp).slice(0, 60) || "Anya", k = KINDS.includes(it.k) ? it.k : "point", x = norm(it.x).slice(0, 600);
       if (!x) continue;
       const sub = S.subs[s] || (S.subs[s] = { topics: {}, uri: "", upd: "" });
       const all = Object.values(sub.topics).flatMap(t => t.pts);
-      if (all.some(p => isDup(p.t, x))) { dup.push({ s, x }); continue; }
-      const tn = Object.keys(sub.topics).find(n => sameTopic(n, tp)) || tp, T = sub.topics[tn] || (sub.topics[tn] = { pts: [] });
-      T.pts.push({ k, t: x, f: it.f || "", d: today || ymd() }); sub.upd = today || ymd();
+      const tn = Object.keys(sub.topics).find(n => sameTopic(n, tp)) || tp;
+      if (k === "tbl") {   // table: jo row (pehle column se pehchan) pehle se hai use chhodo, sirf nayi rows jodo
+        const rows = cleanRows(it.r); if (!rows.length) continue;
+        const have = new Set(all.filter(p => p.k === "tbl").flatMap(p => (p.r || []).map(r => norm(r[0]).toLowerCase()))), head = rows[0], fresh_ = rows.slice(1).filter(r => !have.has(norm(r[0]).toLowerCase()));
+        if (!fresh_.length) { dup.push({ s, x }); continue; }
+        const T = sub.topics[tn] || (sub.topics[tn] = { pts: [] }); T.pts.push({ k, t: x, r: [head].concat(fresh_), f: "", d: today || ymd() }); sub.upd = today || ymd();
+        added.push({ s, tp: tn, k, x }); continue;
+      }
+      if (all.some(p => p.k !== "tbl" && isDup(p.t, x))) { dup.push({ s, x }); continue; }
+      const T = sub.topics[tn] || (sub.topics[tn] = { pts: [] });
+      T.pts.push(Object.assign({ k, t: x, f: it.f || "", d: today || ymd() }, it.ai ? { ai: 1 } : {})); sub.upd = today || ymd();
       added.push({ s, tp: tn, k, x });
     }
     for (const s of Object.keys(S.subs)) if (!Object.keys(S.subs[s].topics).length && !S.subs[s].uri) delete S.subs[s];
@@ -46,20 +54,29 @@
     max = max || 6000; let out = "";
     for (const [s, sub] of Object.entries(S.subs)) {
       out += s + ":\n";
-      for (const [t, T] of Object.entries(sub.topics)) { out += "  " + t + ": " + T.pts.slice(-25).map(p => p.t.slice(0, 55)).join(" | ") + "\n"; if (out.length > max) return out.slice(0, max); }
+      for (const [t, T] of Object.entries(sub.topics)) { out += "  " + t + ": " + T.pts.slice(-25).map(p => p.k === "tbl" ? "[table: " + (p.r || []).slice(1).map(r => r[0]).join(", ").slice(0, 160) + "]" : p.t.slice(0, 55)).join(" | ") + "\n"; if (out.length > max) return out.slice(0, max); }
     }
     return out;
   }
-  const NSYS = "Tum competitive exam ke teacher ho. Neeche Instagram reels ke screenshots hain (ek hi reel ke alag page bhi ho sakte hain, ya alag-alag reel). Sirf PADHAI ki cheez nikalo: notes, trick, formula, map/naqsha, diagram, table, kaam ke tathya. Instagram ka interface, username, like/comment, timepass caption, ad, comment sab chhodo. Kaam ki cheez na ho to items khaali rakho aur skip mein ek line likho.\n" +
-    "Har item mein: s = subject (inme se ek: " + SUBJ.join(", ") + "); tp = topic ka chhota naam (jaise 'Bharat ki nadiyan'); k = 'point' (note ka ek point ya tathya, 1-2 line), 'trick' (yaad rakhne ya sawal hal karne ki trick), ya 'fig' (map/diagram/table: iski tasveer crop karke rakhi jayegi, x mein ek line ka caption); x = text shuddh Hindi (Devanagari) mein, English shabd/naam/formula jaise ke taise, aankde bilkul waise jaise screen par hain. 'fig' ho to i = screenshot ka number (0 se shuru) aur b = [x,y,w,h], 0 se 1 ke bhaag mein (crop ka dabba).\n" +
-    "'Pehle se save' list di gayi hai: jo baat usme (shabdon ke farak se bhi) pehle se hai use dobara mat likho, sirf naye points do. Topic ka naam list mein ho to wahi use karo. Ek hi topic ke points saath rakho. Apni taraf se koi tathya mat jodo, sirf wahi jo screen par likha ya dikha hai. Sirf ek JSON do: {\"items\":[{\"s\":\"Bhugol\",\"tp\":\"..\",\"k\":\"point\",\"x\":\"..\"}],\"skip\":\"\"}";
+  const NSYS = "Tum competitive exam ke teacher ho. Neeche Instagram reels ke screenshots hain (ek hi reel ke alag page bhi ho sakte hain, ya alag-alag reel). Tumhara kaam: inse ASLI NOTES banana, jaise topper apni copy mein likhta hai. Sirf PADHAI ki cheez lo; Instagram ka interface, username, like/comment, timepass caption, ad chhodo. Kaam ki cheez na ho to items khaali rakho aur skip mein ek line likho.\n" +
+    "Har item mein: s = subject (inme se ek: " + SUBJ.join(", ") + "); tp = topic ka chhota Hindi naam (jaise 'विटामिन', 'भारत की नदियाँ'); k = ek prakar:\n" +
+    "- 'point': ek poora note-point (1-3 line). Screen par jo bhi likha/bola gaya tathya hai, har ek ko alag point banao; kuch bhi chhodna nahi. Zarurat ho to ek chhoti line mein matlab/karan bhi samjhao (sahi aur pakki baat hi).\n" +
+    "- 'tbl': table ya list jisme kai column hon (jaise vitamin | vaigyanik naam | kami se rog; ya nadi | nikas | mukh). Isse TEXT mein likho, tasveer mat banao: x = table ka shirshak, r = [[header...],[row...],...] (har cell chhota, shuddh Hindi, English naam jaise ke taise, har row screen se bilkul sahi).\n" +
+    "- 'trick': yaad rakhne ya sawal hal karne ki trick/mnemonic. Screen par ho to wahi; na ho aur topic ke liye koi mashhoor, pakki trick hai to bana sakte ho (ai = true likho).\n" +
+    "- 'fig': sirf wahi jo tasveer hi hai (map/naqsha/diagram jo text mein nahi aa sakta): x mein ek line ka caption, i = screenshot ka number (0 se shuru), b = [x,y,w,h] 0 se 1 ke bhaag mein (crop ka dabba). Map ke saath uske mukhya tathya 'point' mein bhi likho.\n" +
+    "x (aur table ke sab cell) shuddh Hindi (Devanagari) mein; English shabd, naam, formula, aankde jaise ke taise. Sirf wahi tathya likho jo screen par dikhe ya jo us topic ka pakka, sahi gyaan ho; andaza ya shaky baat kabhi nahi.\n" +
+    "'Pehle se save' list di gayi hai: jo baat (ya table ki jo row) usme pehle se hai use dobara mat likho, sirf naya do. Topic ka naam list mein ho to wahi use karo. Ek hi topic ke items saath rakho. Sirf ek JSON do: {\"items\":[{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"point\",\"x\":\"..\"},{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"tbl\",\"x\":\"..\",\"r\":[[\"..\"]]}],\"skip\":\"\"}";
+  const cleanRows = r => { const rows = (Array.isArray(r) ? r : []).slice(0, 40).map(x => (Array.isArray(x) ? x : []).slice(0, 6).map(c => norm(c).slice(0, 70))).filter(x => x.some(Boolean)); const w = Math.max(0, ...rows.map(x => x.length)); return rows.length >= 2 && w >= 2 ? rows.map(x => Array.from({ length: w }, (_, i) => x[i] || "")) : []; };
+  const KINDS = ["point", "trick", "fig", "tbl"];
   function parseAI(raw, nImg) {
     const s = String(raw || ""), a = s.indexOf("{"), b = s.lastIndexOf("}"); let j = null;
     if (a >= 0 && b > a) { try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { j = null; } }
     if (!j) return null;
     const cl = v => Math.min(1, Math.max(0, Number(v) || 0));
-    const items = (Array.isArray(j.items) ? j.items : []).slice(0, 60).map(i => {
-      const k = ["point", "trick", "fig"].includes(i && i.k) ? i.k : "point", o = { s: canonSubj(i && i.s), tp: norm(i && i.tp).slice(0, 60), k, x: norm(i && i.x).slice(0, 400) };
+    const items = (Array.isArray(j.items) ? j.items : []).slice(0, 80).map(i => {
+      const k = KINDS.includes(i && i.k) ? i.k : "point", o = { s: canonSubj(i && i.s), tp: norm(i && i.tp).slice(0, 60), k, x: norm(i && i.x).slice(0, 600) };
+      if (k === "trick" && i.ai === true) o.ai = true;
+      if (k === "tbl") { o.r = cleanRows(i.r); if (!o.r.length) return null; if (!o.x) o.x = o.r[0].filter(Boolean).join(" / "); }
       if (k === "fig") {
         const bx = Array.isArray(i.b) && i.b.length === 4 ? i.b.map(cl) : [0, 0, 1, 1];
         o.i = Number.isInteger(i.i) && i.i >= 0 && i.i < nImg ? i.i : -1; o.b = [bx[0], bx[1], Math.max(0.05, Math.min(bx[2], 1 - bx[0])), Math.max(0.05, Math.min(bx[3], 1 - bx[1]))];
@@ -99,6 +116,10 @@
   async function figGet(id) { if (mem.has(id)) return mem.get(id); try { const db = await idb(); return await new Promise((ok, no) => { const r = db.transaction("f").objectStore("f").get(id); r.onsuccess = () => ok(r.result || ""); r.onerror = () => no(r.error); }); } catch (e) { return ""; } }
   async function figDel(id) { mem.delete(id); try { const db = await idb(); await new Promise(ok => { const t = db.transaction("f", "readwrite"); t.objectStore("f").delete(id); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { /* theek */ } }
 
+  // pakdi hui screens ko bhi IndexedDB mein rakho: window band ho ya page dobara khule to bhi na jayein
+  const CAPK = "__caps";
+  async function capsSave(caps, thumbs) { try { await figPut(CAPK, JSON.stringify({ caps, thumbs })); } catch (e) { /* theek */ } }
+  async function capsLoad() { try { const j = JSON.parse((await figGet(CAPK)) || "null"); if (j && Array.isArray(j.caps)) return { caps: j.caps.filter(x => typeof x === "string").slice(0, 8), thumbs: (j.thumbs || []).slice(0, 8) }; } catch (e) { /* khaali */ } return { caps: [], thumbs: [] }; }
   const load_ = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("tasveer nahi khuli")); im.src = src; });
   async function cropFig(src, b) {
     const im = await load_(src), sx = Math.round(b[0] * im.width), sy = Math.round(b[1] * im.height), sw = Math.max(20, Math.round(b[2] * im.width)), sh = Math.max(20, Math.round(b[3] * im.height));
@@ -137,9 +158,22 @@
           need(h + 80); g.strokeStyle = "#cfcbe8"; g.lineWidth = 2; g.strokeRect(M - 2, y - 2, w + 4, h + 4); g.drawImage(im, M, y, w, h); y += h + 34;
           g.fillStyle = "#555"; g.font = "italic 25px " + FONT; for (const l of wrap(g, p.t, maxW)) { need(36); g.fillText(l, M, y); y += 36; } y += 22; continue;
         }
+        if (p.k === "tbl" && p.r && p.r.length) {
+          const maxW = PW - 2 * M, nc = p.r[0].length; g.font = "26px " + FONT;
+          const lens = p.r[0].map((_, c) => Math.max(...p.r.map(r => Math.min(40, norm(r[c]).length || 1)))), tot = lens.reduce((a, b) => a + b, 0) + nc * 2, cw = lens.map(l => Math.max(110, Math.round(maxW * (l + 2) / tot)));
+          const sum = cw.reduce((a, b) => a + b, 0), f = maxW / sum, cws = cw.map(w => Math.floor(w * f));
+          if (p.t) { g.font = "bold 28px " + FONT; for (const l of wrap(g, p.t, maxW)) { need(44); g.fillStyle = "#2a2470"; g.fillText(l, M, y); y += 42; } y += 4; }
+          p.r.forEach((r, ri) => {
+            g.font = (ri === 0 ? "bold " : "") + "25px " + FONT;
+            const cells = r.map((t, c) => wrap(g, t, cws[c] - 20)), rh = Math.max(...cells.map(l => l.length)) * 36 + 18;
+            need(rh + 4); let x = M;
+            r.forEach((_, c) => { g.fillStyle = ri === 0 ? "#eceaff" : (ri % 2 ? "#fff" : "#f7f6ff"); g.fillRect(x, y - 28, cws[c], rh); g.strokeStyle = "#cfcbe8"; g.lineWidth = 1.5; g.strokeRect(x, y - 28, cws[c], rh); g.fillStyle = "#222"; cells[c].forEach((l, li) => g.fillText(l, x + 10, y + li * 36)); x += cws[c]; });
+            y += rh;
+          }); y += 30; continue;
+        }
         const trick = p.k === "trick"; g.font = "28px " + FONT; const lines = wrap(g, p.t, PW - 2 * M - (trick ? 70 : 34)), h = lines.length * 42;
         need(h + 40);
-        if (trick) { g.fillStyle = "#fff6d6"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, h + 24); g.fillStyle = "#b26a00"; g.font = "bold 24px " + FONT; g.fillText("TRICK", M, y); g.font = "28px " + FONT; }
+        if (trick) { g.fillStyle = "#fff6d6"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, h + 24); g.fillStyle = "#b26a00"; g.font = "bold 24px " + FONT; g.fillText(p.ai ? "TRICK (AI)" : "TRICK", M, y); g.font = "28px " + FONT; }
         else { g.fillStyle = "#2a2470"; g.fillText("•", M, y); }
         g.fillStyle = "#222"; lines.forEach((l, i) => g.fillText(l, M + (trick ? 0 : 34), y + (trick ? 38 : 0) + i * 42)); y += h + (trick ? 38 : 8) + 14;
       }
@@ -194,5 +228,5 @@
     return { added: res.added, dup: res.dup, skip: r.skip, files };
   }
 
-  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, makeNotes, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, b64ToBytes, bytesToB64, NSYS, KEY };
+  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, makeNotes, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, capsSave, capsLoad, cleanRows, b64ToBytes, bytesToB64, NSYS, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

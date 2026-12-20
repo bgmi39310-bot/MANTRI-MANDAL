@@ -290,3 +290,11 @@ test("sir ki PDF seedhi file se: judti hai, wahi file dobara nahi, galat file ma
   await assert.rejects(() => M.sirFile({ name: "a.docx", type: "application/msword", size: 10 }), /PDF/);
   await assert.rejects(() => M.sirFile({ name: "b.pdf", type: "application/pdf", size: 20e6 }), /bahut badi/);
 });
+
+test("Hindi jaanch: Roman (Hinglish) sawal pakde jaate hain, Hindi/formula wale nahi; ek call mein 20+ sawal bachte hain", () => {
+  assert.equal(M.isHi({ q: "एक वर्ग का क्षेत्रफल 576 वर्ग सेमी है। उसका परिमाप कितना होगा?" }), true);
+  assert.equal(M.isHi({ q: "यदि x² + y² = 25 और xy = 12 हो, तो (x + y) का मान क्या होगा?" }), true);
+  assert.equal(M.isHi({ q: "ek varg ka kshetrafal 576 varg centimetre hai. is varg ka parimap kitna hoga?" }), false);
+  const raw = JSON.stringify(Array.from({ length: 28 }, (_, i) => ({ q: "प्रश्न " + i, o: ["क", "ख", "ग", "घ"], a: 1, t: "x" })));
+  assert.equal(M.parseQs(raw, ["x"], 0).length, 28);        // pehle 15 par kat jaata tha
+});

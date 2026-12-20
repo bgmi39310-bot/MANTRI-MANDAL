@@ -48,7 +48,7 @@ object NotesOverlay {
     private val watch = object : Runnable {
         override fun run() {
             val p = WaService.activePkg()
-            if (p == IG || p.isEmpty()) miss = 0 else miss++
+            if (p == IG || p.isEmpty() || visible) miss = 0 else miss++   // window khuli ho to bubble mat hatao (pakdi screens na jayein)
             if (miss >= 2) { removeAll(); return }
             main.postDelayed(this, 4000)
         }
