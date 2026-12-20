@@ -193,7 +193,7 @@ object NotesFiles {
     private const val REL = "Documents/Mantri Notes/"
 
     fun save(c: Context, name: String, bytes: ByteArray): String {
-        var safe = name.replace(Regex("[^A-Za-z0-9._ -]"), "_").take(60)
+        var safe = name.replace(Regex("[^\\p{L}\\p{N}\\p{M}._ -]"), "_").take(80)
         if (!safe.endsWith(".pdf")) safe += ".pdf"
         if (Build.VERSION.SDK_INT >= 29) {
             val cr = c.contentResolver

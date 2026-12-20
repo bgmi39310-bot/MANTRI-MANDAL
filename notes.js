@@ -61,7 +61,7 @@
   }
   const NSYS = "Tum competitive exam ke senior teacher aur notes-lekhak ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…); ek hi reel/topic ke kai screenshot lagataar aa sakte hain. Tumhara kaam sirf screenshot copy karna NAHI hai: tumhe un par 360° NOTES banane hain, itne poore ki vidyarthi ye padhkar poora topic taiyaar kar sake, bina reel dekhe.\n" +
     "KAISE SOCHO (is kram mein):\n" +
-    "1) Har screenshot poora padho (chhota text, caption, subtitle, table, naqsha, diagram) aur tay karo ki topic kaun sa hai (exam ke standard naam se, jaise 'विटामिन', 'सिंधु घाटी सभ्यता', 'त्रिभुज के गुण'). Ek topic ke screenshot jodkar ek hi tp do; alag topic ko alag tp.\n" +
+    "1) Har screenshot poora padho (chhota text, caption, subtitle, table, naqsha, diagram) aur tay karo ki topic kaun sa hai (exam ke standard naam se, jaise 'विटामिन', 'सिंधु घाटी सभ्यता', 'त्रिभुज के गुण'). Ek topic ke screenshot jodkar ek hi tp do; alag topic/lesson ko HAMESHA alag tp (kabhi mix mat karo). Har lesson ki alag PDF banti hai, isliye tp ek saaf, standard lesson-naam ho (jaise 'विटामिन', 'सिंधु घाटी सभ्यता'), lamba vaakya nahi. Har item ek hi lesson ka ho.\n" +
     "2) Socho: is topic par exam ke hisaab se poore notes mein kya-kya hona chahiye (parichay/paribhasha, prakar, mukhya tathya aur aankde, karan-prabhav, udaharan, apwad, formula/niyam, exam mein poochhi jaane wali baatein, trick, nichod). Screenshot mein jo hai wo SAB likho (kuch na chhodo), phir jo zaroori hissa screenshot mein nahi hai use apne pakke gyaan se poora karo.\n" +
     "3) Items ko samajhne ke kram mein likho: sum → mukhya points (kram se) → table → diagram → trick → nichod. Alag frames mein dohraayi line ek baar; adhura vaakya agle screenshot se poora.\n" +
     "4) Jahan diagram/naqsha/aakriti se baat ekdam saaf hoti ho (process, chakra, kram, vargikaran, parat, samay-rekha, tulna, bhoogol ki sthiti, maths ki aakriti), wahan diagram zaroor banao.\n" +
@@ -165,12 +165,12 @@
     if (line) out.push(line); return out;
   }
   // ek subject ki saari notes -> JPEG pannon ki list
-  async function renderPages(subject, sub) {
+  async function renderPages(subject, sub, title) {
     const pages = []; let c, g, y;
     const newPage = () => { c = document.createElement("canvas"); c.width = PW; c.height = PH; g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, PW, PH); y = M; pages.push(c); };
     const need = h => { if (y + h > PH - M - 30) newPage(); };
-    newPage(); g.fillStyle = "#2a2470"; g.font = "bold 54px " + FONT; g.textBaseline = "alphabetic"; y += 46; g.fillText(subject + " : Reel notes", M, y); y += 20;
-    g.fillStyle = "#777"; g.font = "24px " + FONT; y += 30; g.fillText("Mantri Mandal · " + (sub.upd || ymd()), M, y); y += 36;
+    newPage(); g.fillStyle = "#2a2470"; g.font = "bold 54px " + FONT; g.textBaseline = "alphabetic"; y += 46; for (const l of wrap(g, title || subject + " : Reel notes", PW - 2 * M)) { g.fillText(l, M, y); y += 62; } y -= 42;
+    g.fillStyle = "#777"; g.font = "24px " + FONT; y += 30; g.fillText((title ? subject + " · " : "") + "Mantri Mandal · " + (sub.upd || ymd()), M, y); y += 36;
     for (const [tn, T] of Object.entries(sub.topics)) {
       need(110); g.fillStyle = "#eceaff"; g.fillRect(M - 14, y, PW - 2 * M + 28, 56); g.fillStyle = "#2a2470"; g.font = "bold 34px " + FONT; g.fillText(tn, M, y + 40); y += 84;
       if (T.pts.some(q => q.ex)) { need(40); g.fillStyle = "#1a5fb4"; g.font = "italic 22px " + FONT; g.fillText("नीले अक्षर: स्क्रीनशॉट के अलावा AI द्वारा जोड़े गए पूरक बिंदु", M, y); y += 34; }
@@ -216,7 +216,10 @@
     }
     return pages.map((p, i) => { const g2 = p.getContext("2d"); g2.fillStyle = "#999"; g2.font = "22px " + FONT; g2.textAlign = "right"; g2.fillText(subject + " · " + (i + 1) + "/" + pages.length, PW - M, PH - 40); return { jpeg: b64ToBytes(p.toDataURL("image/jpeg", 0.85)), w: PW, h: PH }; });
   }
-  async function buildPdf(subject, sub) { return makePdf(await renderPages(subject, sub)); }
+  async function buildPdf(subject, sub, title) { return makePdf(await renderPages(subject, sub, title)); }
+  // har lesson (topic) ki apni PDF: "Biology - विटामिन.pdf"
+  const lessonFile = (s, tn) => (String(s) + " - " + String(tn)).replace(/[^\p{L}\p{N}\p{M} ._-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 70) + ".pdf";
+  const buildLesson = (s, tn, T, upd) => buildPdf(s, { topics: { [tn]: T }, upd: upd || ymd() }, tn);
 
   // ---------- AI: sab screenshot ek hi call mein (Gemini)
   function keys(t) { try { return (JSON.parse(localStorage.getItem("mm-keys") || "{}")[t] || []).map(k => String(k || "").trim()).filter(Boolean); } catch (e) { return []; } }
@@ -267,11 +270,12 @@
     const used = new Set(Object.values(S.subs).flatMap(x => Object.values(x.topics).flatMap(t => t.pts.map(q => q.f))));   // jo nakshe pehle se the (dup) unki nayi tasveer hatao
     for (const it of items) if (it.f && !used.has(it.f)) figDel(it.f);
     S.n = (S.n || 0) + 1; if (!save(S)) throw new Error("Phone mein jagah nahi (storage bhar gaya).");
-    const subs = [...new Set(res.added.map(a => a.s))], files = [];
-    for (const s of subs) {
-      say("📄 " + s + " ki PDF ban rahi hai…");
-      const bytes = await buildPdf(s, S.subs[s]), name = s.replace(/\s+/g, "_") + ".pdf", uri = hooks.savePdf ? await hooks.savePdf(name, bytes) : "";
-      S.subs[s].uri = uri || S.subs[s].uri || ""; S.subs[s].pdfAt = Date.now(); files.push({ s, name, uri });
+    const lessons = [...new Set(res.added.map(a => a.s + "\u0001" + a.tp))].map(k => k.split("\u0001")), files = [];
+    for (const [s, tn] of lessons) {                       // har lesson ki alag PDF; usi lesson ka naya reel usi mein judta hai
+      const T = S.subs[s].topics[tn]; if (!T) continue;
+      say("📄 " + tn + " ki PDF ban rahi hai…");
+      const bytes = await buildLesson(s, tn, T, S.subs[s].upd), name = lessonFile(s, tn), uri = hooks.savePdf ? await hooks.savePdf(name, bytes) : "";
+      T.uri = uri || T.uri || ""; T.pdfAt = Date.now(); files.push({ s, tp: tn, name, uri });
     }
     save(S); await figDel(DRK);
     return { added: res.added, dup: res.dup, files };
@@ -280,5 +284,5 @@
     const d = await draftNotes(shots, hooks), r = await saveNotes(d.items, hooks); r.skip = d.skip; return r;
   }
 
-  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, makeNotes, draftNotes, saveNotes, tagDraft, draftSave, draftLoad, draftDiscard, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, capsSave, capsLoad, cleanRows, b64ToBytes, bytesToB64, NSYS, KEY };
+  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, lessonFile, buildLesson, makeNotes, draftNotes, saveNotes, tagDraft, draftSave, draftLoad, draftDiscard, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, capsSave, capsLoad, cleanRows, b64ToBytes, bytesToB64, NSYS, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -45,8 +45,8 @@
 <div id="v-draft" hidden></div>
 <div id="v-lib" hidden></div>
 <div id="msg" class="msg" hidden></div>
-<script src="diagram.js?v=29"></script>
-<script src="notes.js?v=29"></script>
+<script src="diagram.js?v=30"></script>
+<script src="notes.js?v=30"></script>
 <script>
 (function () {
   "use strict";
@@ -88,7 +88,7 @@
   const fmtDone = r => {
     if (!r.added.length) return r.dup.length ? "Naya kuch nahi mila: " + r.dup.length + " point pehle se save the." : "Kuch save nahi hua.";
     const by = {}; for (const a of r.added) (by[a.s] = by[a.s] || []).push(a);
-    return "✅ Save ho gaya\n" + Object.entries(by).map(([s, l]) => s + ": " + l.length + " naye (" + l.filter(x => x.k === "trick").length + " trick, " + l.filter(x => x.k === "tbl").length + " table, " + l.filter(x => x.k === "fig").length + " naqsha)").join("\n") + (r.dup.length ? "\n" + r.dup.length + " pehle se save the, chhod diye." : "") + "\nPDF: Documents/Mantri Notes";
+    return "✅ Save ho gaya (har lesson ki alag PDF)\n" + Object.entries(by).map(([s, l]) => s + ": " + l.length + " naye (" + l.filter(x => x.k === "trick").length + " trick, " + l.filter(x => x.k === "tbl").length + " table, " + l.filter(x => x.k === "fig").length + " naqsha)").join("\n") + (r.dup.length ? "\n" + r.dup.length + " pehle se save the, chhod diye." : "") + "\n" + r.files.map(f => "📄 " + f.name).join("\n") + "\nFolder: Documents/Mantri Notes";
   };
   async function drawDraft() {
     const v = $("v-draft"); v.replaceChildren();
@@ -98,13 +98,14 @@
     v.append(el("p", { class: "hint", text: "📝 Ye notes bane hain. Dekh lo, jo na chahiye ✖ se hata do, phir 💾 Save dabao. Save karne par hi PDF banegi." }));
     const by = {}; draft.items.forEach((it, i) => { const k = N.canonSubj(it.s) + " › " + (it.tp || "Anya"); (by[k] = by[k] || []).push(i); });
     for (const [k, idxs] of Object.entries(by)) {
-      v.append(el("h3", { text: k }));
+      v.append(el("h3", { text: k }), el("div", { class: "row" }, el("button", { type: "button", text: "✏️ Lesson ka naam badlo", onclick: async () => { const cur = draft.items[idxs[0]].tp || "Anya", nn = (prompt("Is lesson ka sahi naam:", cur) || "").trim().slice(0, 60); if (!nn || nn === cur) return; for (const i of idxs) draft.items[i].tp = nn; await N.draftSave(draft.items); drawDraft(); } })));
       let num = 0;
       for (const i of idxs) {
         const it = draft.items[i], isNew = tags[i], kids = [];
         if (it.k === "point") num++;
         const lab = it.k === "dg" ? "📈 " : it.k === "sum" ? "📌 सार: " : it.k === "trick" ? (it.ai ? "💡 Trick (AI): " : "💡 Trick: ") : it.k === "tbl" ? "📊 " : it.k === "fig" ? "🗺️ " : num + ". ";
         kids.push(el("span", {}, el("b", { text: lab }), it.ex ? el("b", { text: "➕ " }) : null, it.x, it.k === "dg" ? dgCanvas(it.d) : null, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
+        kids.push(el("button", { type: "button", "aria-label": "Doosre lesson mein bhejo", text: "↪", onclick: async () => { const nn = (prompt("Ye point kis lesson ka hai? Lesson ka naam likho:", it.tp || "") || "").trim().slice(0, 60); if (!nn || nn === it.tp) return; it.tp = nn; await N.draftSave(draft.items); drawDraft(); } }));
         kids.push(el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: async () => { const x = draft.items.splice(i, 1)[0]; if (x && x.f) N.figDel(x.f); await N.draftSave(draft.items); if (!draft.items.length) draft = null; drawDraft(); } }));
         const row = el("div", { class: "pt", style: isNew ? "" : "opacity:.55" }, kids); v.append(row);
         if (it.k === "fig" && it.f) N.figGet(it.f).then(src => { if (src) row.firstChild.append(el("img", { src, style: "max-width:100%;border-radius:8px;display:block;margin-top:4px" })); });
@@ -135,9 +136,14 @@
       d.append(el("div", { class: "row" },
         A && sub.uri ? el("button", { type: "button", text: "📄 PDF kholo", onclick: () => { if (!A.open(sub.uri)) say("PDF nahi khuli. Files app mein Documents/Mantri Notes dekho.", true); } }) : null,
         A && sub.uri ? el("button", { type: "button", text: "📤 Share", onclick: () => { if (!A.share(sub.uri)) say("Share nahi ho paya.", true); } }) : null,
-        el("button", { type: "button", text: A ? "🔄 PDF dobara banao" : "⬇️ PDF utaro", onclick: async ev => { ev.target.disabled = true; say("📄 PDF ban rahi hai…"); try { const u = await savePdf(s.replace(/\s+/g, "_") + ".pdf", await N.buildPdf(s, sub)); if (u) { const S2 = N.load(); if (S2.subs[s]) { S2.subs[s].uri = u; N.save(S2); } } say("✅ PDF taiyar."); lib(); } catch (e) { say("⚠️ " + e.message, true); } ev.target.disabled = false; } })));
+        el("button", { type: "button", text: A ? "📚 Poore subject ki PDF" : "⬇️ Poore subject ki PDF", onclick: async ev => { ev.target.disabled = true; say("📄 PDF ban rahi hai…"); try { const u = await savePdf(s.replace(/\s+/g, "_") + ".pdf", await N.buildPdf(s, sub)); if (u) { const S2 = N.load(); if (S2.subs[s]) { S2.subs[s].uri = u; N.save(S2); } } say("✅ PDF taiyar."); lib(); } catch (e) { say("⚠️ " + e.message, true); } ev.target.disabled = false; } })));
       for (const [t, T] of Object.entries(sub.topics)) {
-        d.append(el("h3", { text: t }));
+        d.append(el("h3", { text: "📖 " + t }));
+        d.append(el("div", { class: "row" },
+          A && T.uri ? el("button", { type: "button", text: "📄 Kholo", onclick: () => { if (!A.open(T.uri)) say("PDF nahi khuli. Files app mein Documents/Mantri Notes dekho.", true); } }) : null,
+          A && T.uri ? el("button", { type: "button", text: "📤 Share", onclick: () => { if (!A.share(T.uri)) say("Share nahi ho paya.", true); } }) : null,
+          el("button", { type: "button", text: A ? "🔄 Is lesson ki PDF banao" : "⬇️ Is lesson ki PDF", onclick: async ev => { ev.target.disabled = true; say("📄 PDF ban rahi hai…"); try { const u = await savePdf(N.lessonFile(s, t), await N.buildLesson(s, t, T, sub.upd)); const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (T2 && u) { T2.uri = u; N.save(S2); } say("✅ PDF taiyar: " + N.lessonFile(s, t)); lib(); } catch (e) { say("⚠️ " + e.message, true); } ev.target.disabled = false; } }),
+          el("button", { type: "button", text: "✏️ Lesson ka naam", onclick: () => { const nn = (prompt("Is lesson ka sahi naam likho (wahi naam doge jo pehle se hai to dono ek ho jayenge):", t) || "").trim().slice(0, 60); if (!nn || nn === t) return; const S2 = N.load(), sb = S2.subs[s]; if (!sb || !sb.topics[t]) return; const mv = sb.topics[t]; delete sb.topics[t]; const ex = sb.topics[nn]; if (ex) ex.pts = ex.pts.concat(mv.pts); else sb.topics[nn] = { pts: mv.pts }; N.save(S2); say("Naam badla. Nayi PDF ke liye '🔄 Is lesson ki PDF banao' dabao."); lib(); } })));
         T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "sum" ? el("b", { text: "📌 सार: " }) : p.k === "trick" ? el("b", { text: p.ai ? "💡 Trick (AI): " : "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : p.k === "tbl" ? el("b", { text: "📊 " }) : p.k === "dg" ? el("b", { text: "📈 " }) : null, p.ex ? el("b", { text: "➕ " }) : null, p.t, p.k === "dg" && p.dg ? dgCanvas(p.dg) : null, p.k === "tbl" && p.r ? el("table", { class: "tb" }, p.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null),
           el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (!T2) return; const q = T2.pts.splice(i, 1)[0]; if (q && q.f) N.figDel(q.f); if (!T2.pts.length) delete S2.subs[s].topics[t]; N.save(S2); lib(); say("Hata diya. PDF mein badlav ke liye 'PDF dobara banao' dabao."); } }))));
       }

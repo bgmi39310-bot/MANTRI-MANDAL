@@ -96,3 +96,9 @@ test("diagram spec: sahi ban jaata hai, kharab/andhadhund mana, SVG/code kabhi n
   const S = N.fresh(); N.merge(S, p.items, "2026-12-20");
   const pts = S.subs.Biology.topics.x.pts; assert.equal(pts[0].dg.t, "cycle"); assert.equal(pts[1].ex, 1);
 });
+
+test("lesson ki PDF ka naam: Hindi naam rehta hai, kharab chinh hatte hain", () => {
+  assert.equal(N.lessonFile("Biology", "विटामिन"), "Biology - विटामिन.pdf");
+  assert.equal(N.lessonFile("Bhugol", "भारत की नदियाँ: गंगा/यमुना?"), "Bhugol - भारत की नदियाँ गंगायमुना.pdf");
+  assert.ok(N.lessonFile("Maths", "x".repeat(200)).length <= 75);
+});
