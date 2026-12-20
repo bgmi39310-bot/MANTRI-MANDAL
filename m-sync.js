@@ -14,7 +14,8 @@ $("token").oninput=()=>{try{localStorage.setItem("mm-gh-token",$("token").value.
 const base=()=>$("surl").value.trim().replace(/\/(rest\/v1)?\/*$/,"");
 async function auth(type,body){
   const r=await fetch(base()+"/auth/v1/token?grant_type="+type,{method:"POST",headers:{apikey:$("skey").value.trim(),"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const d=await r.json();if(!r.ok)throw new Error(d.error_description||d.msg||"Login fail");session=d;
+  const d=await r.json();if(!r.ok){if(type==="refresh_token"&&/invalid|expired|not.?found|revoked|already/i.test(String(d.error_description||d.msg||d.error||"")))try{localStorage.removeItem("mm-rt")}catch(e){}throw new Error(d.error_description||d.msg||"Login fail")}
+  session=d;try{if(d.refresh_token)localStorage.setItem("mm-rt",d.refresh_token)}catch(e){}   // sirf is phone mein: dobara password na poochhe
 }
 async function rest(path,opt={},again=true){
   const r=await fetch(base()+"/rest/v1/"+path,{...opt,cache:"no-store",headers:{apikey:$("skey").value.trim(),Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",...opt.headers}});
@@ -62,10 +63,7 @@ function merge(c){
   pack();
   renderKeyInputs();
 }
-$("login").onclick=()=>work(async()=>{
-  $("cloud").textContent="Jud raha hai...";session=null;
-  try{
-    await auth("password",{email:$("mail").value.trim(),password:$("pass").value});
+async function postLogin(){
     const rows=await (await rest("brain?select=data")).json();
     if(rows.length){
       merge(rows[0].data);
@@ -85,6 +83,12 @@ $("login").onclick=()=>work(async()=>{
       localStorage.setItem("mm-repo",activeRepo());
     }catch(e){}
     $("pass").value="";updateRepoBadge();store();list();projects();renderChat();$("project").onchange();
+}
+$("login").onclick=()=>work(async()=>{
+  $("cloud").textContent="Jud raha hai...";session=null;
+  try{
+    await auth("password",{email:$("mail").value.trim(),password:$("pass").value});
+    await postLogin();
   }catch(e){session=null;$("cloud").textContent="⚠️ "+e.message}
 });
 try{$("mail").value=localStorage.getItem("mm-mail")||""}catch(e){}
@@ -97,4 +101,12 @@ $("open").onclick=async()=>{
 };
 $("lpass").onkeydown=e=>{if(e.key==="Enter")$("open").click()};
 $("skip").onclick=()=>$("lock").hidden=true;
+// Pichhli baar ka login yaad hai to bina password ke khol do (refresh token sirf is phone mein)
+(async()=>{
+  let rt="";try{rt=localStorage.getItem("mm-rt")||""}catch(e){}
+  if(!rt||!$("surl").value||!$("skey").value||!$("mail").value)return;
+  $("lmsg").textContent="Khul raha hai...";
+  try{await auth("refresh_token",{refresh_token:rt});await postLogin();$("lock").hidden=true;$("lmsg").textContent=""}
+  catch(e){session=null;$("lmsg").textContent=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?"Internet nahi hai. 'Bina login chalayein' dabao ya net chalao.":"Dobara password daalo."}
+})();
 list();projects();renderChat();showCount();
