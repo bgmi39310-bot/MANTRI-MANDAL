@@ -66,3 +66,12 @@ test("table: text mein, nayi rows hi judti hain, kharab table mana", () => {
   const p = N.parseAI(JSON.stringify({ items: [{ s: "Biology", tp: "x", k: "tbl", x: "t", r: [["a", "b"], ["1", "2"]] }, { s: "Biology", tp: "x", k: "tbl", x: "bad", r: [["only"]] }, { s: "Maths", tp: "t", k: "trick", x: "ट्रिक", ai: true }] }), 1);
   assert.equal(p.items.length, 2); assert.equal(p.items[1].ai, true);
 });
+
+test("sar topic ke sabse upar, ek hi baar; alag lagne wali screens 'same' nahi maani jaati", () => {
+  const S = N.fresh();
+  N.merge(S, [{ s: "Biology", tp: "विटामिन", k: "point", x: "विटामिन A की कमी से रतौंधी होती है" }, { s: "Biology", tp: "विटामिन", k: "sum", x: "विटामिन शरीर के लिए ज़रूरी सूक्ष्म पोषक तत्व हैं" }], "2026-12-20");
+  assert.equal(S.subs.Biology.topics["विटामिन"].pts[0].k, "sum");
+  const r = N.merge(S, [{ s: "Biology", tp: "विटामिन", k: "sum", x: "कुछ और सार जो बिल्कुल अलग शब्दों में है यहाँ" }], "2026-12-20"); assert.equal(r.added.length, 0);
+  const a = Array.from({ length: 1024 }, (_, i) => (i % 7) * 30), b = a.map((x, i) => (i < 300 ? x + 40 : x));   // thoda alag layout
+  assert.equal(N.sameShot(a, a.slice()), true); assert.equal(N.sameShot(a, b), false);
+});

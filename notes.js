@@ -43,6 +43,7 @@
       }
       if (all.some(p => p.k !== "tbl" && isDup(p.t, x))) { dup.push({ s, x }); continue; }
       const T = sub.topics[tn] || (sub.topics[tn] = { pts: [] });
+      if (k === "sum") { if (T.pts.some(p => p.k === "sum")) { dup.push({ s, x }); continue; } T.pts.unshift({ k, t: x, f: "", d: today || ymd() }); sub.upd = today || ymd(); added.push({ s, tp: tn, k, x }); continue; }
       T.pts.push(Object.assign({ k, t: x, f: it.f || "", d: today || ymd() }, it.ai ? { ai: 1 } : {})); sub.upd = today || ymd();
       added.push({ s, tp: tn, k, x });
     }
@@ -58,16 +59,21 @@
     }
     return out;
   }
-  const NSYS = "Tum competitive exam ke teacher ho. Neeche Instagram reels ke screenshots hain (ek hi reel ke alag page bhi ho sakte hain, ya alag-alag reel). Tumhara kaam: inse ASLI NOTES banana, jaise topper apni copy mein likhta hai. Sirf PADHAI ki cheez lo; Instagram ka interface, username, like/comment, timepass caption, ad chhodo. Kaam ki cheez na ho to items khaali rakho aur skip mein ek line likho.\n" +
-    "Har item mein: s = subject (inme se ek: " + SUBJ.join(", ") + "); tp = topic ka chhota Hindi naam (jaise 'विटामिन', 'भारत की नदियाँ'); k = ek prakar:\n" +
-    "- 'point': ek poora note-point (1-3 line). Screen par jo bhi likha/bola gaya tathya hai, har ek ko alag point banao; kuch bhi chhodna nahi. Zarurat ho to ek chhoti line mein matlab/karan bhi samjhao (sahi aur pakki baat hi).\n" +
-    "- 'tbl': table ya list jisme kai column hon (jaise vitamin | vaigyanik naam | kami se rog; ya nadi | nikas | mukh). Isse TEXT mein likho, tasveer mat banao: x = table ka shirshak, r = [[header...],[row...],...] (har cell chhota, shuddh Hindi, English naam jaise ke taise, har row screen se bilkul sahi).\n" +
-    "- 'trick': yaad rakhne ya sawal hal karne ki trick/mnemonic. Screen par ho to wahi; na ho aur topic ke liye koi mashhoor, pakki trick hai to bana sakte ho (ai = true likho).\n" +
-    "- 'fig': sirf wahi jo tasveer hi hai (map/naqsha/diagram jo text mein nahi aa sakta): x mein ek line ka caption, i = screenshot ka number (0 se shuru), b = [x,y,w,h] 0 se 1 ke bhaag mein (crop ka dabba). Map ke saath uske mukhya tathya 'point' mein bhi likho.\n" +
-    "x (aur table ke sab cell) shuddh Hindi (Devanagari) mein; English shabd, naam, formula, aankde jaise ke taise. Sirf wahi tathya likho jo screen par dikhe ya jo us topic ka pakka, sahi gyaan ho; andaza ya shaky baat kabhi nahi.\n" +
-    "'Pehle se save' list di gayi hai: jo baat (ya table ki jo row) usme pehle se hai use dobara mat likho, sirf naya do. Topic ka naam list mein ho to wahi use karo. Ek hi topic ke items saath rakho. Sirf ek JSON do: {\"items\":[{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"point\",\"x\":\"..\"},{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"tbl\",\"x\":\"..\",\"r\":[[\"..\"]]}],\"skip\":\"\"}";
+  const NSYS = "Tum competitive exam ke senior teacher ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…). Ek hi reel ya ek hi topic ke kai screenshot aksar lagataar hote hain: wo ek hi kahani ke alag-alag hisse hain. Tumhara kaam: inse aise ASLI NOTES banana ki padhne wala bina reel dekhe topic samajh jaye, jaise topper ki saaf copy.\n" +
+    "KAISE SOCHO:\n" +
+    "1) Pehle har screenshot ko poora padho (chhota text, caption, subtitle, table, naqsha sab) aur samjho ki wo kis topic ka hai.\n" +
+    "2) Lagataar wale screenshot jo ek hi topic ke hain unhe JODKAR ek hi topic ke notes banao, topic ka sahi kram rakho (parichay → mukhya baatein → apwad/trick → nichod), screenshot ke kram mein nahi balki samajhne ke kram mein. Jo line alag frames mein dohrai gayi ho wo ek hi baar likho. Jo vaakya ek screenshot mein adhura ho aur agle mein poora ho, use poora jodkar likho.\n" +
+    "3) Alag topic ke screenshot ko alag tp (topic) do, ek mein mat milao.\n" +
+    "Har item mein: s = subject (inme se ek: " + SUBJ.join(", ") + "); tp = topic ka chhota Hindi naam (jaise 'विटामिन', 'भारत की नदियाँ'); k = ek prakar. Items ko usi kram mein likho jis kram mein padhne wale ko padhna chahiye:\n" +
+    "- 'sum': topic ka 'सार', 1-2 line mein ye topic kya hai aur kyun zaroori hai. Har topic ke liye ek, sabse pehle.\n" +
+    "- 'point': ek poora note-point (1-3 line), kram se. Screen par jo bhi tathya hai har ek ko alag point banao, kuch chhodna nahi. Zarurat ho to usi point mein ek chhoti line mein 'kyun/matlab' bhi samjhao (sirf pakki baat).\n" +
+    "- 'tbl': table ya kai column wali list (vitamin | naam | rog). Text mein likho, tasveer nahi: x = table ka shirshak, r = [[header...],[row...],...] (har cell chhota, shuddh Hindi, English naam jaise ke taise, har row sahi).\n" +
+    "- 'trick': yaad rakhne/sawal hal karne ki trick ya mnemonic. Screen par ho to wahi; na ho aur topic ke liye koi mashhoor pakki trick hai to bana sakte ho (ai = true).\n" +
+    "- 'fig': sirf jo tasveer hi hai (map/naqsha/diagram jo text mein nahi aa sakta): x = ek line ka caption, i = screenshot ka number (0 se shuru), b = [x,y,w,h] 0 se 1 ke bhaag mein (crop). Map ke mukhya tathya 'point' mein bhi likho.\n" +
+    "x (aur table ke sab cell) shuddh Hindi (Devanagari) mein; English shabd, naam, formula, aankde jaise ke taise. Sirf wahi likho jo screen par dikhe ya us topic ka pakka, sahi gyaan ho; andaza ya shaky baat kabhi nahi. Instagram ka interface, username, like/comment, timepass caption, ad chhodo. Padhai ki cheez na ho to items khaali rakho aur skip mein ek line likho.\n" +
+    "'Pehle se save' list di gayi hai: jo baat (ya table ki row) usme pehle se hai use dobara mat likho, sirf naya do; topic ka naam list mein ho to wahi use karo. Sirf ek JSON do: {\"items\":[{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"sum\",\"x\":\"..\"},{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"point\",\"x\":\"..\"},{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"tbl\",\"x\":\"..\",\"r\":[[\"..\"]]}],\"skip\":\"\"}";
   const cleanRows = r => { const rows = (Array.isArray(r) ? r : []).slice(0, 40).map(x => (Array.isArray(x) ? x : []).slice(0, 6).map(c => norm(c).slice(0, 70))).filter(x => x.some(Boolean)); const w = Math.max(0, ...rows.map(x => x.length)); return rows.length >= 2 && w >= 2 ? rows.map(x => Array.from({ length: w }, (_, i) => x[i] || "")) : []; };
-  const KINDS = ["point", "trick", "fig", "tbl"];
+  const KINDS = ["point", "trick", "fig", "tbl", "sum"];
   function parseAI(raw, nImg) {
     const s = String(raw || ""), a = s.indexOf("{"), b = s.lastIndexOf("}"); let j = null;
     if (a >= 0 && b > a) { try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { j = null; } }
@@ -128,8 +134,8 @@
     return c.toDataURL("image/jpeg", 0.82);
   }
   // do screenshot lagbhag ek jaise? (16x16 chhota roop milakar)
-  async function thumb(src) { const im = await load_(src), c = document.createElement("canvas"); c.width = 16; c.height = 16; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data, v = []; for (let i = 0; i < d.length; i += 4) v.push((d[i] + d[i + 1] + d[i + 2]) / 3); return v; }
-  const sameShot = (a, b) => a && b && a.length === b.length && a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length < 5;
+  async function thumb(src) { const im = await load_(src), c = document.createElement("canvas"); c.width = 32; c.height = 32; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data, v = []; for (let i = 0; i < d.length; i += 4) v.push((d[i] + d[i + 1] + d[i + 2]) / 3); return v; }
+  const sameShot = (a, b) => a && b && a.length === b.length && a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length < 0.8;   // sirf bilkul wahi screen; ek jaisi dikhne wali alag reel nahi
 
   const FONT = '"Noto Sans Devanagari","Noto Sans","Segoe UI",system-ui,sans-serif', PW = 1240, PH = 1754, M = 90;
   function wrap(g, text, maxW) {
@@ -151,6 +157,7 @@
     g.fillStyle = "#777"; g.font = "24px " + FONT; y += 30; g.fillText("Mantri Mandal · " + (sub.upd || ymd()), M, y); y += 36;
     for (const [tn, T] of Object.entries(sub.topics)) {
       need(110); g.fillStyle = "#eceaff"; g.fillRect(M - 14, y, PW - 2 * M + 28, 56); g.fillStyle = "#2a2470"; g.font = "bold 34px " + FONT; g.fillText(tn, M, y + 40); y += 84;
+      let num = 0;
       for (const p of T.pts) {
         if (p.k === "fig") {
           const src = p.f ? await figGet(p.f) : ""; if (!src) continue;
@@ -171,11 +178,16 @@
             y += rh;
           }); y += 30; continue;
         }
-        const trick = p.k === "trick"; g.font = "28px " + FONT; const lines = wrap(g, p.t, PW - 2 * M - (trick ? 70 : 34)), h = lines.length * 42;
+        if (p.k === "sum") {
+          g.font = "27px " + FONT; const ls = wrap(g, p.t, PW - 2 * M - 20), hh = ls.length * 40 + 56; need(hh + 20);
+          g.fillStyle = "#eef6ff"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, hh); g.fillStyle = "#1a5fb4"; g.font = "bold 24px " + FONT; g.fillText("सार", M, y);
+          g.font = "27px " + FONT; g.fillStyle = "#222"; ls.forEach((l, i) => g.fillText(l, M, y + 40 + i * 40)); y += hh; continue;
+        }
+        const trick = p.k === "trick"; g.font = "28px " + FONT; const lines = wrap(g, p.t, PW - 2 * M - (trick ? 70 : 52)), h = lines.length * 42;
         need(h + 40);
         if (trick) { g.fillStyle = "#fff6d6"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, h + 24); g.fillStyle = "#b26a00"; g.font = "bold 24px " + FONT; g.fillText(p.ai ? "TRICK (AI)" : "TRICK", M, y); g.font = "28px " + FONT; }
-        else { g.fillStyle = "#2a2470"; g.fillText("•", M, y); }
-        g.fillStyle = "#222"; lines.forEach((l, i) => g.fillText(l, M + (trick ? 0 : 34), y + (trick ? 38 : 0) + i * 42)); y += h + (trick ? 38 : 8) + 14;
+        else { g.fillStyle = "#2a2470"; g.font = "bold 26px " + FONT; g.fillText(String(++num) + ".", M, y); g.font = "28px " + FONT; }
+        g.fillStyle = "#222"; lines.forEach((l, i) => g.fillText(l, M + (trick ? 0 : 52), y + (trick ? 38 : 0) + i * 42)); y += h + (trick ? 38 : 8) + 14;
       }
       y += 16;
     }
