@@ -305,3 +305,11 @@ test("360 revision: jawab padhna, kharab entries chhodna, sawal-text mein vidyar
   const qs = [{ t: "a", q: "प्र0", o: ["1", "2", "3", "4"], a: 0 }, { t: "b", q: "प्र1", o: ["1", "2", "3", "4"], a: 2 }];
   const t = M.revText(qs, { 1: 3 }, [0, 1]); assert.match(t, /Sawal 1 .*\nOptions.*\nSahi: 2\) 3\nVidyarthi ne chuna: 3\) 4/); assert.match(t, /Vidyarthi ne chuna: kuch nahi/);
 });
+
+test("web jaanch: jawab ka faisla, tathya-wise nishaan, kharab entry chhodna", () => {
+  const raw = JSON.stringify([{ n: 0, a: "galat", fix: "जयपुर", c: "ok", f: ["ok", "galat", "xyz"], fx: ["", "सही तथ्य", ""], s: [1, 2] }, { n: 7, a: "ok" }, null]);
+  const r = M.parseChk(raw, 2); assert.deepEqual(Object.keys(r), ["0"]); assert.equal(r[0].a, "galat"); assert.deepEqual(r[0].f, ["ok", "galat", "na"]); assert.equal(r[0].fx[1], "सही तथ्य");
+  const qs = [{ q: "प्र", o: ["1", "2", "3", "4"], a: 1 }];
+  const t = M.chkText(qs, { 0: { c: "अवधारणा", f: ["तथ्य क", "तथ्य ख"] } }, { 0: [{ title: "T", url: "https://x.gov.in/a", text: "पाठ" }] }, [0]);
+  assert.match(t, /Diya gaya sahi jawab: 2/); assert.match(t, /1\. तथ्य ख/); assert.match(t, /1\. T \(https:\/\/x\.gov\.in\/a\)/);
+});

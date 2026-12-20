@@ -622,6 +622,22 @@
     return out;
   }
   function revText(qs, picks, idxs) { return idxs.map(i => { const q = qs[i]; return "Sawal " + i + " (topic: " + q.t + "): " + q.q + "\nOptions: " + q.o.map((o, k) => k + ") " + o).join(" | ") + "\nSahi: " + q.a + ") " + q.o[q.a] + "\nVidyarthi ne chuna: " + (picks[i] === undefined || picks[i] < 0 ? "kuch nahi" : picks[i] + ") " + q.o[picks[i]]); }).join("\n\n"); }
+  // Web (Tavily) se jaanch: jawab, concept aur har tathya. Ek sawal = ek search, saare sawal = ek AI call
+  const CSYS = "Tum tathya-jaanchne wale ho. Har sawal ke saath 'Web results' diye hain. Sirf unhi results ke aadhar par jaancho (apni yaaddasht se nahi). Har sawal ke liye JSON object: {\"n\":sawal ka number,\"a\":\"ok\" agar diya gaya sahi jawab results se milta hai, \"galat\" agar results saaf kehte hain ki jawab alag hai, \"na\" agar results se pakka nahi,\"fix\":\"a galat ho to results ke hisaab se sahi jawab (chhota), warna khaali\",\"c\":\"ok/galat/na concept ke baare mein\",\"f\":[\"ok/galat/na har diye gaye tathya ke liye, usi kram mein\"],\"fx\":[\"jo tathya galat ho uski jagah sahi tathya (results se), warna khaali string; f ki lambai jitna\"],\"s\":[jin results ke number se jaancha, jaise 1,3]}. 'galat' tabhi likho jab results saaf virodh karein; sirf results mein na milne par 'na' likho. Sab Hindi (Devanagari) mein. Sirf ek JSON array do.";
+  function parseChk(raw, nmax) {
+    const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = [];
+    if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = []; } }
+    const st = v => (v === "ok" || v === "galat" ? v : "na"), out = {};
+    for (const x of Array.isArray(arr) ? arr : []) {
+      if (!x || !Number.isInteger(x.n) || x.n < 0 || x.n >= nmax) continue;
+      out[x.n] = { a: st(x.a), fix: norm(x.fix).slice(0, 200), c: st(x.c), f: (Array.isArray(x.f) ? x.f : []).slice(0, 6).map(st), fx: (Array.isArray(x.fx) ? x.fx : []).slice(0, 6).map(v => norm(v).slice(0, 260)), s: (Array.isArray(x.s) ? x.s : []).filter(Number.isInteger).slice(0, 4) };
+    }
+    return out;
+  }
+  function chkText(qs, rv, res, idxs) {
+    return idxs.map(i => { const q = qs[i], r = rv[i] || { f: [] }; return "Sawal " + i + ": " + q.q + "\nDiya gaya sahi jawab: " + q.o[q.a] + "\nConcept: " + (r.c || "-") + "\nTathya:\n" + (r.f || []).map((x, k) => k + ". " + x).join("\n") + "\nWeb results:\n" + ((res[i] || []).map((x, k) => (k + 1) + ". " + x.title + " (" + x.url + ")\n" + x.text.slice(0, 600)).join("\n\n") || "(koi result nahi)"); }).join("\n\n=====\n\n");
+  }
+  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
   const isHi = q => { const t = String(q && q.q || ""), dv = (t.match(/[\u0900-\u097F]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return dv >= 8 && dv >= la * 1.2; };
   const HSYS = "Neeche JSON mein sawal Hinglish/Roman ya English mein hain. Har sawal ko shuddh Hindi (Devanagari) mein likho: sawal (q), options (o), vyakhya (e). Jawab ka number (a), aankde, aur sawal ka matlab bilkul wahi rahe. Formula mein √, ², ×, ÷, π likho. Wahi JSON array wapas do, wahi keys.";
   const VSYS = "Tum sawal jaanchne wale ho. Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
@@ -709,10 +725,24 @@
               for (const i of part) if (got[i]) qz.rv[i] = got[i];
             }
             if (need_.some(i => !qz.rv[i])) qz.rvMsg = "⚠️ Kuch sawalon ka revision nahi aaya. Dobara dabao.";
+            const done_ = need_.filter(i => qz.rv[i]);
+            if (done_.length && typeof tavilyResults === "function") {   // web se tathya jaanch
+              qz.rvMsg = ""; qz.rvStep = "🌐 Web se tathya jaanch rahe hain…"; draw();
+              const res = {}; let sErr = "";
+              for (let k = 0; k < done_.length; k += 3) await Promise.all(done_.slice(k, k + 3).map(async i => { try { res[i] = await tavilyResults(qz.qs[i].q + " " + qz.qs[i].o[qz.qs[i].a], 4); } catch (e) { sErr = e.message || "search nahi chala"; } }));
+              if (!Object.keys(res).length) qz.rvMsg = "ℹ️ Web jaanch nahi ho paayi" + (sErr ? ": " + sErr : (typeof lastSearchError === "string" && lastSearchError ? ": " + lastSearchError : " (Settings mein Tavily key daalo).")) + " Revision AI ki yaaddasht se hai, kitab se milaa lena.";
+              else {
+                try {
+                  const ck = parseChk(await ask(CSYS, chkText(qz.qs, qz.rv, res, done_.filter(i => res[i])) + "\n\nSirf JSON array.", true), qz.qs.length);
+                  for (const i of done_) if (ck[i]) qz.rv[i].chk = Object.assign(ck[i], { src: (ck[i].s || []).map(n => (res[i] || [])[n - 1]).filter(Boolean).map(x => host(x.url)).filter((v, j, a) => v && a.indexOf(v) === j) });
+                } catch (e) { qz.rvMsg = "ℹ️ Web jaanch ka jawab nahi aaya: " + (e.message || "") + ". Revision AI ki yaaddasht se hai."; }
+              }
+              qz.rvStep = "";
+            }
           } catch (e) { qz.rvMsg = "⚠️ " + (e.message || "revision nahi bana"); }
           qz.rvBusy = false; draw();
         }
-        if (nWrong) w.append(h("div", { class: "js-bar" }, btn(qz.rvBusy ? "⏳ Revision ban raha hai…" : "🔎 Galat sawalon ka 360° revision (" + nWrong + ", ek call)", "main", () => reviseGo(qz.qs.map((q, i) => i).filter(i => qz.picks[i] !== qz.qs[i].a)), qz.rvBusy ? { disabled: "" } : null), btn(qz.onlyWrong ? "Saare sawal dikhao" : "Sirf galat dikhao", "ghost", () => { qz.onlyWrong = !qz.onlyWrong; draw(); })));
+        if (nWrong) w.append(h("div", { class: "js-bar" }, btn(qz.rvBusy ? "⏳ " + (qz.rvStep || "Revision ban raha hai…") : "🔎 Galat sawalon ka 360° revision (" + nWrong + ", ek call)", "main", () => reviseGo(qz.qs.map((q, i) => i).filter(i => qz.picks[i] !== qz.qs[i].a)), qz.rvBusy ? { disabled: "" } : null), btn(qz.onlyWrong ? "Saare sawal dikhao" : "Sirf galat dikhao", "ghost", () => { qz.onlyWrong = !qz.onlyWrong; draw(); })));
         if (qz.rvMsg) w.append(h("p", { class: "ban danger", text: qz.rvMsg }));
         qz.qs.forEach((q, i) => {
           const ok = qz.picks[i] === q.a; if (qz.onlyWrong && ok) return;
@@ -721,10 +751,13 @@
             h("div", { class: "hint", text: "सही: " + q.o[q.a] + (!ok && pk >= 0 && q.o[pk] ? "\nआपका जवाब: " + q.o[pk] : !ok ? "\nआपने जवाब नहीं दिया" : "") + (q.e ? "\n" + q.e : "") }),
             r ? h("div", { style: "margin-top:8px;padding:8px;border-radius:10px;background:var(--soft)" },
               h("b", { text: "🔎 360° revision" }),
+              r.chk && r.chk.a === "galat" ? h("div", { class: "ban danger", text: "⚠️ वेब के अनुसार इस सवाल का दिया हुआ जवाब गलत हो सकता है" + (r.chk.fix ? ": सही — " + r.chk.fix : "") + ". किताब से ज़रूर मिलाएँ।" }) : null,
+              r.chk && r.chk.a === "ok" ? h("div", { style: "color:#15803d", text: "🌐 वेब से जवाब की पुष्टि हुई" }) : null,
               r.g ? h("div", { style: "color:#b45309", text: "❗ गलती की वजह: " + r.g }) : null,
-              r.c ? h("div", { text: "📖 " + r.c }) : null,
+              r.c ? h("div", { text: (r.chk ? (r.chk.c === "ok" ? "✅ " : r.chk.c === "galat" ? "❌ " : "❓ ") : "") + "📖 " + r.c }) : null,
               r.w.length ? h("div", { text: "विकल्प:\n" + r.w.map((x, k) => (k === q.a ? "✅ " : "✖ ") + x).join("\n") }) : null,
-              r.f.length ? h("div", { text: "📌 जुड़े तथ्य:\n" + r.f.map(x => "• " + x).join("\n") }) : null,
+              r.f.length ? h("div", { text: "📌 जुड़े तथ्य:\n" + r.f.map((x, k) => { const c = r.chk && r.chk.f[k]; return (c === "ok" ? "✅ " : c === "galat" ? "❌ " : r.chk ? "❓ " : "• ") + x + (c === "galat" && r.chk.fx[k] ? "\n   → सही: " + r.chk.fx[k] : ""); }).join("\n") }) : null,
+              r.chk && r.chk.src && r.chk.src.length ? h("div", { class: "hint", text: "🌐 स्रोत: " + r.chk.src.join(", ") + "  (✅ पुष्ट · ❌ गलत · ❓ वेब पर नहीं मिला)" }) : null,
               r.t ? h("div", { text: "💡 याद रखने की ट्रिक: " + r.t }) : null,
               r.v.length ? h("div", { text: "🔁 ऐसे सवाल भी आ सकते हैं:\n" + r.v.map(x => "• " + x).join("\n") }) : null) : null,
             !r ? h("div", { class: "js-bar" }, btn(qz.rvBusy ? "⏳…" : "🔎 360° revision", "ghost", () => reviseGo([i]), qz.rvBusy ? { disabled: "" } : null)) : null));
@@ -1040,5 +1073,5 @@
   }
 
   window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh,
-    testCfg, isHi, parseRev, revText, RSYS, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
+    testCfg, isHi, parseRev, revText, RSYS, parseChk, chkText, CSYS, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
 })();
