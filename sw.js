@@ -1,6 +1,6 @@
 // sw.js: app ki files phone mein rakhta hai taaki net na ho tab bhi khule.
 // Naya version dena ho to neeche VERSION badlo, warna purana app dikhta rahega.
-const VERSION = "mm-v27";
+const VERSION = "mm-v28";
 const SHELL = [
   "./", "index.html", "mantri.css", "jawab.css", "manifest.json",
   "m-github.js", "m-ai.js", "m-chat.js", "m-build.js", "m-ghui.js", "m-sync.js", "app.js", "pro.js",
@@ -45,10 +45,12 @@ self.addEventListener("fetch", e => {
     })());
     return;
   }
+  // Pehle net se taaza file (HTML aur JS ka jod na bigde), net dheema/band ho to 2.5 second baad phone mein rakhi file
   e.respondWith((async () => {
-    const c = await caches.open(VERSION);
-    const hit = await c.match(req);
+    const c = await caches.open(VERSION), hit = await c.match(req);
     const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()).catch(() => {}); return r; }).catch(() => null);
-    return hit || (await net) || new Response("", { status: 504 });
+    if (!hit) return (await net) || new Response("", { status: 504 });
+    const r = await Promise.race([net, new Promise(ok => setTimeout(() => ok(null), 2500))]);
+    return r || hit;
   })());
 });

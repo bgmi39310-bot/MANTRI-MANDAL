@@ -45,7 +45,7 @@
 <div id="v-draft" hidden></div>
 <div id="v-lib" hidden></div>
 <div id="msg" class="msg" hidden></div>
-<script src="notes.js"></script>
+<script src="notes.js?v=28"></script>
 <script>
 (function () {
   "use strict";
@@ -63,8 +63,8 @@
 
   function drawShots() {
     const s = $("shots"); s.replaceChildren(...caps.map((c, i) => el("figure", {}, el("img", { src: c, alt: "Screen " + (i + 1) }), el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { caps.splice(i, 1); thumbs.splice(i, 1); drawShots(); } }))));
-    if (!busy) N.capsSave(caps.slice(), thumbs.slice());
     $("b-make").disabled = busy || !caps.length; $("b-clear").disabled = busy || !caps.length; $("b-make").textContent = "📝 Notes banao" + (caps.length ? " (" + caps.length + ")" : "");
+    if (!busy) { try { N.capsSave(caps.slice(), thumbs.slice()); } catch (e) { /* purani notes.js: save na ho to bhi button chalein */ } }
   }
   // Android se aaya screenshot
   window.onShot = async function (data) {
