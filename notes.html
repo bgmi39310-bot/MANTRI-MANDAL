@@ -45,7 +45,8 @@
 <div id="v-draft" hidden></div>
 <div id="v-lib" hidden></div>
 <div id="msg" class="msg" hidden></div>
-<script src="notes.js?v=28"></script>
+<script src="diagram.js?v=29"></script>
+<script src="notes.js?v=29"></script>
 <script>
 (function () {
   "use strict";
@@ -82,6 +83,7 @@
     if (A) { const r = A.save(name, N.bytesToB64(bytes)); if (!r) throw new Error("PDF phone mein save nahi ho payi."); return r; }
     const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = el("a", { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); return "";
   }
+  const dgCanvas = sp => { const c = window.mmDiagram && window.mmDiagram.draw(sp, 1000); if (!c) return null; c.style.cssText = "max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block;margin:6px 0"; return c; };
   let draft = null;
   const fmtDone = r => {
     if (!r.added.length) return r.dup.length ? "Naya kuch nahi mila: " + r.dup.length + " point pehle se save the." : "Kuch save nahi hua.";
@@ -101,8 +103,8 @@
       for (const i of idxs) {
         const it = draft.items[i], isNew = tags[i], kids = [];
         if (it.k === "point") num++;
-        const lab = it.k === "sum" ? "📌 सार: " : it.k === "trick" ? (it.ai ? "💡 Trick (AI): " : "💡 Trick: ") : it.k === "tbl" ? "📊 " : it.k === "fig" ? "🗺️ " : num + ". ";
-        kids.push(el("span", {}, el("b", { text: lab }), it.x, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
+        const lab = it.k === "dg" ? "📈 " : it.k === "sum" ? "📌 सार: " : it.k === "trick" ? (it.ai ? "💡 Trick (AI): " : "💡 Trick: ") : it.k === "tbl" ? "📊 " : it.k === "fig" ? "🗺️ " : num + ". ";
+        kids.push(el("span", {}, el("b", { text: lab }), it.ex ? el("b", { text: "➕ " }) : null, it.x, it.k === "dg" ? dgCanvas(it.d) : null, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
         kids.push(el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: async () => { const x = draft.items.splice(i, 1)[0]; if (x && x.f) N.figDel(x.f); await N.draftSave(draft.items); if (!draft.items.length) draft = null; drawDraft(); } }));
         const row = el("div", { class: "pt", style: isNew ? "" : "opacity:.55" }, kids); v.append(row);
         if (it.k === "fig" && it.f) N.figGet(it.f).then(src => { if (src) row.firstChild.append(el("img", { src, style: "max-width:100%;border-radius:8px;display:block;margin-top:4px" })); });
@@ -136,7 +138,7 @@
         el("button", { type: "button", text: A ? "🔄 PDF dobara banao" : "⬇️ PDF utaro", onclick: async ev => { ev.target.disabled = true; say("📄 PDF ban rahi hai…"); try { const u = await savePdf(s.replace(/\s+/g, "_") + ".pdf", await N.buildPdf(s, sub)); if (u) { const S2 = N.load(); if (S2.subs[s]) { S2.subs[s].uri = u; N.save(S2); } } say("✅ PDF taiyar."); lib(); } catch (e) { say("⚠️ " + e.message, true); } ev.target.disabled = false; } })));
       for (const [t, T] of Object.entries(sub.topics)) {
         d.append(el("h3", { text: t }));
-        T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "sum" ? el("b", { text: "📌 सार: " }) : p.k === "trick" ? el("b", { text: p.ai ? "💡 Trick (AI): " : "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : p.k === "tbl" ? el("b", { text: "📊 " }) : null, p.t, p.k === "tbl" && p.r ? el("table", { class: "tb" }, p.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null),
+        T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "sum" ? el("b", { text: "📌 सार: " }) : p.k === "trick" ? el("b", { text: p.ai ? "💡 Trick (AI): " : "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : p.k === "tbl" ? el("b", { text: "📊 " }) : p.k === "dg" ? el("b", { text: "📈 " }) : null, p.ex ? el("b", { text: "➕ " }) : null, p.t, p.k === "dg" && p.dg ? dgCanvas(p.dg) : null, p.k === "tbl" && p.r ? el("table", { class: "tb" }, p.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null),
           el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (!T2) return; const q = T2.pts.splice(i, 1)[0]; if (q && q.f) N.figDel(q.f); if (!T2.pts.length) delete S2.subs[s].topics[t]; N.save(S2); lib(); say("Hata diya. PDF mein badlav ke liye 'PDF dobara banao' dabao."); } }))));
       }
       v.append(d);

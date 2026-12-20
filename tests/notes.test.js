@@ -1,6 +1,6 @@
 const test = require("node:test"), assert = require("node:assert"), { execFileSync } = require("node:child_process"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
-require("../notes.js"); const N = globalThis.mmNotes;
+require("../diagram.js"); require("../notes.js"); const N = globalThis.mmNotes;
 
 test("subject: naam ke alag roop ek hi subject mein", () => {
   assert.equal(N.canonSubj("Geography"), "Bhugol"); assert.equal(N.canonSubj("भूगोल"), "Bhugol"); assert.equal(N.canonSubj("Biology"), "Biology");
@@ -74,4 +74,25 @@ test("sar topic ke sabse upar, ek hi baar; alag lagne wali screens 'same' nahi m
   const r = N.merge(S, [{ s: "Biology", tp: "विटामिन", k: "sum", x: "कुछ और सार जो बिल्कुल अलग शब्दों में है यहाँ" }], "2026-12-20"); assert.equal(r.added.length, 0);
   const a = Array.from({ length: 1024 }, (_, i) => (i % 7) * 30), b = a.map((x, i) => (i < 300 ? x + 40 : x));   // thoda alag layout
   assert.equal(N.sameShot(a, a.slice()), true); assert.equal(N.sameShot(a, b), false);
+});
+
+test("diagram spec: sahi ban jaata hai, kharab/andhadhund mana, SVG/code kabhi nahi", () => {
+  const D = globalThis.mmDiagram;
+  assert.deepEqual(D.clean({ t: "flow", n: ["a", "b", "c"], h: "H" }), { t: "flow", h: "H", n: ["a", "b", "c"] });
+  assert.equal(D.clean({ t: "flow", n: ["sirf ek"] }), null);
+  assert.equal(D.clean({ t: "cycle", n: ["a", "b"] }), null);                       // chakra mein kam se kam 3
+  assert.equal(D.clean({ t: "svg", n: ["<script>"] }), null);
+  assert.equal(D.clean({ t: "geo", s: "hexagon" }), null);
+  assert.deepEqual(D.clean({ t: "geo", s: "tri", rt: 1, l: { a: "4 cm", "<bad>": "x", c: "3 cm" } }).l, { a: "4 cm", c: "3 cm" });
+  assert.equal(D.clean({ t: "venn", s: ["A", "B"], i: ["x", "y", "z"] }).i.length, 3);
+  assert.equal(D.clean({ t: "venn", s: ["A", "B", "C"], i: ["x"] }).i.length, 7);
+  assert.equal(D.clean({ t: "pie", v: [["a", 1], ["b", -2]] }), null);              // negative/ek hi valid -> mana
+  assert.equal(D.clean({ t: "pie", v: [["a", "30"], ["b", 70]] }).v[0][1], 30);
+  assert.ok(D.clean({ t: "tree", r: "jad", c: [{ n: "a", c: [{ n: "b" }] }, { n: "c" }] }));
+  assert.equal(D.clean({ t: "tree", r: "jad", c: [] }), null);
+  assert.equal(D.clean({ t: "time", n: [["1857", "x"]] }), null);
+  const p = N.parseAI(JSON.stringify({ items: [{ s: "Biology", tp: "x", k: "dg", x: "जल चक्र", d: { t: "cycle", n: ["a", "b", "c"] } }, { s: "Biology", tp: "x", k: "dg", x: "bad", d: { t: "cycle", n: ["a"] } }, { s: "Biology", tp: "x", k: "point", x: "अतिरिक्त बात", ex: true }] }), 1);
+  assert.equal(p.items.length, 2); assert.equal(p.items[0].d.t, "cycle"); assert.equal(p.items[1].ex, true);
+  const S = N.fresh(); N.merge(S, p.items, "2026-12-20");
+  const pts = S.subs.Biology.topics.x.pts; assert.equal(pts[0].dg.t, "cycle"); assert.equal(pts[1].ex, 1);
 });
