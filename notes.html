@@ -38,15 +38,16 @@
 <div class="tabs"><button type="button" id="t-cap">📸 Pakdo</button><button type="button" id="t-lib">📂 Meri notes</button></div>
 <div id="v-cap">
   <p class="hint">Reel mein jahan padhai ki cheez aaye, <b>📸 Screen dekho</b> dabao. Kai page ho to reel thodi chalne do, rok kar phir dabao. Jitni chaho utni, phir ek baar <b>Notes banao</b>: AI sirf tabhi chalta hai.</p>
-  <div class="row"><button class="main" type="button" id="b-shot">📸 Screen dekho</button></div>
+  <div class="row"><button class="main" type="button" id="b-shot">📸 Screen dekho</button><button class="main" type="button" id="b-gal">🖼️ Gallery se photos chuno</button><input type="file" id="f-gal" accept="image/*" multiple hidden></div>
   <div class="shots" id="shots"></div>
   <div class="row"><button class="main" type="button" id="b-make" disabled>📝 Notes banao</button><button type="button" id="b-clear" disabled>🗑️ Saaf</button></div>
 </div>
 <div id="v-draft" hidden></div>
 <div id="v-lib" hidden></div>
 <div id="msg" class="msg" hidden></div>
-<script src="diagram.js?v=30"></script>
-<script src="notes.js?v=30"></script>
+<script src="diagram.js?v=33"></script>
+<script src="notes.js?v=33"></script>
+<script src="chapter.js?v=33"></script>
 <script>
 (function () {
   "use strict";
@@ -56,11 +57,19 @@
   let busy = false;
   const el = (t, a, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a || {})) { if (x === "text") e.textContent = v; else if (x.startsWith("on")) e[x] = v; else if (v !== null && v !== false && v !== undefined) e.setAttribute(x, v === true ? "" : v); } e.append(...k.flat().filter(Boolean)); return e; };
   function say(t, err) { const m = $("msg"); m.hidden = !t; m.textContent = t || ""; m.className = "msg" + (err ? " err" : ""); }
-  function tab(w) { $("v-cap").hidden = w !== "cap" || !!draft; $("v-draft").hidden = w !== "cap" || !draft; $("v-lib").hidden = w !== "lib"; $("t-cap").className = w === "cap" ? "on" : ""; $("t-lib").className = w === "lib" ? "on" : ""; if (w === "lib") lib(); }
+  function tab(w) { $("v-cap").hidden = w !== "cap" || !!draft; $("v-draft").hidden = !draft; $("v-lib").hidden = w !== "lib" || !!draft; $("t-cap").className = w === "cap" ? "on" : ""; $("t-lib").className = w === "lib" ? "on" : ""; if (w === "lib") lib(); }
   $("t-cap").onclick = () => tab("cap"); $("t-lib").onclick = () => tab("lib");
   if (isOv) { $("rn-close").hidden = false; $("rn-close").onclick = () => A && A.close(); }
   if (!A || !isOv) $("b-shot").disabled = true;
-  if (!isOv) $("t-cap").hidden = true;                 // pakadna sirf Instagram ke upar wali window se hota hai
+  if (!isOv) { $("b-shot").hidden = true; $("t-cap").textContent = "🖼️ Photos se"; }   // screen pakadna sirf Instagram ke upar wali window se; main app mein gallery
+  else $("b-gal").hidden = true;
+  function shrink(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.82)); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("Photo khuli nahi")); }; im.src = u; }); }
+  $("b-gal").onclick = () => { if (!busy) $("f-gal").click(); };
+  $("f-gal").onchange = async e => {
+    const fs = Array.from(e.target.files || []); e.target.value = ""; let bad = 0;
+    for (const f of fs) { if (caps.length >= MAX) { say("Ek baar mein " + MAX + " photo kaafi. Pehle 'Notes banao' dabao.", true); break; } try { const d = await shrink(f); let th = null; try { th = await N.thumb(d); } catch (x) { /* theek */ } caps.push(d); thumbs.push(th); } catch (x) { bad++; } }
+    say(caps.length + " photo taiyaar" + (bad ? " (" + bad + " khuli nahi)" : "") + ". Aur chuno, ya Notes banao."); drawShots();
+  };
 
   function drawShots() {
     const s = $("shots"); s.replaceChildren(...caps.map((c, i) => el("figure", {}, el("img", { src: c, alt: "Screen " + (i + 1) }), el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { caps.splice(i, 1); thumbs.splice(i, 1); drawShots(); } }))));
@@ -84,7 +93,7 @@
     const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = el("a", { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); return "";
   }
   const dgCanvas = sp => { const c = window.mmDiagram && window.mmDiagram.draw(sp, 1000); if (!c) return null; c.style.cssText = "max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block;margin:6px 0"; return c; };
-  let draft = null;
+  let draft = null, chapStat = null;
   const fmtDone = r => {
     if (!r.added.length) return r.dup.length ? "Naya kuch nahi mila: " + r.dup.length + " point pehle se save the." : "Kuch save nahi hua.";
     const by = {}; for (const a of r.added) (by[a.s] = by[a.s] || []).push(a);
@@ -92,19 +101,20 @@
   };
   async function drawDraft() {
     const v = $("v-draft"); v.replaceChildren();
-    if (!draft) { v.hidden = true; $("v-cap").hidden = $("t-cap").className !== "on"; return; }
-    v.hidden = false; $("v-cap").hidden = true;
+    if (!draft) { v.hidden = true; $("v-cap").hidden = $("t-cap").className !== "on"; $("v-lib").hidden = $("t-lib").className !== "on"; if ($("t-lib").className === "on") lib(); return; }
+    v.hidden = false; $("v-cap").hidden = true; $("v-lib").hidden = true;
     const tags = N.tagDraft(draft.items), nNew = tags.filter(Boolean).length;
     v.append(el("p", { class: "hint", text: "📝 Ye notes bane hain. Dekh lo, jo na chahiye ✖ se hata do, phir 💾 Save dabao. Save karne par hi PDF banegi." }));
     const by = {}; draft.items.forEach((it, i) => { const k = N.canonSubj(it.s) + " › " + (it.tp || "Anya"); (by[k] = by[k] || []).push(i); });
     for (const [k, idxs] of Object.entries(by)) {
       v.append(el("h3", { text: k }), el("div", { class: "row" }, el("button", { type: "button", text: "✏️ Lesson ka naam badlo", onclick: async () => { const cur = draft.items[idxs[0]].tp || "Anya", nn = (prompt("Is lesson ka sahi naam:", cur) || "").trim().slice(0, 60); if (!nn || nn === cur) return; for (const i of idxs) draft.items[i].tp = nn; await N.draftSave(draft.items); drawDraft(); } })));
-      let num = 0;
+      let num = 0, lastH = "", kidsH = null;
       for (const i of idxs) {
         const it = draft.items[i], isNew = tags[i], kids = [];
+        if (it.h && it.h !== lastH) { lastH = it.h; num = 0; kidsH = el("div", { class: "hint", style: "font-weight:700;color:var(--go);margin-top:6px", text: "▸ " + it.h }); v.append(kidsH); }
         if (it.k === "point") num++;
-        const lab = it.k === "dg" ? "📈 " : it.k === "sum" ? "📌 सार: " : it.k === "trick" ? (it.ai ? "💡 Trick (AI): " : "💡 Trick: ") : it.k === "tbl" ? "📊 " : it.k === "fig" ? "🗺️ " : num + ". ";
-        kids.push(el("span", {}, el("b", { text: lab }), it.ex ? el("b", { text: "➕ " }) : null, it.x, it.k === "dg" ? dgCanvas(it.d) : null, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
+        const lab = it.k === "eg" ? (it.vf ? "✍️ उदाहरण ✔ (गणना जाँची): " : "✍️ उदाहरण (गणना जाँची नहीं): ") : it.k === "dg" ? "📈 " : it.k === "sum" ? "📌 सार: " : it.k === "trick" ? (it.ai ? "💡 Trick (AI): " : "💡 Trick: ") : it.k === "tbl" ? "📊 " : it.k === "fig" ? "🗺️ " : num + ". ";
+        kids.push(el("span", {}, el("b", { text: lab }), it.ex && it.k !== "eg" ? el("b", { text: "➕ " }) : null, it.x, it.u ? " (?)" : "", it.k === "dg" ? dgCanvas(it.d) : null, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
         kids.push(el("button", { type: "button", "aria-label": "Doosre lesson mein bhejo", text: "↪", onclick: async () => { const nn = (prompt("Ye point kis lesson ka hai? Lesson ka naam likho:", it.tp || "") || "").trim().slice(0, 60); if (!nn || nn === it.tp) return; it.tp = nn; await N.draftSave(draft.items); drawDraft(); } }));
         kids.push(el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: async () => { const x = draft.items.splice(i, 1)[0]; if (x && x.f) N.figDel(x.f); await N.draftSave(draft.items); if (!draft.items.length) draft = null; drawDraft(); } }));
         const row = el("div", { class: "pt", style: isNew ? "" : "opacity:.55" }, kids); v.append(row);
@@ -143,6 +153,16 @@
           A && T.uri ? el("button", { type: "button", text: "📄 Kholo", onclick: () => { if (!A.open(T.uri)) say("PDF nahi khuli. Files app mein Documents/Mantri Notes dekho.", true); } }) : null,
           A && T.uri ? el("button", { type: "button", text: "📤 Share", onclick: () => { if (!A.share(T.uri)) say("Share nahi ho paya.", true); } }) : null,
           el("button", { type: "button", text: A ? "🔄 Is lesson ki PDF banao" : "⬇️ Is lesson ki PDF", onclick: async ev => { ev.target.disabled = true; say("📄 PDF ban rahi hai…"); try { const u = await savePdf(N.lessonFile(s, t), await N.buildLesson(s, t, T, sub.upd)); const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (T2 && u) { T2.uri = u; N.save(S2); } say("✅ PDF taiyar: " + N.lessonFile(s, t)); lib(); } catch (e) { say("⚠️ " + e.message, true); } ev.target.disabled = false; } }),
+          el("button", { type: "button", class: "main", text: "📖 Poora chapter banao", onclick: async ev => {
+            if (!confirm("'" + t + "' ka poora chapter AI se banega (lagbhag 4-6 AI calls, aur kuch web searches). Pehle draft dikhega, save tum karoge. Shuru karein?")) return;
+            ev.target.disabled = true; try {
+              const r = await window.mmChapter.build(s, t, T, { say });
+              chapStat = r.stat; draft = { items: r.items, chapter: true }; await N.draftSave(r.items);
+              const w = r.stat.web, m = r.stat.mathChecked != null ? r.stat.mathChecked : 0;
+              say("✅ Chapter ka draft taiyar: " + r.stat.subtopics + " subtopic, " + r.items.length + " items." + (m || r.stat.mathDropped ? "\nMaths ke " + m + " example ki ganit code ne jaanchi" + (r.stat.mathDropped ? "; " + r.stat.mathDropped + " galat nikle, hata diye" : "") + "." : "") + (w ? "\nWeb jaanch: " + w.ok + " sahi, " + w.fixed + " sudhare, " + w.dropped + " hataye, " + w.unsure + " (?) pakka nahi." : "") + (r.stat.noted.length ? "\n⚠️ " + r.stat.noted.join("; ") : "") + "\nDekho, jo na chahiye ✖ se hata do, phir 💾 Save.");
+              await drawDraft();
+            } catch (e) { say("⚠️ " + (e.message || "chapter nahi bana"), true); }
+            ev.target.disabled = false; } }),
           el("button", { type: "button", text: "✏️ Lesson ka naam", onclick: () => { const nn = (prompt("Is lesson ka sahi naam likho (wahi naam doge jo pehle se hai to dono ek ho jayenge):", t) || "").trim().slice(0, 60); if (!nn || nn === t) return; const S2 = N.load(), sb = S2.subs[s]; if (!sb || !sb.topics[t]) return; const mv = sb.topics[t]; delete sb.topics[t]; const ex = sb.topics[nn]; if (ex) ex.pts = ex.pts.concat(mv.pts); else sb.topics[nn] = { pts: mv.pts }; N.save(S2); say("Naam badla. Nayi PDF ke liye '🔄 Is lesson ki PDF banao' dabao."); lib(); } })));
         T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "sum" ? el("b", { text: "📌 सार: " }) : p.k === "trick" ? el("b", { text: p.ai ? "💡 Trick (AI): " : "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : p.k === "tbl" ? el("b", { text: "📊 " }) : p.k === "dg" ? el("b", { text: "📈 " }) : null, p.ex ? el("b", { text: "➕ " }) : null, p.t, p.k === "dg" && p.dg ? dgCanvas(p.dg) : null, p.k === "tbl" && p.r ? el("table", { class: "tb" }, p.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null),
           el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (!T2) return; const q = T2.pts.splice(i, 1)[0]; if (q && q.f) N.figDel(q.f); if (!T2.pts.length) delete S2.subs[s].topics[t]; N.save(S2); lib(); say("Hata diya. PDF mein badlav ke liye 'PDF dobara banao' dabao."); } }))));
@@ -152,7 +172,7 @@
     if (A) { const b = el("label", { class: "hint" }); const c = el("input", { type: "checkbox" }); try { c.checked = !!(JSON.parse(A.status()).on); } catch (e) { c.checked = true; } c.onchange = () => A.setOn(c.checked); b.append(c, " Instagram mein 📚 bubble dikhao"); v.append(b); }
   }
   drawShots(); tab(isOv ? "cap" : "lib");
-  if (isOv) N.draftLoad().then(items => { if (items.length && !draft) { draft = { items }; drawDraft(); say("Pichhle notes abhi save nahi hue the. Dekho aur 💾 Save dabao."); } });
+  N.draftLoad().then(items => { if (items.length && !draft) { draft = { items }; drawDraft(); say("Pichhle notes abhi save nahi hue the. Dekho aur 💾 Save dabao."); } });
   if (isOv) N.capsLoad().then(r => { if (r.caps.length && !caps.length) { caps.push(...r.caps); thumbs.push(...r.caps.map((_, i) => r.thumbs[i] || null)); drawShots(); say(caps.length + " screen pehle se pakdi hui hain."); } });
 })();
 </script>

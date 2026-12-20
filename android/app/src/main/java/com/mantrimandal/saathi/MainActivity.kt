@@ -49,7 +49,8 @@ class MainActivity : Activity() {
                     val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
                     val t = p.acceptTypes?.firstOrNull { it.contains("/") } ?: "*/*"
                     i.type = t
-                    startActivityForResult(Intent.createChooser(i, "PDF chuno"), 41); true
+                    if (p.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    startActivityForResult(Intent.createChooser(i, if (t.startsWith("image")) "Photos chuno" else "PDF chuno"), 41); true
                 } catch (e: Exception) { picker = null; cb.onReceiveValue(null); false }
             }
         }

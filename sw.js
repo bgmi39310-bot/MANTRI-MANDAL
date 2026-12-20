@@ -1,10 +1,10 @@
 // sw.js: app ki files phone mein rakhta hai taaki net na ho tab bhi khule.
 // Naya version dena ho to neeche VERSION badlo, warna purana app dikhta rahega.
-const VERSION = "mm-v31";
+const VERSION = "mm-v33";
 const SHELL = [
   "./", "index.html", "mantri.css", "jawab.css", "manifest.json",
   "m-github.js", "m-ai.js", "m-chat.js", "m-build.js", "m-ghui.js", "m-sync.js", "app.js", "pro.js",
-  "jawab.js", "jawab-din.js", "diagram.js", "notes.js", "notes.html", "jawab-tools.js", "jawab-ui.js", "pwa.js", "overlay.html",
+  "jawab.js", "jawab-din.js", "diagram.js", "notes.js", "chapter.js", "notes.html", "jawab-tools.js", "jawab-ui.js", "pwa.js", "overlay.html",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
 ];
 const OFFLINE = `<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title>

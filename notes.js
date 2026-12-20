@@ -43,8 +43,8 @@
       }
       if (all.some(p => p.k !== "tbl" && isDup(p.t, x))) { dup.push({ s, x }); continue; }
       const T = sub.topics[tn] || (sub.topics[tn] = { pts: [] });
-      if (k === "sum") { if (T.pts.some(p => p.k === "sum")) { dup.push({ s, x }); continue; } T.pts.unshift({ k, t: x, f: "", d: today || ymd() }); sub.upd = today || ymd(); added.push({ s, tp: tn, k, x }); continue; }
-      T.pts.push(Object.assign({ k, t: x, f: it.f || "", d: today || ymd() }, it.ai ? { ai: 1 } : {}, it.ex ? { ex: 1 } : {}, k === "dg" ? { dg: it.d } : {})); sub.upd = today || ymd();
+      if (k === "sum") { if (T.pts.some(p => p.k === "sum" && (p.h || "") === (it.h || ""))) { dup.push({ s, x }); continue; } const rec = Object.assign({ k, t: x, f: "", d: today || ymd() }, it.h ? { h: it.h } : {}); if (it.h) T.pts.push(rec); else T.pts.unshift(rec); sub.upd = today || ymd(); added.push({ s, tp: tn, k, x }); continue; }
+      T.pts.push(Object.assign({ k, t: x, f: it.f || "", d: today || ymd() }, it.ai ? { ai: 1 } : {}, it.ex ? { ex: 1 } : {}, k === "dg" ? { dg: it.d } : {}, it.h ? { h: it.h } : {}, it.vf ? { vf: 1 } : {}, it.u ? { u: 1 } : {})); sub.upd = today || ymd();
       added.push({ s, tp: tn, k, x });
     }
     for (const s of Object.keys(S.subs)) if (!Object.keys(S.subs[s].topics).length && !S.subs[s].uri) delete S.subs[s];
@@ -59,19 +59,7 @@
     }
     return out;
   }
-  const NSYS = "Tum competitive exam ke senior teacher aur notes-lekhak ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…); ek hi reel/topic ke kai screenshot lagataar aa sakte hain. Tumhara kaam sirf screenshot copy karna NAHI hai: tumhe un par 360° NOTES banane hain, itne poore ki vidyarthi ye padhkar poora topic taiyaar kar sake, bina reel dekhe.\n" +
-    "KAISE SOCHO (is kram mein):\n" +
-    "1) Har screenshot poora padho (chhota text, caption, subtitle, table, naqsha, diagram) aur tay karo ki topic kaun sa hai (exam ke standard naam se, jaise 'विटामिन', 'सिंधु घाटी सभ्यता', 'त्रिभुज के गुण'). Ek topic ke screenshot jodkar ek hi tp do; alag topic/lesson ko HAMESHA alag tp (kabhi mix mat karo). Har lesson ki alag PDF banti hai, isliye tp ek saaf, standard lesson-naam ho (jaise 'विटामिन', 'सिंधु घाटी सभ्यता'), lamba vaakya nahi. Har item ek hi lesson ka ho.\n" +
-    "2) Socho: is topic par exam ke hisaab se poore notes mein kya-kya hona chahiye (parichay/paribhasha, prakar, mukhya tathya aur aankde, karan-prabhav, udaharan, apwad, formula/niyam, exam mein poochhi jaane wali baatein, trick, nichod). Screenshot mein jo hai wo SAB likho (kuch na chhodo), phir jo zaroori hissa screenshot mein nahi hai use apne pakke gyaan se poora karo.\n" +
-    "3) Items ko samajhne ke kram mein likho: sum → mukhya points (kram se) → table → diagram → trick → nichod. Alag frames mein dohraayi line ek baar; adhura vaakya agle screenshot se poora.\n" +
-    "4) Jahan diagram/naqsha/aakriti se baat ekdam saaf hoti ho (process, chakra, kram, vargikaran, parat, samay-rekha, tulna, bhoogol ki sthiti, maths ki aakriti), wahan diagram zaroor banao.\n" +
-    "Har item mein: s = subject (inme se ek: " + SUBJ.join(", ") + "); tp = topic ka naam; k = prakar:\n" +
-    "- 'sum': topic ka 'सार', 2-3 line: ye kya hai, kyun zaroori. Har topic ka ek, sabse pehle.\n" +
-    "- 'point': ek poora note-point (1-3 line). Screenshot ki har baat alag point. Jahan zaroori ho ek chhoti line mein 'kyun/matlab' bhi samjhao, saral Hindi mein. Jo point screenshot mein NAHI tha aur tumne poora karne ke liye jodha, usme ex = true likho (kam se kam 5-10 aise points jab topic adhura ho). Sirf pakka, sahi gyaan; shaky ya andaza kabhi nahi.\n" +
-    "- 'tbl': table/list (kai column). x = shirshak, r = [[header..],[row..],..]; text mein likho, har cell chhota. Screenshot ke table ki saari rows likho; zarurat ho to aur rows jodo.\n" +
-    "- 'dg': tumhara banaya DIAGRAM. x = Hindi mein 1-2 line: ye diagram kya dikhata hai aur ise kaise padhein. d = spec (neeche). Ek topic mein 1-3 diagram, sirf jahan sach mein madad karein; har label chhota aur shuddh Hindi.\n" +
-    "- 'trick': yaad rakhne/sawal hal karne ki trick. Screen par ho to wahi; warna koi mashhoor pakki trick ho to (ai = true).\n" +
-    "- 'fig': screenshot ka asli naqsha/tasveer (map jaisa kuch jo hum bana nahi sakte): x = caption, i = screenshot ka number (0 se), b = [x,y,w,h] 0 se 1 ke bhaag mein (crop). Map ki baat 'point' mein bhi likho. Map screenshot mein na ho to map ki jagah koi 'fig' mat banao; sthiti 'point' aur 'tbl' mein likho.\n" +
+  const DGSPEC =
     "DIAGRAM SPEC d (sirf ye prakar, JSON; text Hindi): " +
     "{t:'flow',h:'shirshak',n:['charan1','charan2',..]} (kram/prakriya, 2-8) | " +
     "{t:'cycle',h:'..',m:'beech ka shabd',n:[..3-8]} (chakra, jaise jal chakra) | " +
@@ -81,12 +69,28 @@
     "{t:'pyr',h:'..',n:['shikhar','..','aadhar']} (pyramid, jaise khadya pyramid) | " +
     "{t:'venn',h:'..',s:['A','B'],i:['sirf A','sirf B','dono']} ya 3 samuh ke liye i mein 7 text [A,B,C,AB,BC,AC,ABC] | " +
     "{t:'pie',h:'..',v:[['naam',sankhya],..],u:'ikai'} | {t:'bar',h:'..',v:[['naam',sankhya],..],u:'ikai'} (sirf pakke aankde) | " +
-    "{t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n" +
-    "BHASHA: reel English/Hinglish ho tab bhi notes Hindi medium ke vidyarthi ke liye shuddh Hindi (Devanagari) mein: matlab ka anuvaad, Roman mein transliterate nahi. Mukhya paribhashik shabd ke saath bracket mein English, jaise 'प्रकाश संश्लेषण (Photosynthesis)'. Vyakti/jagah/sanstha ke naam aur formula jaise ke taise. Sirf 'English' subject mein English example English mein rakho, matlab/niyam Hindi mein.\n" +
+    "{t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
+  const LANGR =
+    "BHASHA: reel English/Hinglish ho tab bhi notes Hindi medium ke vidyarthi ke liye shuddh Hindi (Devanagari) mein: matlab ka anuvaad, Roman mein transliterate nahi. Mukhya paribhashik shabd ke saath bracket mein English, jaise 'प्रकाश संश्लेषण (Photosynthesis)'. Vyakti/jagah/sanstha ke naam aur formula jaise ke taise. Sirf 'English' subject mein English example English mein rakho, matlab/niyam Hindi mein.\n";
+  const NSYS = "Tum competitive exam ke senior teacher aur notes-lekhak ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…); ek hi reel/topic ke kai screenshot lagataar aa sakte hain. Tumhara kaam sirf screenshot copy karna NAHI hai: tumhe un par 360° NOTES banane hain, itne poore ki vidyarthi ye padhkar poora topic taiyaar kar sake, bina reel dekhe.\n" +
+    "KAISE SOCHO (is kram mein):\n" +
+    "1) Har screenshot poora padho (chhota text, caption, subtitle, table, naqsha, diagram) aur tay karo ki topic kaun sa hai (exam ke standard naam se, jaise 'विटामिन', 'सिंधु घाटी सभ्यता', 'त्रिभुज के गुण'). Ek topic ke screenshot jodkar ek hi tp do; alag topic/lesson ko HAMESHA alag tp (kabhi mix mat karo). Har lesson ki alag PDF banti hai, isliye tp ek saaf, standard lesson-naam ho (jaise 'विटामिन', 'सिंधु घाटी सभ्यता'), lamba vaakya nahi. Har item ek hi lesson ka ho.\n" +
+    "2) Socho: is topic par exam ke hisaab se poore notes mein kya-kya hona chahiye (parichay/paribhasha, prakar, mukhya tathya aur aankde, karan-prabhav, udaharan, apwad, formula/niyam, exam mein poochhi jaane wali baatein, trick, nichod). Screenshot mein jo hai wo SAB likho (kuch na chhodo), phir jo zaroori hissa screenshot mein nahi hai use apne pakke gyaan se poora karo.\n" +
+    "3) Items ko samajhne ke kram mein likho: sum → mukhya points (kram se) → table → diagram → trick → nichod. Alag frames mein dohraayi line ek baar; adhura vaakya agle screenshot se poora.\n" +
+    "4) DIAGRAM ZAROORI HAI: agar topic mein koi aakriti (tribhuj, aayat, vritt, belan, shanku, ghan, gola…), prakriya, chakra, kram, vargikaran, parat, samay-rekha ya tulna hai to uska diagram (k = dg) banao. Maths ke topic mein har aakriti/formula ke saath uski aakriti (geo) zaroor, label ke saath. Bina diagram ke aise topic ke notes adhure maane jayenge; kam se kam ek diagram har aise topic mein.\n" +
+    "Har item mein: s = subject (inme se ek: " + SUBJ.join(", ") + "); tp = topic ka naam; k = prakar:\n" +
+    "- 'sum': topic ka 'सार', 2-3 line: ye kya hai, kyun zaroori. Har topic ka ek, sabse pehle.\n" +
+    "- 'point': ek poora note-point (1-3 line). Screenshot ki har baat alag point. Jahan zaroori ho ek chhoti line mein 'kyun/matlab' bhi samjhao, saral Hindi mein. Jo point screenshot mein NAHI tha aur tumne poora karne ke liye jodha, usme ex = true likho (kam se kam 5-10 aise points jab topic adhura ho). Sirf pakka, sahi gyaan; shaky ya andaza kabhi nahi.\n" +
+    "- 'tbl': table/list (kai column). x = shirshak, r = [[header..],[row..],..]; text mein likho, har cell chhota. Screenshot ke table ki saari rows likho; zarurat ho to aur rows jodo.\n" +
+    "- 'dg': tumhara banaya DIAGRAM. x = Hindi mein 1-2 line: ye diagram kya dikhata hai aur ise kaise padhein. d = spec (neeche). Ek topic mein 1-3 diagram, sirf jahan sach mein madad karein; har label chhota aur shuddh Hindi.\n" +
+    "- 'trick': yaad rakhne/sawal hal karne ki trick. Screen par ho to wahi; warna koi mashhoor pakki trick ho to (ai = true).\n" +
+    "- 'fig': screenshot ka asli naqsha/tasveer (map jaisa kuch jo hum bana nahi sakte): x = caption, i = screenshot ka number (0 se), b = [x,y,w,h] 0 se 1 ke bhaag mein (crop). Map ki baat 'point' mein bhi likho. Map screenshot mein na ho to map ki jagah koi 'fig' mat banao; sthiti 'point' aur 'tbl' mein likho.\n" +
+    DGSPEC +
+    LANGR +
     "Sirf pakki, sahi baat likho; kisi aankde/tareekh par bharosa na ho to use mat likho. Instagram ka interface, username, like/comment, timepass caption, ad chhodo. Padhai ki cheez na ho to items khaali rakho aur skip mein ek line likho.\n" +
     "'Pehle se save' list di gayi hai: jo baat (ya table ki row) usme pehle se hai use dobara mat likho; topic ka naam list mein ho to wahi tp use karo. Sirf ek JSON do: {\"items\":[{\"s\":\"Biology\",\"tp\":\"..\",\"k\":\"sum\",\"x\":\"..\"},{\"s\":\"..\",\"tp\":\"..\",\"k\":\"point\",\"x\":\"..\",\"ex\":true},{\"s\":\"..\",\"tp\":\"..\",\"k\":\"dg\",\"x\":\"..\",\"d\":{\"t\":\"flow\",\"n\":[\"..\",\"..\"]}}],\"skip\":\"\"}";
   const cleanRows = r => { const rows = (Array.isArray(r) ? r : []).slice(0, 40).map(x => (Array.isArray(x) ? x : []).slice(0, 6).map(c => norm(c).slice(0, 70))).filter(x => x.some(Boolean)); const w = Math.max(0, ...rows.map(x => x.length)); return rows.length >= 2 && w >= 2 ? rows.map(x => Array.from({ length: w }, (_, i) => x[i] || "")) : []; };
-  const KINDS = ["point", "trick", "fig", "tbl", "sum", "dg"];
+  const KINDS = ["point", "trick", "fig", "tbl", "sum", "dg", "eg"];
   const DG = () => root.mmDiagram;
   function parseAI(raw, nImg) {
     const s = String(raw || ""), a = s.indexOf("{"), b = s.lastIndexOf("}"); let j = null;
@@ -96,6 +100,8 @@
     const items = (Array.isArray(j.items) ? j.items : []).slice(0, 120).map(i => {
       const k = KINDS.includes(i && i.k) ? i.k : "point", o = { s: canonSubj(i && i.s), tp: norm(i && i.tp).slice(0, 60), k, x: norm(i && i.x).slice(0, 600) };
       if (k === "trick" && i.ai === true) o.ai = true;
+      if (norm(i && i.h)) o.h = norm(i.h).slice(0, 60);
+      if (k === "eg") { o.e = norm(i.e).slice(0, 160); o.av = norm(i.a != null ? i.a : i.av).slice(0, 40); o.ex = true; }
       if (i.ex === true && (k === "point" || k === "trick")) o.ex = true;          // screenshot ke bahar se AI ne poora karne ko jodi baat
       if (k === "dg") { o.d = DG() && DG().clean(i.d); if (!o.d) return null; if (!o.x) o.x = o.d.h || "चित्र"; }
       if (k === "tbl") { o.r = cleanRows(i.r); if (!o.r.length) return null; if (!o.x) o.x = o.r[0].filter(Boolean).join(" / "); }
@@ -174,8 +180,14 @@
     for (const [tn, T] of Object.entries(sub.topics)) {
       need(110); g.fillStyle = "#eceaff"; g.fillRect(M - 14, y, PW - 2 * M + 28, 56); g.fillStyle = "#2a2470"; g.font = "bold 34px " + FONT; g.fillText(tn, M, y + 40); y += 84;
       if (T.pts.some(q => q.ex)) { need(40); g.fillStyle = "#1a5fb4"; g.font = "italic 22px " + FONT; g.fillText("नीले अक्षर: स्क्रीनशॉट के अलावा AI द्वारा जोड़े गए पूरक बिंदु", M, y); y += 34; }
-      let num = 0;
+      let num = 0, lastH = "";
       for (const p of T.pts) {
+        if (p.h && p.h !== lastH) { lastH = p.h; need(90); g.fillStyle = "#2a2470"; g.font = "bold 30px " + FONT; g.fillText("▸ " + p.h, M, y + 10); g.strokeStyle = "#cfcbe8"; g.lineWidth = 2; g.beginPath(); g.moveTo(M, y + 22); g.lineTo(PW - M, y + 22); g.stroke(); y += 58; num = 0; }
+        if (p.k === "eg") {
+          g.font = "27px " + FONT; const ls = wrap(g, p.t, PW - 2 * M - 20), hh = ls.length * 40 + 56; need(hh + 20);
+          g.fillStyle = "#eefbf2"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, hh); g.fillStyle = "#1f7a4d"; g.font = "bold 24px " + FONT; g.fillText(p.vf ? "उदाहरण ✔ (गणना जाँची गई)" : "उदाहरण (गणना जाँची नहीं)", M, y);
+          g.font = "27px " + FONT; g.fillStyle = "#1a5fb4"; ls.forEach((l, i) => g.fillText(l, M, y + 40 + i * 40)); y += hh + 6; continue;
+        }
         if (p.k === "fig") {
           const src = p.f ? await figGet(p.f) : ""; if (!src) continue;
           const im = await load_(src), maxW = PW - 2 * M, sc = Math.min(maxW / im.width, 760 / im.height, 1.4), w = im.width * sc, h = im.height * sc;
@@ -206,7 +218,7 @@
           g.fillStyle = "#eef6ff"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, hh); g.fillStyle = "#1a5fb4"; g.font = "bold 24px " + FONT; g.fillText("सार", M, y);
           g.font = "27px " + FONT; g.fillStyle = "#222"; ls.forEach((l, i) => g.fillText(l, M, y + 40 + i * 40)); y += hh; continue;
         }
-        const trick = p.k === "trick"; g.font = "28px " + FONT; const lines = wrap(g, p.t, PW - 2 * M - (trick ? 70 : 52)), h = lines.length * 42;
+        const trick = p.k === "trick"; g.font = "28px " + FONT; const lines = wrap(g, p.t + (p.u ? " (?)" : ""), PW - 2 * M - (trick ? 70 : 52)), h = lines.length * 42;
         need(h + 40);
         if (trick) { g.fillStyle = "#fff6d6"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, h + 24); g.fillStyle = "#b26a00"; g.font = "bold 24px " + FONT; g.fillText(p.ai ? "TRICK (AI)" : "TRICK", M, y); g.font = "28px " + FONT; }
         else { g.fillStyle = "#2a2470"; g.font = "bold 26px " + FONT; g.fillText(String(++num) + ".", M, y); g.font = "28px " + FONT; }
@@ -242,6 +254,35 @@
     throw new Error(last);
   }
   // 1) sab screenshots se notes ka DRAFT (AI ek call): items + nakshe crop. Abhi save nahi hota; dikhakar poochha jaata hai
+  // AI ne maths ki aakriti ka diagram na banaya ho to standard aakriti khud jodo (formula wahi jo har kitab mein hai)
+  const SHAPE_KW = [["tri", /त्रिभुज|triangle/i], ["rect", /आयत|वर्ग|चतुर्भुज|rectangle|square/i], ["circle", /वृत्त|परिधि|त्रिज्या|व्यास|circle/i], ["cyl", /बेलन|cylinder/i], ["cone", /शंकु|cone/i], ["cube", /घनाभ|cube|(^|[\s,।(])घन([\s,।)]|$)/i], ["sphere", /गोला|गोले|sphere/i]];
+  const SHAPE_STD = {
+    tri: { d: { t: "geo", s: "tri", rt: true, h: "समकोण त्रिभुज", l: { a: "a (लंब)", b: "b (कर्ण)", c: "c (आधार)" } }, x: "समकोण त्रिभुज: आधार c, लंब a, कर्ण b सबसे लंबी भुजा। पाइथागोरस: a² + c² = b²; क्षेत्रफल = ½ × आधार × लंब।" },
+    rect: { d: { t: "geo", s: "rect", h: "आयत", l: { l: "l (लंबाई)", w: "b (चौड़ाई)", d: "d (विकर्ण)" } }, x: "आयत: क्षेत्रफल = l × b, परिमाप = 2(l + b), विकर्ण d = √(l² + b²)।" },
+    circle: { d: { t: "geo", s: "circle", h: "वृत्त", l: { r: "r (त्रिज्या)", d: "d = 2r (व्यास)", ch: "जीवा" } }, x: "वृत्त: परिधि = 2πr, क्षेत्रफल = πr², व्यास d = 2r। जीवा वृत्त के दो बिंदुओं को जोड़ती है।" },
+    cyl: { d: { t: "geo", s: "cyl", h: "बेलन", l: { r: "r", h: "h" } }, x: "बेलन: वक्र पृष्ठ = 2πrh, कुल पृष्ठ = 2πr(r + h), आयतन = πr²h।" },
+    cone: { d: { t: "geo", s: "cone", h: "शंकु", l: { r: "r", h: "h", l: "l (तिरछी ऊँचाई)" } }, x: "शंकु: l = √(r² + h²), वक्र पृष्ठ = πrl, कुल पृष्ठ = πr(r + l), आयतन = ⅓πr²h।" },
+    cube: { d: { t: "geo", s: "cube", h: "घन", l: { a: "a" } }, x: "घन: आयतन = a³, कुल पृष्ठ = 6a², विकर्ण = a√3।" },
+    sphere: { d: { t: "geo", s: "sphere", h: "गोला", l: { r: "r" } }, x: "गोला: आयतन = ⁴⁄₃πr³, पृष्ठ = 4πr²।" }
+  };
+  function autoDiagrams(items) {
+    const groups = new Map();
+    items.forEach((it, i) => { const key = canonSubj(it.s) + "\u0001" + (it.tp || ""); (groups.get(key) || groups.set(key, []).get(key)).push(i); });
+    const add = [];
+    for (const [key, idxs] of groups) {
+      if (key.split("\u0001")[0] !== "Maths") continue;
+      const txt = idxs.map(i => (items[i].tp || "") + " " + (items[i].x || "") + " " + (items[i].h || "")).join(" "), have = new Set(idxs.filter(i => items[i].k === "dg" && items[i].d && items[i].d.s).map(i => items[i].d.s));
+      let n = 0;
+      for (const [sh, re] of SHAPE_KW) {
+        if (n >= 3 || have.has(sh) || !re.test(txt)) continue;
+        const f = SHAPE_STD[sh], d = DG() && DG().clean(f.d); if (!d) continue;
+        add.push({ at: idxs[idxs.length - 1], it: { s: items[idxs[0]].s, tp: items[idxs[0]].tp, k: "dg", x: f.x, d } }); n++;
+      }
+    }
+    if (!add.length) return items;
+    const out = items.slice(); add.sort((a, b) => b.at - a.at).forEach(a => out.splice(a.at + 1, 0, a.it));
+    return out;
+  }
   async function draftNotes(shots, hooks) {
     hooks = hooks || {}; const say = hooks.say || (() => {});
     say("🤖 AI padh raha hai (" + shots.length + " screen)…");
@@ -252,7 +293,7 @@
       if (it.k === "fig") { try { const id = "f" + Date.now().toString(36) + items.length; await figPut(id, await cropFig(shots[it.i], it.b)); it.f = id; } catch (e) { continue; } delete it.i; delete it.b; }
       items.push(it);
     }
-    return { items, skip: r.skip };
+    return { items: autoDiagrams(items), skip: r.skip };
   }
   // draft ke har item ke liye: naya hai ya pehle se save (clone par ek-ek karke judkar dekhte hain)
   function tagDraft(items) {
@@ -284,5 +325,5 @@
     const d = await draftNotes(shots, hooks), r = await saveNotes(d.items, hooks); r.skip = d.skip; return r;
   }
 
-  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, lessonFile, buildLesson, makeNotes, draftNotes, saveNotes, tagDraft, draftSave, draftLoad, draftDiscard, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, capsSave, capsLoad, cleanRows, b64ToBytes, bytesToB64, NSYS, KEY };
+  root.mmNotes = { SUBJ, canonSubj, isDup, sameTopic, merge, indexText, parseAI, makePdf, buildPdf, lessonFile, buildLesson, makeNotes, draftNotes, saveNotes, tagDraft, draftSave, draftLoad, draftDiscard, load, save, fresh, figGet, figDel, figPut, cropFig, thumb, sameShot, capsSave, capsLoad, cleanRows, autoDiagrams, askImages, keys, indexText, DGSPEC, LANGR, b64ToBytes, bytesToB64, NSYS, KEY };
 })(typeof window !== "undefined" ? window : globalThis);
