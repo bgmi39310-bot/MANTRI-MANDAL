@@ -298,3 +298,10 @@ test("Hindi jaanch: Roman (Hinglish) sawal pakde jaate hain, Hindi/formula wale 
   const raw = JSON.stringify(Array.from({ length: 28 }, (_, i) => ({ q: "प्रश्न " + i, o: ["क", "ख", "ग", "घ"], a: 1, t: "x" })));
   assert.equal(M.parseQs(raw, ["x"], 0).length, 28);        // pehle 15 par kat jaata tha
 });
+
+test("360 revision: jawab padhna, kharab entries chhodna, sawal-text mein vidyarthi ka jawab", () => {
+  const raw = "```json\n" + JSON.stringify([{ n: 1, c: "अवधारणा", w: ["a", "b", "c", "d", "e"], f: ["तथ्य"], t: "ट्रिक", g: "वजह", v: ["सवाल"] }, { n: 9, c: "बाहर" }, { n: 0 }, "x"]) + "\n```";
+  const r = M.parseRev(raw, 3); assert.deepEqual(Object.keys(r), ["1"]); assert.equal(r[1].w.length, 4);
+  const qs = [{ t: "a", q: "प्र0", o: ["1", "2", "3", "4"], a: 0 }, { t: "b", q: "प्र1", o: ["1", "2", "3", "4"], a: 2 }];
+  const t = M.revText(qs, { 1: 3 }, [0, 1]); assert.match(t, /Sawal 1 .*\nOptions.*\nSahi: 2\) 3\nVidyarthi ne chuna: 3\) 4/); assert.match(t, /Vidyarthi ne chuna: kuch nahi/);
+});

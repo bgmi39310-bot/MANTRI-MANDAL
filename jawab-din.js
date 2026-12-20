@@ -608,6 +608,20 @@
     return pool.slice(0, cfg.k);
   }
   // Hindi (Devanagari) sawal? Roman (Hinglish) mein likha ho to Latin akshar zyada honge. English subject ko chhoot.
+  // 360° revision: ek sawal ke bahane poora topic. Kam API call: galat sawal ek saath, ya ek sawal alag se
+  const RSYS = "Tum competitive exam ke senior teacher ho. Neeche test ke sawal hain (sahi jawab aur vidyarthi ne jo chuna wo diya hai). Har sawal ka 360° revision likho taaki is topic par aage koi bhi sawal aaye to vidyarthi kar sake. Sab shuddh Hindi (Devanagari) mein; English naam/formula/aankde jaise ke taise. Har sawal ke liye JSON object: {\"n\":sawal ka number,\"c\":\"concept: ye topic kya hai, 3-4 line mein saaf samjhao\",\"w\":[\"option 1 par 1 line: sahi kyun/galat kyun\",\"option 2…\",\"option 3…\",\"option 4…\"],\"f\":[\"isi topic ke 3-5 judne wale zaroori tathya jo exam mein aa sakte hain\"],\"t\":\"yaad rakhne ki ek chhoti trick ya sutra\",\"g\":\"vidyarthi ne galat chuna to uski galti ki wajah ek line mein (sahi chuna to khaali)\",\"v\":[\"isi concept par exam mein aane wale 2 alag tarah ke sawal (sirf sawal, jawab ke saath ek line mein)\"]}. Sirf pakki, sahi jaankari likho; kisi tathya par bharosa na ho to use mat likho. Sirf ek JSON array do, har n ke liye ek.";
+  function parseRev(raw, nmax) {
+    const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = [];
+    if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = []; } }
+    const out = {}, L = (v, n, m) => (Array.isArray(v) ? v : []).slice(0, n).map(x => norm(x).slice(0, m)).filter(Boolean);
+    for (const x of Array.isArray(arr) ? arr : []) {
+      if (!x || !Number.isInteger(x.n) || x.n < 0 || x.n >= nmax) continue;
+      const r = { c: norm(x.c).slice(0, 700), w: L(x.w, 4, 220), f: L(x.f, 6, 260), t: norm(x.t).slice(0, 220), g: norm(x.g).slice(0, 220), v: L(x.v, 3, 300) };
+      if (r.c || r.f.length) out[x.n] = r;
+    }
+    return out;
+  }
+  function revText(qs, picks, idxs) { return idxs.map(i => { const q = qs[i]; return "Sawal " + i + " (topic: " + q.t + "): " + q.q + "\nOptions: " + q.o.map((o, k) => k + ") " + o).join(" | ") + "\nSahi: " + q.a + ") " + q.o[q.a] + "\nVidyarthi ne chuna: " + (picks[i] === undefined || picks[i] < 0 ? "kuch nahi" : picks[i] + ") " + q.o[picks[i]]); }).join("\n\n"); }
   const isHi = q => { const t = String(q && q.q || ""), dv = (t.match(/[\u0900-\u097F]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return dv >= 8 && dv >= la * 1.2; };
   const HSYS = "Neeche JSON mein sawal Hinglish/Roman ya English mein hain. Har sawal ko shuddh Hindi (Devanagari) mein likho: sawal (q), options (o), vyakhya (e). Jawab ka number (a), aankde, aur sawal ka matlab bilkul wahi rahe. Formula mein √, ², ×, ÷, π likho. Wahi JSON array wapas do, wahi keys.";
   const VSYS = "Tum sawal jaanchne wale ho. Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
@@ -683,8 +697,39 @@
         for (const [t, b] of Object.entries(r.by)) w.append(h("div", { class: "hint", text: (b.c / b.t >= 0.8 ? "💪 " : b.c / b.t < 0.5 ? "⚠️ " : "🙂 ") + t + ": " + b.c + "/" + b.t + " · ab level " + LV[lvl(D, t)] }));
         for (const u of (r.up || [])) w.append(h("p", { class: "hint", text: (u.to > u.from ? "📈 " : "📉 ") + u.t + ": " + LV[u.from] + " → " + LV[u.to] + " (agla test " + (u.to > u.from ? "thoda kathin" : "thoda aasaan") + ")" }));
         for (const f of r.flags) w.append(h("p", { class: f.k === "kam" ? "ban danger" : "hint", text: (f.k === "kam" ? "🔎 " : f.k === "ok" ? "👍 " : "✅ ") + f.m }));
-        qz.qs.forEach((q, i) => { const ok = qz.picks[i] === q.a; w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (ok ? "✅ " : "❌ ") + q.q }), q.f ? figDom(figNode(q.f)) : null, h("div", { class: "hint", text: "सही: " + q.o[q.a] + (q.e ? " · " + q.e : "") }))); });
-        w.append(h("div", { class: "js-bar" }, btn("🔁 Ek aur test", "main", () => { qz = null; startTest(); }), btn("📝 Galat sawal Notebook mein", "ghost", () => { const wrong = qz.qs.map((q, i) => ({ q, i })).filter(x => qz.picks[x.i] !== x.q.a); if (window.mmTools) wrong.forEach(x => window.mmTools.addNote(x.q.q + "\nSahi: " + x.q.o[x.q.a] + (x.q.e ? "\n" + x.q.e : ""), x.q.t, "Galti")); toast(wrong.length + " sawal Notebook mein."); }), btn("Band karo", "ghost", () => { qz = null; draw(); })));
+        qz.rv = qz.rv || {};
+        const nWrong = qz.qs.filter((q, i) => qz.picks[i] !== q.a).length;
+        async function reviseGo(idxs) {
+          const need_ = idxs.filter(i => !qz.rv[i]); if (!need_.length) return;
+          if (typeof ask !== "function" || (typeof hasAnyAiKey === "function" && !hasAnyAiKey())) { toast("Settings mein ek AI key daalo."); return; }
+          qz.rvBusy = true; qz.rvMsg = ""; draw();
+          try {
+            for (let k = 0; k < need_.length; k += 8) {                  // ek call mein 8 tak
+              const part = need_.slice(k, k + 8), got = parseRev(await ask(RSYS, revText(qz.qs, qz.picks, part) + "\n\nSirf JSON array.", true), qz.qs.length);
+              for (const i of part) if (got[i]) qz.rv[i] = got[i];
+            }
+            if (need_.some(i => !qz.rv[i])) qz.rvMsg = "⚠️ Kuch sawalon ka revision nahi aaya. Dobara dabao.";
+          } catch (e) { qz.rvMsg = "⚠️ " + (e.message || "revision nahi bana"); }
+          qz.rvBusy = false; draw();
+        }
+        if (nWrong) w.append(h("div", { class: "js-bar" }, btn(qz.rvBusy ? "⏳ Revision ban raha hai…" : "🔎 Galat sawalon ka 360° revision (" + nWrong + ", ek call)", "main", () => reviseGo(qz.qs.map((q, i) => i).filter(i => qz.picks[i] !== qz.qs[i].a)), qz.rvBusy ? { disabled: "" } : null), btn(qz.onlyWrong ? "Saare sawal dikhao" : "Sirf galat dikhao", "ghost", () => { qz.onlyWrong = !qz.onlyWrong; draw(); })));
+        if (qz.rvMsg) w.append(h("p", { class: "ban danger", text: qz.rvMsg }));
+        qz.qs.forEach((q, i) => {
+          const ok = qz.picks[i] === q.a; if (qz.onlyWrong && ok) return;
+          const pk = qz.picks[i], r = qz.rv[i];
+          w.append(h("div", { class: "js-item", style: "display:block;white-space:pre-wrap" }, h("b", { text: (ok ? "✅ " : "❌ ") + (i + 1) + ". " + q.q }), q.f ? figDom(figNode(q.f)) : null,
+            h("div", { class: "hint", text: "सही: " + q.o[q.a] + (!ok && pk >= 0 && q.o[pk] ? "\nआपका जवाब: " + q.o[pk] : !ok ? "\nआपने जवाब नहीं दिया" : "") + (q.e ? "\n" + q.e : "") }),
+            r ? h("div", { style: "margin-top:8px;padding:8px;border-radius:10px;background:var(--soft)" },
+              h("b", { text: "🔎 360° revision" }),
+              r.g ? h("div", { style: "color:#b45309", text: "❗ गलती की वजह: " + r.g }) : null,
+              r.c ? h("div", { text: "📖 " + r.c }) : null,
+              r.w.length ? h("div", { text: "विकल्प:\n" + r.w.map((x, k) => (k === q.a ? "✅ " : "✖ ") + x).join("\n") }) : null,
+              r.f.length ? h("div", { text: "📌 जुड़े तथ्य:\n" + r.f.map(x => "• " + x).join("\n") }) : null,
+              r.t ? h("div", { text: "💡 याद रखने की ट्रिक: " + r.t }) : null,
+              r.v.length ? h("div", { text: "🔁 ऐसे सवाल भी आ सकते हैं:\n" + r.v.map(x => "• " + x).join("\n") }) : null) : null,
+            !r ? h("div", { class: "js-bar" }, btn(qz.rvBusy ? "⏳…" : "🔎 360° revision", "ghost", () => reviseGo([i]), qz.rvBusy ? { disabled: "" } : null)) : null));
+        });
+        w.append(h("div", { class: "js-bar" }, btn("🔁 Ek aur test", "main", () => { qz = null; startTest(); }), btn("📝 Galat sawal Notebook mein", "ghost", () => { const wrong = qz.qs.map((q, i) => ({ q, i })).filter(x => qz.picks[x.i] !== x.q.a); if (window.mmTools) wrong.forEach(x => window.mmTools.addNote(x.q.q + "\nSahi: " + x.q.o[x.q.a] + (x.q.e ? "\n" + x.q.e : "") + (qz.rv && qz.rv[x.i] ? "\n\n360° revision:\n" + qz.rv[x.i].c + (qz.rv[x.i].f.length ? "\n" + qz.rv[x.i].f.map(y => "• " + y).join("\n") : "") + (qz.rv[x.i].t ? "\nट्रिक: " + qz.rv[x.i].t : "") : ""), x.q.t, "Galti")); toast(wrong.length + " sawal Notebook mein."); }), btn("Band karo", "ghost", () => { qz = null; draw(); })));
         return w;
       }
       if (qz && qz.busy) { w.append(h("p", { text: "⏳ " + (qz.msg || "AI sawal bana raha hai…") })); return w; }
@@ -995,5 +1040,5 @@
   }
 
   window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh,
-    testCfg, isHi, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
+    testCfg, isHi, parseRev, revText, RSYS, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
 })();
