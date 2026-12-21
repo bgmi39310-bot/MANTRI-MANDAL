@@ -65,14 +65,18 @@
     ["पैंगोंग त्सो", "pangong|pangong tso|pangong lake|पैंगोंग झील", 33.7, 78.7], ["त्सोमोरिरी झील", "tso moriri|tsomoriri", 32.9, 78.3], ["चंद्रताल", "chandratal|chandra tal|चंद्रताल झील", 32.48, 77.62], ["हरिके झील", "harike|harike wetland|हरिके", 31.15, 74.95], ["नैनीताल झील", "nainital|naini lake|नैनीताल", 29.39, 79.45], ["भीमताल", "bhimtal|भीमताल झील", 29.35, 79.55], ["महाराणा प्रताप सागर (पोंग)", "pong dam|maharana pratap sagar|पोंग बाँध", 31.97, 76.07], ["गोबिंद सागर", "govind sagar|गोविंद सागर", 31.4, 76.45], ["रूपकुंड झील", "roopkund|rupkund|रूपकुंड", 30.26, 79.73], ["राजसमंद झील", "rajsamand", 25.07, 73.88], ["पिछोला झील", "pichola|lake pichola|उदयपुर झील", 24.57, 73.68], ["नक्की झील", "nakki|nakki lake|माउंट आबू झील", 24.59, 72.71], ["नल सरोवर", "nal sarovar|nal lake", 22.8, 72.0], ["हमीरसर झील", "hamirsar", 23.25, 69.67], ["इंदिरा सागर झील", "indira sagar lake|indira sagar", 22.2, 76.5], ["भोजताल", "bhojtal|upper lake|बड़ा तालाब भोपाल", 23.25, 77.37], ["लोनार झील", "lonar|lonar lake", 19.98, 76.51], ["उल्सूर झील", "ulsoor|ulsoor lake", 13.0, 77.62], ["हुसैन सागर", "hussain sagar|hussainsagar", 17.42, 78.47], ["कोलेरू झील", "kolleru|kolleru lake|कोल्लेरू", 16.65, 81.2], ["पुलिकट झील", "pulicat|pulicat lake", 13.67, 80.17], ["चेम्बरमबक्कम झील", "chembarambakkam", 13.0, 80.05], ["कोडाइकनाल झील", "kodaikanal|kodaikanal lake", 10.23, 77.49], ["वेम्बनाद झील", "vembanad|vembanad lake", 9.6, 76.4], ["अष्टमुडी झील", "ashtamudi|ashtamudi lake", 8.95, 76.6], ["चोलामू झील", "cholamu|cholamu lake", 28.0, 88.7], ["छांगू (त्सोंगो) झील", "tsomgo|tsongmo|changu lake|chhangu", 27.37, 88.76], ["लोकटक झील", "loktak|loktak lake", 24.5, 93.8], ["गोविंद बल्लभ पंत सागर", "govind ballabh pant sagar|rihand|रिहंद झील|गोविंद बल्लभ पंत सागर झील", 24.2, 83.0], ["दीपोर बील", "deepor beel|deepor|दीपोर", 26.13, 91.65], ["रेणुका झील", "renuka|renuka lake", 30.6, 77.45],
     ["भाखड़ा-नांगल बाँध", "bhakra|bhakra nangal|bhakra dam|भाखड़ा बाँध", 31.41, 76.43], ["हीराकुंड बाँध", "hirakud|hirakud dam|हीराकुड", 21.52, 83.87], ["सरदार सरोवर बाँध", "sardar sarovar|sardar sarovar dam", 21.83, 73.75], ["टिहरी बाँध", "tehri|tehri dam", 30.38, 78.48], ["नागार्जुन सागर बाँध", "nagarjuna sagar|nagarjunasagar", 16.57, 79.31], ["तुंगभद्रा बाँध", "tungabhadra dam", 15.26, 76.33], ["मेट्टूर बाँध", "mettur|mettur dam|stanley reservoir", 11.8, 77.8], ["कृष्णराज सागर बाँध", "krishnaraja sagara|krs|krs dam", 12.42, 76.57], ["श्रीशैलम बाँध", "srisailam|srisailam dam", 16.09, 78.9], ["ओंकारेश्वर बाँध", "omkareshwar|omkareshwar dam", 22.25, 76.15], ["गांधी सागर बाँध", "gandhi sagar|gandhi sagar dam", 24.7, 75.55], ["रिहंद बाँध", "rihand dam", 24.03, 83.0], ["मैथन बाँध", "maithon|maithon dam", 23.78, 86.8], ["पंचेत बाँध", "panchet|panchet dam", 23.65, 86.7], ["कोयना बाँध", "koyna|koyna dam", 17.4, 73.75], ["उकाई बाँध", "ukai|ukai dam", 21.25, 73.6], ["जायकवाड़ी बाँध", "jayakwadi|jayakwadi dam", 19.5, 75.37], ["फरक्का बैराज", "farakka|farakka barrage", 24.8, 87.9], ["कोसी बैराज", "kosi barrage|koshi barrage", 26.5, 87.0]
   ].forEach(r => P(r[0], r[1], r[2], r[3]));
-  const key = s => String(s == null ? "" : s).toLowerCase().replace(/[\s.\-_()'’]+/g, "");
-  const short = n => n.replace(/\(.*\)/, "").replace(/\s*(राष्ट्रीय उद्यान|परमाणु बिजलीघर|बंदरगाह|बाँध|झील|बैराज)\s*$/, "").trim();
+  // ----- Map Mitra / sprint ki soochi se: darre, shikhar, srot, sangam, rekhayein -----
+  [["बनिहाल दर्रा", "banihal|banihal pass|बनिहाल", 33.5, 75.2], ["काराकोरम दर्रा", "karakoram pass", 35.5, 77.8], ["बारालाचा ला", "bara lacha la|baralacha|bara lacha|बारालाचा दर्रा", 32.75, 77.42], ["नीति दर्रा", "niti pass|niti|नीति", 30.95, 79.88], ["लिपुलेख दर्रा", "lipulekh|lipulekh pass|लिपुलेख", 30.23, 81.03], ["जेलेप ला", "jelep la|jelepla|jelep|जेलेप दर्रा", 27.38, 88.87], ["सियाचिन ग्लेशियर", "siachen|siachen glacier|सियाचिन", 35.42, 77.1], ["सासेर कांगड़ी", "saser kangri|सासेर कांगरी", 34.87, 77.75], ["नंगा पर्वत", "nanga parbat|नंगा परबत", 35.24, 74.59], ["धौलागिरी", "dhaulagiri|धौलागिरि", 28.7, 83.49], ["नामचा बरवा", "namcha barwa|namcha barva|नामचा बरवा", 29.63, 95.05], ["कामेट", "kamet|कामेट शिखर", 30.92, 79.6], ["देवप्रयाग", "devprayag|dev prayag", 30.15, 78.6], ["गंगोत्री", "gangotri|gangotri glacier|गंगोत्री ग्लेशियर", 30.99, 78.94], ["यमुनोत्री", "yamunotri", 31.01, 78.46], ["अमरकंटक", "amarkantak", 22.67, 81.75], ["त्र्यंबकेश्वर", "trimbakeshwar|trimbak|त्र्यम्बकेश्वर", 19.93, 73.53], ["महाबलेश्वर", "mahabaleshwar|mahabaleshwar plateau", 17.92, 73.66], ["तलकावेरी", "talakaveri|talakaveri|talacauvery", 12.38, 75.49], ["मुलताई", "multai|mulatai", 21.77, 78.25], ["फरक्का", "farakka", 24.8, 87.9], ["पोर्ट ब्लेयर", "port blair", 11.62, 92.73], ["कवरत्ती", "kavaratti", 10.57, 72.64], ["इंदिरा प्वाइंट", "indira point|इंदिरा पॉइंट", 6.75, 93.83], ["कोहिमा", "kohima", 25.67, 94.1], ["गुरेज़", "gurez", 34.6, 74.8]].forEach(r => P(r[0], r[1], r[2], r[3]));
+  add("l", "कर्क रेखा (23½° उ.)", "tropic of cancer|कर्क रेखा|कर्क वृत्त", [[23.5, 67.5], [23.5, 98.2]]);
+  add("l", "82½° पूर्वी याम्योत्तर (मानक समय)", "standard meridian|82.5|82½|मानक याम्योत्तर|मानक देशांतर|मानक समय रेखा|ist meridian", [[6.0, 82.5], [35.5, 82.5]]);
+  const key = s => String(s == null ? "" : s).replace(/\u093C/g, "").toLowerCase().replace(/[\s.\-_()'’]+/g, "");
+  const short = n => n.replace(/\(.*\)/, "").replace(/\s*(राष्ट्रीय उद्यान|परमाणु बिजलीघर|बंदरगाह|बाँध|झील|बैराज|दर्रा)\s*$/, "").trim();
   const IDX = new Map(); L.forEach(f => { IDX.set(key(f.n), f); IDX.set(key(f.n.replace(/\(.*\)/, "")), f); { const sh = short(f.n); if (sh.length >= 3 && !IDX.has(key(sh))) IDX.set(key(sh), f); } f.a.forEach(a => { if (!IDX.has(key(a))) IDX.set(key(a), f); }); });
   const find = n => IDX.get(key(n)) || null;
   const names = () => L.map(f => f.n);
   // text mein jo jagah/nadi/parvat naam aaye unki soochi (Devanagari naam, shabd-seema ke saath)
-  const RX = L.flatMap(f => [f.n.replace(/\(.*\)/, "").trim(), short(f.n)].filter((n, i, a) => n.length >= 3 && a.indexOf(n) === i).map(n => ({ f, n }))).map(({ f, n }) => {  return { n: f.n, k: f.k, re: new RegExp("(?<![\\u0900-\\u097F])" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\u0900-\\u097F])") }; });
-  const scan = t => { const o = []; RX.forEach(r => { if (r.re.test(t) && !o.includes(r.n)) o.push(r.n); }); return o; };
+  const RX = L.flatMap(f => [f.n.replace(/\(.*\)/, "").trim(), short(f.n)].filter((n, i, a) => n.length >= 3 && a.indexOf(n) === i).map(n => ({ f, n }))).map(({ f, n }) => {  return { n: f.n, k: f.k, re: new RegExp("(?<![\\u0900-\\u097F])" + n.replace(/\u093C/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\u0900-\\u097F])") }; });
+  const scan = t => { t = String(t).replace(/\u093C/g, ""); const o = []; RX.forEach(r => { if (r.re.test(t) && !o.includes(r.n)) o.push(r.n); }); return o; };
   const NAMES_TXT = () => ["r", "m", "p"].map(k => L.filter(f => f.k === k).map(f => f.n).join(", ")).join(" || ");
 
   // ---------------- drawing ----------------
@@ -91,17 +95,22 @@
       for (const [dx, dy] of [[1, -1], [1, 1], [-1, -1], [-1, 1], [0, -1.6], [0, 1.6], [1.6, 0], [-1.6, 0], [2.2, -1.2], [-2.2, 1.2]]) {
         const cx = x + dx * (w / 2 + 8), cy = y + dy * (h / 2 + 6), b = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
         if (!inside(b) || hit(b)) continue; boxes.push(b);
-        g.fillStyle = "rgba(255,255,255,.82)"; g.fillRect(b[0], b[1], w, h); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, cx, cy); return;
+        g.fillStyle = "rgba(255,255,255,.82)"; g.fillRect(b[0], b[1], w, h); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, cx, cy); return true;
       }
+      return false;
     };
+    const legend = [];
     const sea = [["अरब सागर", 13.5, 69.2], ["बंगाल की खाड़ी", 14.0, 87.8], ["हिंद महासागर", 5.9, 79.5]];
     g.fillStyle = "#5b7fa6"; g.font = "italic " + font(22) ; g.textAlign = "center"; g.textBaseline = "middle"; sea.forEach(s => g.fillText(s[0], X(s[2]), Y(s[1])));
     [[11.7, 92.7, "अंडमान-निकोबार"], [10.5, 72.6, "लक्षद्वीप"]].forEach(s => { g.fillStyle = "#3a3a3a"; g.beginPath(); g.arc(X(s[1]), Y(s[0]), 4, 0, 7); g.fill(); g.font = font(16); g.fillStyle = "#5b7fa6"; g.textAlign = s[1] > 80 ? "left" : "right"; g.fillText(s[2], X(s[1]) + (s[1] > 80 ? 9 : -9), Y(s[0])); });
-    const order = { m: 0, r: 1, p: 2 };
+    const order = { l: -1, m: 0, r: 1, p: 2 };
     const sorted = feats.slice().sort((a, b) => order[a.k] - order[b.k]); sorted.filter(f => f.k === "p").forEach(f => { const q = f.p[0]; boxes.push([X(q[1]) - 10, Y(q[0]) - 10, X(q[1]) + 10, Y(q[0]) + 10]); });
     sorted.forEach(f => {
       const pts = f.p.map(q => [X(q[1]), Y(q[0])]);
-      if (f.k === "r") {
+      if (f.k === "l") {
+        g.strokeStyle = "#c0392b"; g.lineWidth = 3; g.setLineDash([14, 9]); g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, p[0], p[1])); g.stroke(); g.setLineDash([]);
+        const e = f.p[0][0] === f.p[1][0] ? [pts[1][0] + 10, pts[1][1] + 70] : [pts[0][0] + 175, pts[0][1] - 16]; put(f.n, e[0], e[1], "#c0392b", 19);
+      } else if (f.k === "r") {
         g.strokeStyle = COL.r; g.lineWidth = 5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, p[0], p[1])); g.stroke();
         g.fillStyle = "#0b4f94"; g.beginPath(); g.arc(pts[0][0], pts[0][1], 6, 0, 7); g.fill();   // srot
         const e = pts[pts.length - 1], q = pts[pts.length - 2], a = Math.atan2(e[1] - q[1], e[0] - q[0]);   // muhane par teer
@@ -112,9 +121,14 @@
         g.strokeStyle = "rgba(122,74,29,.55)"; g.lineWidth = 3; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, p[0], p[1])); g.stroke();
         const m = pts[Math.floor((pts.length - 1) / 2)]; put(f.n, m[0], m[1], COL.m, 20);
       } else {
-        g.fillStyle = COL.p; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(pts[0][0], pts[0][1], 7, 0, 7); g.fill(); g.stroke(); put(f.n, pts[0][0], pts[0][1], COL.p, 19);
+        g.fillStyle = COL.p; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(pts[0][0], pts[0][1], 7, 0, 7); g.fill(); g.stroke();
+        if (!put(f.n, pts[0][0], pts[0][1], COL.p, 19)) { legend.push(f.n); const k = legend.length; g.fillStyle = COL.p; g.beginPath(); g.arc(pts[0][0], pts[0][1], 13, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.stroke(); g.fillStyle = "#fff"; g.font = font(15, true); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(k), pts[0][0], pts[0][1] + 1); }
       }
     });
+    if (legend.length) {   // jin naamon ke liye jagah nahi mili: number + neeche soochi
+      g.font = font(19); const lh = 26, y0 = H - 16 - legend.length * lh; g.fillStyle = "rgba(255,255,255,.88)"; g.fillRect(10, y0 - 8, 330, legend.length * lh + 14); g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = COL.p;
+      legend.forEach((n, i) => g.fillText((i + 1) + ". " + n, 18, y0 + i * lh + 8));
+    }
     // disha-sanket
     g.strokeStyle = "#1b1b2f"; g.fillStyle = "#1b1b2f"; g.lineWidth = 3; g.beginPath(); g.moveTo(W - 50, 110); g.lineTo(W - 50, 50); g.stroke(); g.beginPath(); g.moveTo(W - 50, 38); g.lineTo(W - 58, 56); g.lineTo(W - 42, 56); g.fill(); g.font = font(20, true); g.textAlign = "center"; g.fillText("उ", W - 50, 128);
   }
