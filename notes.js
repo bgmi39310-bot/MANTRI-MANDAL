@@ -59,6 +59,7 @@
     }
     return out;
   }
+  const PICN = root.mmFigs ? " TAYYAR CHITRA {t:'pic',id:'..',h:'..'} (asli saaf chitra, Hindi label ke saath; jahan ye chitra mile wahan yahi do, apna draw mat karo): " + root.mmFigs.list() + ". " : "";
   const MAPN = root.mmIndia ? " NAAM SIRF IS SOOCHI SE (rajya || nadi || parvat/pathar || jagah; rajya ka naam doge to wo rajya naksha mein peela rang se dikhega, jaise fasal/mitti/khanij wale rajya): " + root.mmIndia.NAMES_TXT() + ". " : "";
   const DGSPEC =
     "DIAGRAM SPEC d (sirf ye prakar, JSON; text Hindi): " +
@@ -70,7 +71,7 @@
     "{t:'pyr',h:'..',n:['shikhar','..','aadhar']} (pyramid, jaise khadya pyramid) | " +
     "{t:'venn',h:'..',s:['A','B'],i:['sirf A','sirf B','dono']} ya 3 samuh ke liye i mein 7 text [A,B,C,AB,BC,AC,ABC] | " +
     "{t:'pie',h:'..',v:[['naam',sankhya],..],u:'ikai'} | {t:'bar',h:'..',v:[['naam',sankhya],..],u:'ikai'} (sirf pakke aankde) | " +
-    "{t:'map',h:'..',m:'india',n:['gangā','himālay','nāgpur',..]} (BHARAT KA NAKSHA: n mein sirf in jagahon ke naam jo diye jaayein; code seema, nadi-rekha, parvat-rekha aur nishaan khud banata hai; ek naksha mein 3-14 naam, ek hi vishay ke)." + MAPN + " | {t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
+    "{t:'map',h:'..',m:'india',n:['gangā','himālay','nāgpur',..]} (BHARAT KA NAKSHA: n mein sirf in jagahon ke naam jo diye jaayein; code seema, nadi-rekha, parvat-rekha aur nishaan khud banata hai; ek naksha mein 3-14 naam, ek hi vishay ke)." + MAPN + PICN + " | {t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
   const LANGR =
     "BHASHA: reel English/Hinglish ho tab bhi notes Hindi medium ke vidyarthi ke liye shuddh Hindi (Devanagari) mein: matlab ka anuvaad, Roman mein transliterate nahi. Mukhya paribhashik shabd ke saath bracket mein English, jaise 'प्रकाश संश्लेषण (Photosynthesis)'. Vyakti/jagah/sanstha ke naam aur formula jaise ke taise. Sirf 'English' subject mein English example English mein rakho, matlab/niyam Hindi mein.\n";
   const NSYS = "Tum competitive exam ke senior teacher aur notes-lekhak ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…); ek hi reel/topic ke kai screenshot lagataar aa sakte hain. Tumhara kaam sirf screenshot copy karna NAHI hai: tumhe un par 360° NOTES banane hain, itne poore ki vidyarthi ye padhkar poora topic taiyaar kar sake, bina reel dekhe.\n" +
@@ -267,6 +268,7 @@
     sphere: { d: { t: "geo", s: "sphere", h: "गोला", l: { r: "r" } }, x: "गोला: आयतन = ⁴⁄₃πr³, पृष्ठ = 4πr²।" }
   };
   const TEMPL = [
+    [/हृदय|रक्त[- ]?परिसंचरण|रुधिर परिसंचरण|दिल की/, { t: "pic", id: "heart", h: "हृदय की संरचना" }, "हृदय के चार कक्ष: दायाँ-बायाँ अलिंद और दायाँ-बायाँ निलय। नीला = अशुद्ध (ऑक्सीजन-रहित) रक्त, लाल = शुद्ध रक्त।"],
     [/(चट्टान|शैल)[^।]*(चक्र|रूपांतरण)|rock cycle/i, { t: "cycle", h: "चट्टान चक्र", m: "चट्टानें", n: ["आग्नेय चट्टान", "अपक्षय व अपरदन", "अवसादी चट्टान", "ताप व दाब", "रूपांतरित चट्टान", "पिघलकर मैग्मा"] }, "चट्टान चक्र: मैग्मा ठंडा होकर आग्नेय चट्टान बनाता है; टूट-फूट से अवसादी; ताप और दाब से रूपांतरित; फिर पिघलकर मैग्मा।"],
     [/आग्नेय|अवसादी|रूपांतरित/, { t: "tree", h: "चट्टानों के प्रकार", r: "चट्टानें", c: [{ n: "आग्नेय", c: [{ n: "ग्रेनाइट" }, { n: "बेसाल्ट" }] }, { n: "अवसादी", c: [{ n: "बलुआ पत्थर" }, { n: "चूना पत्थर" }] }, { n: "रूपांतरित", c: [{ n: "संगमरमर" }, { n: "स्लेट" }] }] }, "चट्टानों के तीन प्रकार और हर प्रकार के उदाहरण।"],
     [/पृथ्वी की (आंतरिक )?(संरचना|परत)|भू-?पर्पटी|मैंटल|क्रोड/, { t: "layers", h: "पृथ्वी की परतें", n: ["भू-पर्पटी (क्रस्ट): 5–70 किमी", "मैंटल: लगभग 2900 किमी तक", "बाह्य क्रोड: तरल (लोहा-निकल)", "आंतरिक क्रोड: ठोस"] }, "ऊपर से नीचे: भू-पर्पटी → मैंटल → बाह्य क्रोड → आंतरिक क्रोड।"],
@@ -292,7 +294,7 @@
           const fs = I.scan(txt), nm = fs.filter(f => f && I.find(f)), need = subj === "Bhugol" ? 2 : 4;
           if (nm.length >= need) push({ t: "map", h: (first.tp || "भारत") + ": नक्शा", m: "india", n: nm.slice(0, 14) }, "नक्शे में दिखाई गई जगहें: " + nm.slice(0, 14).join(", ") + "। (मोटा नक्शा, सही स्थिति समझने के लिए)");
         }
-        for (const [re, d, x] of TEMPL) { if (n >= 3) break; if (re.test(txt) && !dgs.some(o => o.h === d.h)) push(d, x); }
+        for (const [re, d, x] of TEMPL) { if (n >= 3) break; if (re.test(txt) && !dgs.some(o => o.h === d.h || (d.t === "pic" && o.t === "pic" && o.id === d.id))) push(d, x); }
       }
     }
     if (!add.length) return items;

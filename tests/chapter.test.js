@@ -54,3 +54,12 @@ test("naksha: naam pehchaan aur autoDiagrams", () => {
   assert.equal(D.clean({ t: "map", n: ["xyz"] }), null);
   assert.ok(I.scan("गंगा और सोनिया").includes("गंगा") && !I.scan("सोनिया").includes("सोन"));
 });
+
+test("tayyar chitra (pic) aur dil ka template", () => {
+  global.window = global; require("../figlib.js"); require("../diagram.js"); const N = require("../notes.js") || global.mmNotes;
+  const D = global.mmDiagram;
+  assert.equal(D.clean({ t: "pic", id: "heart" }).id, "heart");
+  assert.equal(D.clean({ t: "pic", id: "nahi" }), null);
+  const r = (global.mmNotes || N).autoDiagrams([{ s: "Biology", tp: "रक्त परिसंचरण", k: "point", x: "हृदय के कक्ष" }]);
+  assert.ok(r.some(i => i.k === "dg" && i.d.t === "pic" && i.d.id === "heart"));
+});
