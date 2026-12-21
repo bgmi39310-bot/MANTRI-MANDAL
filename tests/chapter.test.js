@@ -43,3 +43,14 @@ test("outline aur web-jaanch ke jawab padhna", () => {
   const a = C.applyVerdicts(items, picks, { 0: { v: "ok" }, 1: { v: "galat", fix: "सही: 1858" }, 2: { v: "galat", fix: "" } });
   assert.equal(a.ok, 1); assert.equal(a.fixed, 1); assert.equal(a.dropped, 1); assert.equal(a.items.length, 4); assert.equal(a.items[1].x, "सही: 1858");
 });
+
+test("naksha: naam pehchaan aur autoDiagrams", () => {
+  global.window = global; require("../indiamap.js"); require("../diagram.js");
+  const I = global.mmIndia, D = global.mmDiagram;
+  assert.equal(I.find("Ganga").n, "गंगा");
+  assert.equal(I.find("बैलाडीला").n, "बैलाडीला (लौह अयस्क)");
+  const sp = D.clean({ t: "map", n: ["गंगा", "कुछ नहीं", "thar"] });
+  assert.deepEqual(sp.n, ["गंगा", "थार मरुस्थल"]);
+  assert.equal(D.clean({ t: "map", n: ["xyz"] }), null);
+  assert.ok(I.scan("गंगा और सोनिया").includes("गंगा") && !I.scan("सोनिया").includes("सोन"));
+});

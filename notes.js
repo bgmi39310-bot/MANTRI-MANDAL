@@ -59,6 +59,7 @@
     }
     return out;
   }
+  const MAPN = root.mmIndia ? " NAAM SIRF IS SOOCHI SE (nadi || parvat/pathar || jagah): " + root.mmIndia.NAMES_TXT() + ". " : "";
   const DGSPEC =
     "DIAGRAM SPEC d (sirf ye prakar, JSON; text Hindi): " +
     "{t:'flow',h:'shirshak',n:['charan1','charan2',..]} (kram/prakriya, 2-8) | " +
@@ -69,7 +70,7 @@
     "{t:'pyr',h:'..',n:['shikhar','..','aadhar']} (pyramid, jaise khadya pyramid) | " +
     "{t:'venn',h:'..',s:['A','B'],i:['sirf A','sirf B','dono']} ya 3 samuh ke liye i mein 7 text [A,B,C,AB,BC,AC,ABC] | " +
     "{t:'pie',h:'..',v:[['naam',sankhya],..],u:'ikai'} | {t:'bar',h:'..',v:[['naam',sankhya],..],u:'ikai'} (sirf pakke aankde) | " +
-    "{t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
+    "{t:'map',h:'..',m:'india',n:['gangā','himālay','nāgpur',..]} (BHARAT KA NAKSHA: n mein sirf in jagahon ke naam jo diye jaayein; code seema, nadi-rekha, parvat-rekha aur nishaan khud banata hai; ek naksha mein 3-14 naam, ek hi vishay ke)." + MAPN + " | {t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
   const LANGR =
     "BHASHA: reel English/Hinglish ho tab bhi notes Hindi medium ke vidyarthi ke liye shuddh Hindi (Devanagari) mein: matlab ka anuvaad, Roman mein transliterate nahi. Mukhya paribhashik shabd ke saath bracket mein English, jaise 'प्रकाश संश्लेषण (Photosynthesis)'. Vyakti/jagah/sanstha ke naam aur formula jaise ke taise. Sirf 'English' subject mein English example English mein rakho, matlab/niyam Hindi mein.\n";
   const NSYS = "Tum competitive exam ke senior teacher aur notes-lekhak ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…); ek hi reel/topic ke kai screenshot lagataar aa sakte hain. Tumhara kaam sirf screenshot copy karna NAHI hai: tumhe un par 360° NOTES banane hain, itne poore ki vidyarthi ye padhkar poora topic taiyaar kar sake, bina reel dekhe.\n" +
@@ -265,18 +266,33 @@
     cube: { d: { t: "geo", s: "cube", h: "घन", l: { a: "a" } }, x: "घन: आयतन = a³, कुल पृष्ठ = 6a², विकर्ण = a√3।" },
     sphere: { d: { t: "geo", s: "sphere", h: "गोला", l: { r: "r" } }, x: "गोला: आयतन = ⁴⁄₃πr³, पृष्ठ = 4πr²।" }
   };
+  const TEMPL = [
+    [/(चट्टान|शैल)[^।]*(चक्र|रूपांतरण)|rock cycle/i, { t: "cycle", h: "चट्टान चक्र", m: "चट्टानें", n: ["आग्नेय चट्टान", "अपक्षय व अपरदन", "अवसादी चट्टान", "ताप व दाब", "रूपांतरित चट्टान", "पिघलकर मैग्मा"] }, "चट्टान चक्र: मैग्मा ठंडा होकर आग्नेय चट्टान बनाता है; टूट-फूट से अवसादी; ताप और दाब से रूपांतरित; फिर पिघलकर मैग्मा।"],
+    [/आग्नेय|अवसादी|रूपांतरित/, { t: "tree", h: "चट्टानों के प्रकार", r: "चट्टानें", c: [{ n: "आग्नेय", c: [{ n: "ग्रेनाइट" }, { n: "बेसाल्ट" }] }, { n: "अवसादी", c: [{ n: "बलुआ पत्थर" }, { n: "चूना पत्थर" }] }, { n: "रूपांतरित", c: [{ n: "संगमरमर" }, { n: "स्लेट" }] }] }, "चट्टानों के तीन प्रकार और हर प्रकार के उदाहरण।"],
+    [/पृथ्वी की (आंतरिक )?(संरचना|परत)|भू-?पर्पटी|मैंटल|क्रोड/, { t: "layers", h: "पृथ्वी की परतें", n: ["भू-पर्पटी (क्रस्ट): 5–70 किमी", "मैंटल: लगभग 2900 किमी तक", "बाह्य क्रोड: तरल (लोहा-निकल)", "आंतरिक क्रोड: ठोस"] }, "ऊपर से नीचे: भू-पर्पटी → मैंटल → बाह्य क्रोड → आंतरिक क्रोड।"],
+    [/जल[- ]?चक्र|वाष्पीकरण|संघनन/, { t: "cycle", h: "जल चक्र", m: "जल", n: ["वाष्पीकरण", "संघनन (बादल बनना)", "वर्षण", "अपवाह व भूजल", "नदी से समुद्र"] }, "जल चक्र: वाष्पीकरण → संघनन → वर्षण → अपवाह → समुद्र।"],
+    [/प्रकाश[- ]?संश्लेषण/, { t: "flow", h: "प्रकाश संश्लेषण", n: ["सूर्य का प्रकाश + क्लोरोफिल", "CO₂ (हवा से) + जल (जड़ से)", "पत्ती में ग्लूकोज़ बनता है", "O₂ बाहर निकलती है"] }, "6CO₂ + 6H₂O + प्रकाश → C₆H₁₂O₆ + 6O₂"],
+    [/वायुमंडल|वायुमण्डल|क्षोभ ?मंडल|समताप/, { t: "layers", h: "वायुमंडल की परतें", n: ["बहिर्मंडल", "तापमंडल (आयनमंडल)", "मध्यमंडल", "समतापमंडल (ओज़ोन परत)", "क्षोभमंडल (मौसम यहीं)"] }, "ऊपर से नीचे वायुमंडल की पाँच परतें।"],
+    [/सौर ?मंडल|ग्रह/, { t: "flow", h: "सूर्य से दूरी का क्रम", n: ["बुध", "शुक्र", "पृथ्वी", "मंगल", "बृहस्पति", "शनि", "अरुण", "वरुण"] }, "सूर्य से दूरी के क्रम में आठ ग्रह।"]
+  ];
   function autoDiagrams(items) {
     const groups = new Map();
     items.forEach((it, i) => { const key = canonSubj(it.s) + "\u0001" + (it.tp || ""); (groups.get(key) || groups.set(key, []).get(key)).push(i); });
-    const add = [];
+    const add = [], I = root.mmIndia;
     for (const [key, idxs] of groups) {
-      if (key.split("\u0001")[0] !== "Maths") continue;
-      const txt = idxs.map(i => (items[i].tp || "") + " " + (items[i].x || "") + " " + (items[i].h || "")).join(" "), have = new Set(idxs.filter(i => items[i].k === "dg" && items[i].d && items[i].d.s).map(i => items[i].d.s));
+      const subj = key.split("\u0001")[0], last = idxs[idxs.length - 1], first = items[idxs[0]];
+      const txt = idxs.map(i => (items[i].tp || "") + " " + (items[i].x || "") + " " + (items[i].h || "")).join(" ");
+      const dgs = idxs.filter(i => items[i].k === "dg" && items[i].d).map(i => items[i].d), have = new Set(dgs.map(d => d.s || d.h || d.t));
       let n = 0;
-      for (const [sh, re] of SHAPE_KW) {
-        if (n >= 3 || have.has(sh) || !re.test(txt)) continue;
-        const f = SHAPE_STD[sh], d = DG() && DG().clean(f.d); if (!d) continue;
-        add.push({ at: idxs[idxs.length - 1], it: { s: items[idxs[0]].s, tp: items[idxs[0]].tp, k: "dg", x: f.x, d } }); n++;
+      const push = (d, x) => { d = DG() && DG().clean(d); if (d) { add.push({ at: last, it: { s: first.s, tp: first.tp, k: "dg", x, d } }); n++; } };
+      if (subj === "Maths") {
+        for (const [sh, re] of SHAPE_KW) { if (n >= 3) break; if (have.has(sh) || !re.test(txt)) continue; push(SHAPE_STD[sh].d, SHAPE_STD[sh].x); }
+      } else {
+        if (I && subj !== "English" && subj !== "Hindi" && !dgs.some(d => d.t === "map")) {
+          const fs = I.scan(txt), nm = fs.filter(f => f && I.find(f)), need = subj === "Bhugol" ? 2 : 4;
+          if (nm.length >= need) push({ t: "map", h: (first.tp || "भारत") + ": नक्शा", m: "india", n: nm.slice(0, 14) }, "नक्शे में दिखाई गई जगहें: " + nm.slice(0, 14).join(", ") + "। (मोटा नक्शा, सही स्थिति समझने के लिए)");
+        }
+        for (const [re, d, x] of TEMPL) { if (n >= 3) break; if (re.test(txt) && !dgs.some(o => o.h === d.h)) push(d, x); }
       }
     }
     if (!add.length) return items;
