@@ -595,7 +595,11 @@
 
   // ---------- test: jitne chaho utne, har topic ke 10/15/20 sawal, performance ke hisaab se aasaan -> kathin, har sawal ki alag jaanch
   const PER = [10, 15, 20], DIFF = ["auto", "0", "1", "2"];
-  const LVN = ["Aasaan", "Madhyam", "Kathin"], LVHINT = ["70% aasaan, 30% madhyam: buniyadi concept aur seedhe formula", "20% aasaan, 60% madhyam, 20% kathin", "20% madhyam, 80% kathin: ulajhe, kai step wale"];
+  const LVN = ["Aasaan", "Madhyam", "Kathin"];   // naam wahi; asli star CGL (Tier-1/2) ke hisaab se upar uthaya gaya hai
+  // Maths/Reasoning/English/Hindi: Aasaan = CGL ka madhyam, Madhyam = kathin, Kathin = ati-kathin (CGL Mains se bhi upar). GK/GS kamzor hai: wahan ek pagdandi neeche
+  const LVHARD = ["CGL STAR: 20% aasaan, 60% madhyam (exam jaisa), 20% kathin. Seedhe sawal bahut kam, zyadatar 2-3 step wale", "CGL KATHIN STAR: 20% madhyam, 60% kathin, 20% ati-kathin. Kai concept milaye hue, shortcut jaanne wale ke liye hi jaldi hal hone wale, tricky options", "ATI-KATHIN (CGL Mains/Tier-2 se bhi upar): 20% kathin, 80% ati-kathin. Lambe, 4-5 step, kai concept jode hue, chaalbaaz options, time-pressure wale. Phir bhi har sawal ka EK pakka sahi jawab hona chahiye"];
+  const LVGK = ["70% aasaan, 30% madhyam: buniyadi tathya, seedhe sawal, ek-ek line ka", "20% aasaan, 60% madhyam, 20% kathin: exam jaisa", "20% madhyam, 80% kathin: milte-julte option, do-teen tathya jode hue"];
+  const LVHINT = { hint: (subj, L) => (subj === "GK/GS" ? LVGK : LVHARD)[L] };
   function testCfg(D) { const c = D.tcfg || {}; return { src: c.src === "syl" ? "syl" : "today", k: clamp(Math.round(+c.k) || 3, 1, 6), per: PER.includes(+c.per) ? +c.per : 15, diff: DIFF.includes(String(c.diff)) ? String(c.diff) : "auto" }; }
   const testLvl = (D, t, cfg) => cfg.diff === "auto" ? lvl(D, t) : +cfg.diff;
   // test ke topic: kam level, zyada kamzor, bahut din se na hua pehle (isi se har test alag topic ghumata hai)
@@ -798,7 +802,7 @@
     // ek topic ke sawal: zyada banao (jaanch mein kuch hat sakte hain), phir alag jaanch, phir utne rakho jitne maange
     async function topicQs(p, cfg, exam, extra, mist) {
       const L = testLvl(D, p.t, cfg), over = Math.min(28, Math.ceil(cfg.per * 1.3)), l = D.tlast[p.t], asked = (D.asked[p.t] || []).slice(-30);
-      const prompt = "Exam: " + exam + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + "\nTopic (subject: topic | level | pichhla number): " + p.s + ": " + p.t + " | level: " + LVN[L] + " (" + LVHINT[L] + ") | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi") +
+      const prompt = "Exam: " + exam + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + "\nTopic (subject: topic | level | pichhla number): " + p.s + ": " + p.t + " | level: " + LVN[L] + " (" + LVHINT.hint(p.s, L) + ") | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi") +
         "\nKul " + over + " sawal, sirf is topic ke, is level ke mix ke saath. Har sawal alag concept/numbers ka ho." + (asked.length ? "\n\nPehle poochhe ja chuke sawal (inhe ya inke jaise mat do):\n" + asked.map(x => "- " + x).join("\n") : "") + extra + "\nSirf JSON array.";
       const topics = [p.t].concat(mist.map(m => m.t)), hiOn = p.s !== "English";
       let all = parseQs(await ask(QSYS, prompt + (hiOn ? "\n\nYaad rakho: sab sawal aur options Devanagari Hindi mein." : ""), true), topics, mist.length), roman = 0;

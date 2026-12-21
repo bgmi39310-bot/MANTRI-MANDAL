@@ -59,7 +59,7 @@
     }
     return out;
   }
-  const MAPN = root.mmIndia ? " NAAM SIRF IS SOOCHI SE (nadi || parvat/pathar || jagah): " + root.mmIndia.NAMES_TXT() + ". " : "";
+  const MAPN = root.mmIndia ? " NAAM SIRF IS SOOCHI SE (rajya || nadi || parvat/pathar || jagah; rajya ka naam doge to wo rajya naksha mein peela rang se dikhega, jaise fasal/mitti/khanij wale rajya): " + root.mmIndia.NAMES_TXT() + ". " : "";
   const DGSPEC =
     "DIAGRAM SPEC d (sirf ye prakar, JSON; text Hindi): " +
     "{t:'flow',h:'shirshak',n:['charan1','charan2',..]} (kram/prakriya, 2-8) | " +
@@ -281,12 +281,12 @@
     const add = [], I = root.mmIndia;
     for (const [key, idxs] of groups) {
       const subj = key.split("\u0001")[0], last = idxs[idxs.length - 1], first = items[idxs[0]];
-      const txt = idxs.map(i => (items[i].tp || "") + " " + (items[i].x || "") + " " + (items[i].h || "")).join(" ");
+      const txt = idxs.map(i => (items[i].tp || "") + " " + (items[i].x || "") + " " + (items[i].h || "")).join(" "), ttl = idxs.map(i => (items[i].tp || "") + " " + (items[i].h || "")).join(" ");   // Maths ki aakriti sirf topic/upshirshak se tay hoti hai, kisi line mein shabd aa jaane se nahi (tribhuj ke chapter mein vritt nahi)
       const dgs = idxs.filter(i => items[i].k === "dg" && items[i].d).map(i => items[i].d), have = new Set(dgs.map(d => d.s || d.h || d.t));
       let n = 0;
       const push = (d, x) => { d = DG() && DG().clean(d); if (d) { add.push({ at: last, it: { s: first.s, tp: first.tp, k: "dg", x, d } }); n++; } };
       if (subj === "Maths") {
-        for (const [sh, re] of SHAPE_KW) { if (n >= 3) break; if (have.has(sh) || !re.test(txt)) continue; push(SHAPE_STD[sh].d, SHAPE_STD[sh].x); }
+        for (const [sh, re] of SHAPE_KW) { if (n >= 3) break; if (have.has(sh) || !re.test(ttl)) continue; push(SHAPE_STD[sh].d, SHAPE_STD[sh].x); }
       } else {
         if (I && subj !== "English" && subj !== "Hindi" && !dgs.some(d => d.t === "map")) {
           const fs = I.scan(txt), nm = fs.filter(f => f && I.find(f)), need = subj === "Bhugol" ? 2 : 4;

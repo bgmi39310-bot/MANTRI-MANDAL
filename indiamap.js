@@ -49,6 +49,8 @@
   add("m", "ज़ास्कर श्रेणी", "zanskar|zaskar|zanskar range|जास्कर", [[34.0, 76.3], [33.0, 77.3], [31.8, 78.6]]);
   add("m", "लद्दाख श्रेणी", "ladakh range|ladakh|लद्दाख पर्वत", [[35.0, 76.3], [34.2, 77.8], [33.2, 79.2]]);
   add("m", "धौलाधार", "dhauladhar|dhauladhar range", [[32.3, 76.0], [32.1, 77.1]]);
+  // ----- rajya (indiageo.js se, agar load hui ho) -----
+  if (root.mmIndiaGeo) root.mmIndiaGeo.S.forEach(r => add("s", r[0], r[3] + "|" + r[0].replace(/\s*\(.*\)/, ""), [[r[2][1], r[2][0]]]));
   // ----- jagah -----
   const P = (n, a, lat, lon) => add("p", n, a, [[lat, lon]]);
   [["दिल्ली", "delhi|new delhi|नई दिल्ली", 28.6, 77.2], ["मुंबई", "mumbai|bombay", 19.07, 72.9], ["कोलकाता", "kolkata|calcutta", 22.57, 88.36], ["चेन्नई", "chennai|madras", 13.08, 80.27], ["बेंगलुरु", "bengaluru|bangalore|बैंगलोर", 12.97, 77.6], ["हैदराबाद", "hyderabad", 17.4, 78.5], ["अहमदाबाद", "ahmedabad", 23.0, 72.6], ["पुणे", "pune|poona", 18.5, 73.86], ["जयपुर", "jaipur", 26.9, 75.8], ["लखनऊ", "lucknow", 26.85, 80.95], ["पटना", "patna", 25.6, 85.1], ["भोपाल", "bhopal", 23.26, 77.4], ["नागपुर", "nagpur", 21.15, 79.1], ["कानपुर", "kanpur", 26.45, 80.35], ["वाराणसी", "varanasi|banaras|काशी", 25.3, 83.0], ["प्रयागराज", "prayagraj|allahabad|इलाहाबाद", 25.43, 81.85], ["श्रीनगर", "srinagar", 34.08, 74.8], ["चंडीगढ़", "chandigarh|चंडीगढ", 30.7, 76.8], ["रांची", "ranchi", 23.35, 85.3], ["भुवनेश्वर", "bhubaneswar", 20.3, 85.8], ["गुवाहाटी", "guwahati|dispur|दिसपुर", 26.14, 91.74], ["तिरुवनंतपुरम", "thiruvananthapuram|trivandrum", 8.5, 76.95], ["कोच्चि", "kochi|cochin", 9.93, 76.27], ["विशाखापत्तनम", "visakhapatnam|vizag", 17.7, 83.3], ["सूरत", "surat", 21.17, 72.8], ["इंदौर", "indore", 22.7, 75.86], ["कन्याकुमारी", "kanyakumari|cape comorin", 8.08, 77.55], ["शिमला", "shimla", 31.1, 77.17], ["देहरादून", "dehradun", 30.3, 78.0], ["गांधीनगर", "gandhinagar", 23.2, 72.65], ["रायपुर", "raipur", 21.25, 81.63], ["इटानगर", "itanagar", 27.1, 93.6], ["कोहिमा", "kohima", 25.67, 94.1], ["इंफाल", "imphal", 24.8, 93.95], ["आइजोल", "aizawl", 23.7, 92.7], ["अगरतला", "agartala", 23.83, 91.28], ["शिलांग", "shillong", 25.57, 91.9], ["गंगटोक", "gangtok", 27.33, 88.6], ["पणजी", "panaji|goa|गोवा", 15.5, 73.83], ["जोधपुर", "jodhpur", 26.3, 73.0], ["आगरा", "agra", 27.18, 78.0], ["हरिद्वार", "haridwar", 29.95, 78.17], ["लेह", "leh", 34.15, 77.6], ["मदुरै", "madurai", 9.9, 78.1],
@@ -71,13 +73,13 @@
   add("l", "82½° पूर्वी याम्योत्तर (मानक समय)", "standard meridian|82.5|82½|मानक याम्योत्तर|मानक देशांतर|मानक समय रेखा|ist meridian", [[6.0, 82.5], [35.5, 82.5]]);
   const key = s => String(s == null ? "" : s).replace(/\u093C/g, "").toLowerCase().replace(/[\s.\-_()'’]+/g, "");
   const short = n => n.replace(/\(.*\)/, "").replace(/\s*(राष्ट्रीय उद्यान|परमाणु बिजलीघर|बंदरगाह|बाँध|झील|बैराज|दर्रा)\s*$/, "").trim();
-  const IDX = new Map(); L.forEach(f => { IDX.set(key(f.n), f); IDX.set(key(f.n.replace(/\(.*\)/, "")), f); { const sh = short(f.n); if (sh.length >= 3 && !IDX.has(key(sh))) IDX.set(key(sh), f); } f.a.forEach(a => { if (!IDX.has(key(a))) IDX.set(key(a), f); }); });
+  const IDX = new Map(); L.forEach(f => { IDX.set(key(f.n), f); { const k2 = key(f.n.replace(/\(.*\)/, "")); if (!IDX.has(k2)) IDX.set(k2, f); } { const sh = short(f.n); if (sh.length >= 3 && !IDX.has(key(sh))) IDX.set(key(sh), f); } f.a.forEach(a => { if (!IDX.has(key(a))) IDX.set(key(a), f); }); });
   const find = n => IDX.get(key(n)) || null;
   const names = () => L.map(f => f.n);
   // text mein jo jagah/nadi/parvat naam aaye unki soochi (Devanagari naam, shabd-seema ke saath)
   const RX = L.flatMap(f => [f.n.replace(/\(.*\)/, "").trim(), short(f.n)].filter((n, i, a) => n.length >= 3 && a.indexOf(n) === i).map(n => ({ f, n }))).map(({ f, n }) => {  return { n: f.n, k: f.k, re: new RegExp("(?<![\\u0900-\\u097F])" + n.replace(/\u093C/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\u0900-\\u097F])") }; });
   const scan = t => { t = String(t).replace(/\u093C/g, ""); const o = []; RX.forEach(r => { if (r.re.test(t) && !o.includes(r.n)) o.push(r.n); }); return o; };
-  const NAMES_TXT = () => ["r", "m", "p"].map(k => L.filter(f => f.k === k).map(f => f.n).join(", ")).join(" || ");
+  const NAMES_TXT = () => ["s", "r", "m", "p"].map(k => L.filter(f => f.k === k).map(f => f.n).join(", ")).join(" || ");
 
   // ---------------- drawing ----------------
   const COL = { r: "#1c7ed6", m: "#7a4a1d", p: "#c0392b" };
@@ -86,13 +88,23 @@
     const ox = (W - (LON1 - LON0) * KX * sc) / 2, oy = 20;
     const X = lon => ox + (lon - LON0) * KX * sc, Y = lat => oy + (LAT1 - lat) * sc;
     g.fillStyle = "#eaf4ff"; g.fillRect(0, 0, W, H);
+    const GEO = root.mmIndiaGeo, hiSt = new Set(feats.filter(f => f.k === "s").map(f => f.n));
+    if (GEO) {
+      const ARC = GEO.A.map(a => { let x = a[0], y = a[1]; const o = [[x / 100, y / 100]]; for (let i = 2; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([x / 100, y / 100]); } return o; }), use = new Array(ARC.length).fill(0);
+      const trace = ring => { let first = true; ring.forEach(i => { const q = i >= 0 ? ARC[i] : ARC[~i].slice().reverse(); use[i >= 0 ? i : ~i]++; q.forEach((p, k) => { if (k === 0 && !first) return; (first ? g.moveTo : g.lineTo).call(g, X(p[0]), Y(p[1])); first = false; }); }); g.closePath(); };
+      g.lineJoin = "round";
+      GEO.S.forEach(st => { g.beginPath(); st[1].forEach(poly => poly.forEach(trace)); g.fillStyle = hiSt.has(st[0]) ? "#ffd966" : "#fff8e6"; g.fill("evenodd"); });
+      g.strokeStyle = "#a8a39a"; g.lineWidth = 1.6; g.beginPath(); ARC.forEach(a => a.forEach((p, k) => (k ? g.lineTo : g.moveTo).call(g, X(p[0]), Y(p[1])))); g.stroke();
+      g.strokeStyle = "#3a3a3a"; g.lineWidth = 3.2; g.beginPath(); ARC.forEach((a, i) => { if (use[i] === 1) a.forEach((p, k) => (k ? g.lineTo : g.moveTo).call(g, X(p[0]), Y(p[1]))); }); g.stroke();
+    } else {
     g.beginPath(); OUT.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, X(p[0]), Y(p[1]))); g.closePath();
     g.fillStyle = "#fff8e6"; g.fill(); g.strokeStyle = "#3a3a3a"; g.lineWidth = 3; g.lineJoin = "round"; g.stroke();
+    }
     const font = (s, b) => (b ? "bold " : "") + s + "px " + F, boxes = [];
     const hit = b => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]), inside = b => b[0] >= 4 && b[2] <= W - 4 && b[1] >= 4 && b[3] <= H - 4;
-    const put = (t, x, y, col, sz) => {   // label: aas-paas jagah dhoondho jahan dusre label se na takraye
+    const put = (t, x, y, col, sz, ctr) => {   // label: aas-paas jagah dhoondho jahan dusre label se na takraye
       g.font = font(sz, true); const w = g.measureText(t).width + 8, h = sz + 6;
-      for (const [dx, dy] of [[1, -1], [1, 1], [-1, -1], [-1, 1], [0, -1.6], [0, 1.6], [1.6, 0], [-1.6, 0], [2.2, -1.2], [-2.2, 1.2]]) {
+      for (const [dx, dy] of (ctr ? [[0, 0]] : []).concat([[1, -1], [1, 1], [-1, -1], [-1, 1], [0, -1.6], [0, 1.6], [1.6, 0], [-1.6, 0], [2.2, -1.2], [-2.2, 1.2]])) {
         const cx = x + dx * (w / 2 + 8), cy = y + dy * (h / 2 + 6), b = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
         if (!inside(b) || hit(b)) continue; boxes.push(b);
         g.fillStyle = "rgba(255,255,255,.82)"; g.fillRect(b[0], b[1], w, h); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, cx, cy); return true;
@@ -102,14 +114,16 @@
     const legend = [];
     const sea = [["अरब सागर", 13.5, 69.2], ["बंगाल की खाड़ी", 14.0, 87.8], ["हिंद महासागर", 5.9, 79.5]];
     g.fillStyle = "#5b7fa6"; g.font = "italic " + font(22) ; g.textAlign = "center"; g.textBaseline = "middle"; sea.forEach(s => g.fillText(s[0], X(s[2]), Y(s[1])));
-    [[11.7, 92.7, "अंडमान-निकोबार"], [10.5, 72.6, "लक्षद्वीप"]].forEach(s => { g.fillStyle = "#3a3a3a"; g.beginPath(); g.arc(X(s[1]), Y(s[0]), 4, 0, 7); g.fill(); g.font = font(16); g.fillStyle = "#5b7fa6"; g.textAlign = s[1] > 80 ? "left" : "right"; g.fillText(s[2], X(s[1]) + (s[1] > 80 ? 9 : -9), Y(s[0])); });
-    const order = { l: -1, m: 0, r: 1, p: 2 };
+    [[11.7, 92.7, "अंडमान-निकोबार"], [10.5, 72.6, "लक्षद्वीप"]].forEach(s => { if (!GEO) { g.fillStyle = "#3a3a3a"; g.beginPath(); g.arc(X(s[1]), Y(s[0]), 4, 0, 7); g.fill(); } g.font = font(16); g.fillStyle = "#5b7fa6"; g.textAlign = s[1] > 80 ? "left" : "right"; g.fillText(s[2], X(s[1]) + (s[1] > 80 ? 9 : -9), Y(s[0])); });
+    const order = { s: -2, l: -1, m: 0, r: 1, p: 2 };
     const sorted = feats.slice().sort((a, b) => order[a.k] - order[b.k]); sorted.filter(f => f.k === "p").forEach(f => { const q = f.p[0]; boxes.push([X(q[1]) - 10, Y(q[0]) - 10, X(q[1]) + 10, Y(q[0]) + 10]); });
     sorted.forEach(f => {
       const pts = f.p.map(q => [X(q[1]), Y(q[0])]);
       if (f.k === "l") {
         g.strokeStyle = "#c0392b"; g.lineWidth = 3; g.setLineDash([14, 9]); g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, p[0], p[1])); g.stroke(); g.setLineDash([]);
         const e = f.p[0][0] === f.p[1][0] ? [pts[1][0] + 10, pts[1][1] + 70] : [pts[0][0] + 175, pts[0][1] - 16]; put(f.n, e[0], e[1], "#c0392b", 19);
+      } else if (f.k === "s") {
+        put(f.n.replace(/\s*\(.*\)/, ""), pts[0][0], pts[0][1], "#6b3f00", 19, true);
       } else if (f.k === "r") {
         g.strokeStyle = COL.r; g.lineWidth = 5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, p[0], p[1])); g.stroke();
         g.fillStyle = "#0b4f94"; g.beginPath(); g.arc(pts[0][0], pts[0][1], 6, 0, 7); g.fill();   // srot
