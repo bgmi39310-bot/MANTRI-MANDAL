@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" width="1100" height="640"><rect width="1100" height="640" fill="#ffffff"/>
+    <defs>
+      <radialGradient id="headGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#bae6fd"></stop>
+        <stop offset="55%" stop-color="#0284c7"></stop>
+        <stop offset="100%" stop-color="#0c4a6e"></stop>
+      </radialGradient>
+      <linearGradient id="protGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#c084fc"></stop>
+        <stop offset="50%" stop-color="#9333ea"></stop>
+        <stop offset="100%" stop-color="#581c87"></stop>
+      </linearGradient>
+      <linearGradient id="periphGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f9a8d4"></stop>
+        <stop offset="100%" stop-color="#be185d"></stop>
+      </linearGradient>
+      <linearGradient id="cholGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fef08a"></stop>
+        <stop offset="100%" stop-color="#ca8a04"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- Background Regions -->
+    <rect x="0" y="0" width="1100" height="230" fill="#f0f9ff" opacity="0.6"></rect>
+    <text x="550" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1" opacity="0.65" font-family="sans-serif">EXTRACELLULAR FLUID (बाह्यकोशिकीय द्रव)</text>
+    <rect x="0" y="410" width="1100" height="230" fill="#fefce8" opacity="0.5"></rect>
+    <text x="550" y="545" text-anchor="middle" font-size="13" font-weight="700" fill="#a16207" opacity="0.65" font-family="sans-serif">CYTOPLASM (कोशिका द्रव्य)</text>
+
+    <!-- Phospholipid Bilayer generated via JS for clean precision -->
+    <g id="tails-layer"><path d="M 207,252 Q 203,278 208,308 M 217,252 Q 221,278 216,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 207,388 Q 203,362 208,332 M 217,388 Q 221,362 216,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 245,252 Q 241,278 246,308 M 255,252 Q 259,278 254,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 245,388 Q 241,362 246,332 M 255,388 Q 259,362 254,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 283,252 Q 279,278 284,308 M 293,252 Q 297,278 292,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 283,388 Q 279,362 284,332 M 293,388 Q 297,362 292,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 321,252 Q 317,278 322,308 M 331,252 Q 335,278 330,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 321,388 Q 317,362 322,332 M 331,388 Q 335,362 330,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 359,252 Q 355,278 360,308 M 369,252 Q 373,278 368,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 359,388 Q 355,362 360,332 M 369,388 Q 373,362 368,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 397,252 Q 393,278 398,308 M 407,252 Q 411,278 406,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 397,388 Q 393,362 398,332 M 407,388 Q 411,362 406,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 435,252 Q 431,278 436,308 M 445,252 Q 449,278 444,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 435,388 Q 431,362 436,332 M 445,388 Q 449,362 444,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 473,252 Q 469,278 474,308 M 483,252 Q 487,278 482,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 473,388 Q 469,362 474,332 M 483,388 Q 487,362 482,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 625,252 Q 621,278 626,308 M 635,252 Q 639,278 634,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 625,388 Q 621,362 626,332 M 635,388 Q 639,362 634,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 663,252 Q 659,278 664,308 M 673,252 Q 677,278 672,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 663,388 Q 659,362 664,332 M 673,388 Q 677,362 672,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 701,252 Q 697,278 702,308 M 711,252 Q 715,278 710,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 701,388 Q 697,362 702,332 M 711,388 Q 715,362 710,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 815,252 Q 811,278 816,308 M 825,252 Q 829,278 824,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 815,388 Q 811,362 816,332 M 825,388 Q 829,362 824,332" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 853,252 Q 849,278 854,308 M 863,252 Q 867,278 862,308" stroke="#ca8a04" stroke-width="3" fill="none"></path><path d="M 853,388 Q 849,362 854,332 M 863,388 Q 867,362 862,332" stroke="#ca8a04" stroke-width="3" fill="none"></path></g>
+    <g id="heads-layer"><circle cx="212" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="212" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="250" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="250" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="288" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="288" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="326" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="326" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="364" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="364" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="402" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="402" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="440" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="440" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="478" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="478" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="630" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="630" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="668" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="668" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="706" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="706" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="820" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="820" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="858" cy="240" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle><circle cx="858" cy="400" r="13" fill="url(#headGrad)" stroke="#0c4a6e" stroke-width="1.8"></circle></g>
+
+    <!-- Cholesterol Molecules nestled between tails -->
+    <g stroke="#854d0e" stroke-width="1.5" fill="url(#cholGrad)">
+      <polygon points="344,270 356,276 356,292 344,298 332,292 332,276"></polygon>
+      <polygon points="344,298 356,304 356,320 344,326 332,320 332,304"></polygon>
+      <polygon points="694,315 706,321 706,337 694,343 682,337 682,321"></polygon>
+      <polygon points="694,343 706,349 706,365 694,371 682,365 682,349"></polygon>
+    </g>
+
+    <!-- Integral / Channel Protein (spanning full bilayer) -->
+    <g>
+      <rect x="495" y="205" width="90" height="230" rx="28" fill="url(#protGrad)" stroke="#3b0764" stroke-width="3"></rect>
+      <!-- Channel pore opening -->
+      <rect x="526" y="205" width="28" height="230" rx="10" fill="#e9d5ff" opacity="0.85" stroke="#581c87" stroke-width="1.5"></rect>
+      <path d="M 540,218 L 540,420" stroke="#7e22ce" stroke-width="2" stroke-dasharray="6 5"></path>
+    </g>
+
+    <!-- Second Integral Protein (alpha-helix style on right) -->
+    <g>
+      <rect x="742" y="210" width="46" height="220" rx="20" fill="url(#protGrad)" stroke="#3b0764" stroke-width="2.5"></rect>
+    </g>
+
+    <!-- Peripheral Protein (attached to inner surface) -->
+    <g>
+      <ellipse cx="290" cy="412" rx="52" ry="26" fill="url(#periphGrad)" stroke="#831843" stroke-width="2.5"></ellipse>
+      <ellipse cx="645" cy="414" rx="44" ry="22" fill="url(#periphGrad)" stroke="#831843" stroke-width="2.5"></ellipse>
+    </g>
+
+    <!-- Glycoprotein & Glycolipid (Carbohydrate chains on outer surface) -->
+    <g stroke="#15803d" stroke-width="2.5" fill="#4ade80">
+      <!-- Attached to Integral Protein -->
+      <polyline points="518,210 508,185 492,168" fill="none"></polyline>
+      <circle cx="508" cy="185" r="7"></circle>
+      <circle cx="492" cy="168" r="7"></circle>
+      <polyline points="508,185 524,166" fill="none"></polyline>
+      <circle cx="524" cy="166" r="6.5"></circle>
+      <!-- Attached to Phospholipid (Glycolipid) -->
+      <polyline points="382,226 392,196 382,172" fill="none"></polyline>
+      <circle cx="392" cy="196" r="6.5"></circle>
+      <circle cx="382" cy="172" r="6.5"></circle>
+      <circle cx="406" cy="178" r="6"></circle>
+    </g>
+
+    <!-- Cytoskeleton Filaments (inside cytoplasm) -->
+    <g fill="none" stroke="#ea580c" stroke-width="4.5" stroke-linecap="round">
+      <path d="M 190,480 Q 320,445 450,490 T 760,468 T 910,492"></path>
+      <path d="M 220,505 Q 370,470 520,510 T 860,482" stroke="#f97316" stroke-width="3.5"></path>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- Glycoprotein / Glycolipid -->
+      <g>
+        <polyline points="492,165 445,88 405,88" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="492" cy="165" r="3.5" fill="#0f172a"></circle>
+        <text x="398" y="84" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Glycoprotein / Glycolipid</text>
+        <text x="398" y="99" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">ग्लाइकोप्रोटीन व ग्लाइकोलिपिड</text>
+      </g>
+      <!-- Integral / Channel Protein -->
+      <g>
+        <polyline points="562,212 620,88 665,88" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="562" cy="212" r="3.5" fill="#0f172a"></circle>
+        <text x="672" y="84" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Integral / Channel Protein</text>
+        <text x="672" y="99" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">अंतर्निहित / चैनल प्रोटीन</text>
+      </g>
+      <!-- Hydrophilic Head -->
+      <g>
+        <polyline points="232,235 165,180 135,180" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="232" cy="235" r="3.5" fill="#0f172a"></circle>
+        <text x="128" y="176" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Hydrophilic Head</text>
+        <text x="128" y="191" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">जल-स्नेही सिरा</text>
+      </g>
+      <!-- Hydrophobic Tails -->
+      <g>
+        <polyline points="212,315 165,315 135,315" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="212" cy="315" r="3.5" fill="#0f172a"></circle>
+        <text x="128" y="311" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Hydrophobic Tails</text>
+        <text x="128" y="326" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">जल-विरोधी पूँछ</text>
+      </g>
+      <!-- Cholesterol -->
+      <g>
+        <polyline points="706,330 855,215 900,215" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="706" cy="330" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="211" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cholesterol</text>
+        <text x="908" y="226" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कोलेस्ट्रॉल (तरलता नियंत्रक)</text>
+      </g>
+      <!-- Peripheral Protein -->
+      <g>
+        <polyline points="290,432 230,545 190,545" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="290" cy="432" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="541" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Peripheral Protein</text>
+        <text x="182" y="556" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">परिधीय प्रोटीन</text>
+      </g>
+      <!-- Cytoskeleton -->
+      <g>
+        <polyline points="760,470 845,545 890,545" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="760" cy="470" r="3.5" fill="#0f172a"></circle>
+        <text x="898" y="541" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cytoskeleton Filaments</text>
+        <text x="898" y="556" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">साइटोस्केलेटन तंतु</text>
+      </g>
+    </g>
+  </svg>

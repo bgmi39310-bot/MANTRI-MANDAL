@@ -1,0 +1,290 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" width="1100" height="660"><rect width="1100" height="660" fill="#ffffff"/>
+    <defs>
+      <!-- Gradients for realistic 3D-like shading in 2D -->
+      <linearGradient id="wallGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#15803d"></stop>
+        <stop offset="50%" stop-color="#166534"></stop>
+        <stop offset="100%" stop-color="#14532d"></stop>
+      </linearGradient>
+      <linearGradient id="membraneGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fde047"></stop>
+        <stop offset="100%" stop-color="#ca8a04"></stop>
+      </linearGradient>
+      <radialGradient id="cytoGrad" cx="50%" cy="50%" r="60%">
+        <stop offset="0%" stop-color="#ecfccb"></stop>
+        <stop offset="100%" stop-color="#bef264"></stop>
+      </radialGradient>
+      <radialGradient id="vacuoleGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#e0f2fe"></stop>
+        <stop offset="55%" stop-color="#7dd3fc"></stop>
+        <stop offset="100%" stop-color="#0284c7"></stop>
+      </radialGradient>
+      <radialGradient id="nucleusGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#d8b4fe"></stop>
+        <stop offset="65%" stop-color="#9333ea"></stop>
+        <stop offset="100%" stop-color="#581c87"></stop>
+      </radialGradient>
+      <radialGradient id="nucleolusGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fda4af"></stop>
+        <stop offset="70%" stop-color="#be123c"></stop>
+        <stop offset="100%" stop-color="#881337"></stop>
+      </radialGradient>
+      <linearGradient id="chloroGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4ade80"></stop>
+        <stop offset="50%" stop-color="#16a34a"></stop>
+        <stop offset="100%" stop-color="#14532d"></stop>
+      </linearGradient>
+      <linearGradient id="mitoGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fdba74"></stop>
+        <stop offset="50%" stop-color="#ea580c"></stop>
+        <stop offset="100%" stop-color="#9a3412"></stop>
+      </linearGradient>
+      <linearGradient id="golgiGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#f9a8d4"></stop>
+        <stop offset="50%" stop-color="#ec4899"></stop>
+        <stop offset="100%" stop-color="#be185d"></stop>
+      </linearGradient>
+      <linearGradient id="erGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#93c5fd"></stop>
+        <stop offset="100%" stop-color="#2563eb"></stop>
+      </linearGradient>
+      <radialGradient id="peroxGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fef08a"></stop>
+        <stop offset="100%" stop-color="#d97706"></stop>
+      </radialGradient>
+    </defs>
+
+    <!-- Cell Wall (Hexagonal rounded shape) -->
+    <polygon points="335,70 765,70 860,330 765,590 335,590 240,330" fill="url(#wallGrad)" stroke="#052e16" stroke-width="5" stroke-linejoin="round"></polygon>
+
+    <!-- Plasmodesmata (tiny channels through cell wall) -->
+    <g fill="#fef08a" stroke="#713f12" stroke-width="1">
+      <rect x="275" y="185" width="22" height="8" rx="3" transform="rotate(-18 286 189)"></rect>
+      <rect x="802" y="460" width="22" height="8" rx="3" transform="rotate(-18 813 464)"></rect>
+      <rect x="530" y="575" width="8" height="22" rx="3"></rect>
+    </g>
+
+    <!-- Plasma Membrane -->
+    <polygon points="348,90 752,90 838,330 752,570 348,570 262,330" fill="url(#membraneGrad)" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"></polygon>
+
+    <!-- Cytoplasm -->
+    <polygon points="356,102 744,102 826,330 744,558 356,558 274,330" fill="url(#cytoGrad)"></polygon>
+
+    <!-- Large Central Vacuole + Tonoplast -->
+    <g>
+      <path d="M 380,260 C 375,180 490,155 555,195 C 615,230 605,360 580,445 C 555,525 405,530 365,455 C 335,400 382,330 380,260 Z" fill="url(#vacuoleGrad)" stroke="#0369a1" stroke-width="4"></path>
+      <!-- Water shine highlight -->
+      <path d="M 410,245 C 425,205 470,195 505,210" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.55"></path>
+    </g>
+
+    <!-- Nucleus -->
+    <g>
+      <!-- Outer Nuclear Envelope -->
+      <circle cx="675" cy="245" r="78" fill="url(#nucleusGrad)" stroke="#4c1d95" stroke-width="4" stroke-dasharray="14 4"></circle>
+      <!-- Inner Chromatin strands -->
+      <path d="M 635,210 Q 660,190 695,215 T 720,255 Q 690,295 650,280 T 625,240" fill="none" stroke="#f3e8ff" stroke-width="3" stroke-linecap="round" opacity="0.8"></path>
+      <path d="M 645,265 Q 680,245 715,275" fill="none" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round" opacity="0.75"></path>
+      <!-- Nucleolus -->
+      <circle cx="678" cy="245" r="28" fill="url(#nucleolusGrad)" stroke="#4c0519" stroke-width="2.5"></circle>
+    </g>
+
+    <!-- Rough Endoplasmic Reticulum (around Nucleus) -->
+    <g>
+      <path d="M 605,200 C 575,235 585,295 620,322 C 655,348 725,352 758,318" fill="none" stroke="url(#erGrad)" stroke-width="14" stroke-linecap="round"></path>
+      <path d="M 622,332 C 660,362 720,366 755,335" fill="none" stroke="url(#erGrad)" stroke-width="11" stroke-linecap="round"></path>
+      <path d="M 605,200 C 575,235 585,295 620,322 C 655,348 725,352 758,318" fill="none" stroke="#1e3a8a" stroke-width="1.5"></path>
+      <!-- Ribosome dots on RER -->
+      <g fill="#1e293b">
+        <circle cx="595" cy="222" r="2.8"></circle><circle cx="589" cy="248" r="2.8"></circle><circle cx="594" cy="276" r="2.8"></circle>
+        <circle cx="607" cy="303" r="2.8"></circle><circle cx="632" cy="326" r="2.8"></circle><circle cx="662" cy="339" r="2.8"></circle>
+        <circle cx="694" cy="343" r="2.8"></circle><circle cx="725" cy="339" r="2.8"></circle><circle cx="750" cy="325" r="2.8"></circle>
+        <circle cx="645" cy="350" r="2.6"></circle><circle cx="678" cy="358" r="2.6"></circle><circle cx="712" cy="357" r="2.6"></circle>
+      </g>
+    </g>
+
+    <!-- Smooth Endoplasmic Reticulum -->
+    <g fill="none" stroke="#60a5fa" stroke-width="9" stroke-linecap="round">
+      <path d="M 730,175 Q 765,160 778,195 T 792,240"></path>
+      <path d="M 745,190 Q 770,185 772,218"></path>
+    </g>
+
+    <!-- Golgi Apparatus -->
+    <g transform="translate(650, 445) rotate(-18)">
+      <path d="M -48,-22 Q 0,-34 48,-22" fill="none" stroke="url(#golgiGrad)" stroke-width="10" stroke-linecap="round"></path>
+      <path d="M -56,-6 Q 0,-18 56,-6" fill="none" stroke="url(#golgiGrad)" stroke-width="11" stroke-linecap="round"></path>
+      <path d="M -52,10 Q 0,-2 52,10" fill="none" stroke="url(#golgiGrad)" stroke-width="10" stroke-linecap="round"></path>
+      <path d="M -38,24 Q 0,14 38,24" fill="none" stroke="url(#golgiGrad)" stroke-width="9" stroke-linecap="round"></path>
+      <!-- Vesicles -->
+      <circle cx="62" cy="-2" r="6" fill="#ec4899" stroke="#831843" stroke-width="1.5"></circle>
+      <circle cx="-64" cy="6" r="5" fill="#f472b6" stroke="#831843" stroke-width="1.5"></circle>
+      <circle cx="48" cy="24" r="5.5" fill="#ec4899" stroke="#831843" stroke-width="1.5"></circle>
+    </g>
+
+    <!-- Chloroplasts (with Grana stacks inside) -->
+    <!-- Chloroplast 1 (Top Left) -->
+    <g transform="translate(425, 145) rotate(-12)">
+      <ellipse cx="0" cy="0" rx="50" ry="26" fill="url(#chloroGrad)" stroke="#052e16" stroke-width="2.5"></ellipse>
+      <!-- Grana stacks -->
+      <g fill="#15803d" stroke="#bbf7d0" stroke-width="0.9">
+        <rect x="-28" y="-12" width="14" height="5" rx="2"></rect><rect x="-28" y="-6" width="14" height="5" rx="2"></rect><rect x="-28" y="0" width="14" height="5" rx="2"></rect><rect x="-28" y="6" width="14" height="5" rx="2"></rect>
+        <rect x="-5" y="-10" width="14" height="5" rx="2"></rect><rect x="-5" y="-4" width="14" height="5" rx="2"></rect><rect x="-5" y="2" width="14" height="5" rx="2"></rect>
+        <rect x="16" y="-8" width="14" height="5" rx="2"></rect><rect x="16" y="-2" width="14" height="5" rx="2"></rect><rect x="16" y="4" width="14" height="5" rx="2"></rect>
+      </g>
+      <line x1="-14" y1="-2" x2="-5" y2="-2" stroke="#dcfce7" stroke-width="1.5"></line>
+      <line x1="9" y1="2" x2="16" y2="2" stroke="#dcfce7" stroke-width="1.5"></line>
+    </g>
+
+    <!-- Chloroplast 2 (Bottom Right) -->
+    <g transform="translate(725, 515) rotate(18)">
+      <ellipse cx="0" cy="0" rx="46" ry="23" fill="url(#chloroGrad)" stroke="#052e16" stroke-width="2.5"></ellipse>
+      <g fill="#15803d" stroke="#bbf7d0" stroke-width="0.9">
+        <rect x="-24" y="-9" width="12" height="4.5" rx="2"></rect><rect x="-24" y="-4" width="12" height="4.5" rx="2"></rect><rect x="-24" y="1" width="12" height="4.5" rx="2"></rect>
+        <rect x="-3" y="-7" width="12" height="4.5" rx="2"></rect><rect x="-3" y="-2" width="12" height="4.5" rx="2"></rect><rect x="-3" y="3" width="12" height="4.5" rx="2"></rect>
+        <rect x="16" y="-6" width="12" height="4.5" rx="2"></rect><rect x="16" y="-1" width="12" height="4.5" rx="2"></rect>
+      </g>
+    </g>
+
+    <!-- Mitochondria (with inner Cristae folds) -->
+    <!-- Mito 1 (Left) -->
+    <g transform="translate(328, 305) rotate(68)">
+      <ellipse cx="0" cy="0" rx="44" ry="20" fill="url(#mitoGrad)" stroke="#7c2d12" stroke-width="2.5"></ellipse>
+      <path d="M -32,0 C -26,-12 -18,12 -12,-12 C -6,12 2,-12 8,12 C 14,-12 22,12 30,0" fill="none" stroke="#fef3c7" stroke-width="3.2" stroke-linecap="round"></path>
+    </g>
+    <!-- Mito 2 (Right) -->
+    <g transform="translate(765, 385) rotate(-32)">
+      <ellipse cx="0" cy="0" rx="40" ry="18" fill="url(#mitoGrad)" stroke="#7c2d12" stroke-width="2.5"></ellipse>
+      <path d="M -28,0 C -22,-10 -15,10 -9,-10 C -3,10 4,-10 10,10 C 16,-10 22,10 27,0" fill="none" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"></path>
+    </g>
+
+    <!-- Peroxisome -->
+    <circle cx="555" cy="520" r="16" fill="url(#peroxGrad)" stroke="#92400e" stroke-width="2"></circle>
+    <circle cx="550" cy="515" r="4" fill="#fef9c3" opacity="0.7"></circle>
+
+    <!-- Free Ribosomes scattered in Cytoplasm -->
+    <g fill="#334155">
+      <circle cx="330" cy="195" r="3"></circle><circle cx="352" cy="215" r="2.8"></circle><circle cx="315" cy="405" r="3"></circle>
+      <circle cx="348" cy="495" r="2.8"></circle><circle cx="520" cy="140" r="3"></circle><circle cx="565" cy="128" r="2.6"></circle>
+      <circle cx="615" cy="515" r="3"></circle><circle cx="685" cy="390" r="2.8"></circle><circle cx="775" cy="295" r="3"></circle>
+    </g>
+
+    <!-- ================= LABELS & LEADER LINES ================= -->
+    <g id="labels-layer">
+      <!-- LEFT SIDE LABELS -->
+      <!-- Cell Wall -->
+      <g>
+        <polyline points="285,115 215,65 190,65" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="285" cy="115" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="61" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cell Wall</text>
+        <text x="182" y="76" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कोशिका भित्ति</text>
+      </g>
+      <!-- Plasma Membrane -->
+      <g>
+        <polyline points="300,148 210,122 190,122" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="300" cy="148" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="118" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Plasma Membrane</text>
+        <text x="182" y="133" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">प्लाज़्मा झिल्ली</text>
+      </g>
+      <!-- Plasmodesmata -->
+      <g>
+        <polyline points="280,190 190,190" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="280" cy="190" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="186" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Plasmodesmata</text>
+        <text x="182" y="201" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">प्लाज़्मोडेस्माटा</text>
+      </g>
+      <!-- Mitochondrion -->
+      <g>
+        <polyline points="315,285 215,260 190,260" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="315" cy="285" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="256" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Mitochondrion</text>
+        <text x="182" y="271" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">माइटोकॉन्ड्रिया (क्रिस्टी)</text>
+      </g>
+      <!-- Central Vacuole -->
+      <g>
+        <polyline points="420,340 190,340" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="420" cy="340" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="336" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Central Vacuole</text>
+        <text x="182" y="351" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">केंद्रीय रिक्तिका</text>
+      </g>
+      <!-- Tonoplast -->
+      <g>
+        <polyline points="366,425 225,425 190,425" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="366" cy="425" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="421" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Tonoplast</text>
+        <text x="182" y="436" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">टोनोप्लास्ट झिल्ली</text>
+      </g>
+      <!-- Cytoplasm -->
+      <g>
+        <polyline points="335,480 215,500 190,500" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="335" cy="480" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="496" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cytoplasm</text>
+        <text x="182" y="511" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कोशिका द्रव्य</text>
+      </g>
+      <!-- Peroxisome -->
+      <g>
+        <polyline points="545,525 245,575 190,575" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="545" cy="525" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="571" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Peroxisome</text>
+        <text x="182" y="586" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">परऑक्सीसोम</text>
+      </g>
+
+      <!-- TOP LABEL -->
+      <!-- Chloroplast -->
+      <g>
+        <polyline points="425,118 425,40 465,40" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="425" cy="118" r="3.5" fill="#0f172a"></circle>
+        <text x="472" y="36" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Chloroplast (with Grana)</text>
+        <text x="472" y="51" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">हरितलवक (ग्रेना व थायलेकॉइड)</text>
+      </g>
+
+      <!-- RIGHT SIDE LABELS -->
+      <!-- Smooth ER -->
+      <g>
+        <polyline points="768,170 865,115 900,115" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="768" cy="170" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="111" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Smooth ER</text>
+        <text x="908" y="126" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">चिकनी अंतःप्रद्रव्यी जालिका</text>
+      </g>
+      <!-- Nucleus -->
+      <g>
+        <polyline points="742,215 865,190 900,190" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="742" cy="215" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="186" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nucleus &amp; Envelope</text>
+        <text x="908" y="201" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">केंद्रक व केंद्रक झिल्ली</text>
+      </g>
+      <!-- Nucleolus -->
+      <g>
+        <polyline points="704,248 865,258 900,258" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="704" cy="248" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="254" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nucleolus</text>
+        <text x="908" y="269" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">केंद्रिका</text>
+      </g>
+      <!-- Rough ER -->
+      <g>
+        <polyline points="750,335 865,335 900,335" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="750" cy="335" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="331" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Rough ER</text>
+        <text x="908" y="346" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">खुरदुरी अंतःप्रद्रव्यी जालिका</text>
+      </g>
+      <!-- Ribosomes -->
+      <g>
+        <polyline points="775,295 865,405 900,405" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="775" cy="295" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="401" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Ribosomes</text>
+        <text x="908" y="416" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">राइबोसोम</text>
+      </g>
+      <!-- Golgi Apparatus -->
+      <g>
+        <polyline points="706,445 865,480 900,480" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="706" cy="445" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="476" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Golgi Apparatus</text>
+        <text x="908" y="491" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">गॉल्जीकाय (गॉल्जी उपकरण)</text>
+      </g>
+      <!-- Chloroplast 2 -->
+      <g>
+        <polyline points="768,520 865,555 900,555" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="768" cy="520" r="3.5" fill="#0f172a"></circle>
+        <text x="908" y="551" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Chloroplast</text>
+        <text x="908" y="566" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">हरितलवक</text>
+      </g>
+    </g>
+  </svg>

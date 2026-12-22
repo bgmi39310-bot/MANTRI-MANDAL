@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" width="1100" height="660"><rect width="1100" height="660" fill="#ffffff"/>
+    <defs>
+      <linearGradient id="petalGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fbcfe8"></stop>
+        <stop offset="55%" stop-color="#f472b6"></stop>
+        <stop offset="100%" stop-color="#be185d"></stop>
+      </linearGradient>
+      <linearGradient id="petalBackGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f9a8d4"></stop>
+        <stop offset="100%" stop-color="#db2777"></stop>
+      </linearGradient>
+      <linearGradient id="stemGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#15803d"></stop>
+        <stop offset="50%" stop-color="#4ade80"></stop>
+        <stop offset="100%" stop-color="#166534"></stop>
+      </linearGradient>
+      <linearGradient id="ovaryGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#dcfce7"></stop>
+        <stop offset="100%" stop-color="#86efac"></stop>
+      </linearGradient>
+      <radialGradient id="antherGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fef08a"></stop>
+        <stop offset="70%" stop-color="#eab308"></stop>
+        <stop offset="100%" stop-color="#a16207"></stop>
+      </radialGradient>
+    </defs>
+
+    <!-- 1. Pedicel (Flower Stalk) -->
+    <rect x="534" y="485" width="32" height="125" rx="8" fill="url(#stemGrad)" stroke="#14532d" stroke-width="2.5"></rect>
+
+    <!-- 2. Petals / Corolla (Back & Side Petals) -->
+    <g>
+      <!-- Center Back Petal -->
+      <path d="M 550,420 C 480,310 470,130 550,95 C 630,130 620,310 550,420 Z" fill="url(#petalBackGrad)" stroke="#9d174d" stroke-width="2.5" opacity="0.85"></path>
+      <!-- Left Outer Petal -->
+      <path d="M 525,445 C 405,410 300,265 325,185 C 395,190 480,295 535,435 Z" fill="url(#petalGrad)" stroke="#9d174d" stroke-width="2.5"></path>
+      <!-- Right Outer Petal -->
+      <path d="M 575,445 C 695,410 800,265 775,185 C 705,190 620,295 565,435 Z" fill="url(#petalGrad)" stroke="#9d174d" stroke-width="2.5"></path>
+      <!-- Subtle petal veins -->
+      <path d="M 355,215 Q 445,305 518,430" fill="none" stroke="#fce7f3" stroke-width="2" opacity="0.6"></path>
+      <path d="M 745,215 Q 655,305 582,430" fill="none" stroke="#fce7f3" stroke-width="2" opacity="0.6"></path>
+    </g>
+
+    <!-- 3. Sepals / Calyx (Green leaf-like base) -->
+    <g>
+      <!-- Left Sepal -->
+      <path d="M 518,468 C 445,468 380,445 360,398 C 415,405 478,425 530,455 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.5"></path>
+      <!-- Right Sepal -->
+      <path d="M 582,468 C 655,468 720,445 740,398 C 685,405 622,425 570,455 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.5"></path>
+    </g>
+
+    <!-- 4. Receptacle / Thalamus (Swollen base) -->
+    <path d="M 498,448 C 498,488 525,505 550,505 C 575,505 602,488 602,448 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.5"></path>
+
+    <!-- 5. Stamens (Filaments + Anthers) -->
+    <!-- Filaments -->
+    <g fill="none" stroke="#eab308" stroke-width="6.5" stroke-linecap="round">
+      <path d="M 505,435 Q 455,355 432,265"></path>
+      <path d="M 520,425 Q 480,340 468,238"></path>
+      <path d="M 595,435 Q 645,355 668,265"></path>
+      <path d="M 580,425 Q 620,340 632,238"></path>
+    </g>
+    <!-- Anthers -->
+    <g>
+      <ellipse cx="430" cy="252" rx="18" ry="11" transform="rotate(-25 430 252)" fill="url(#antherGrad)" stroke="#713f12" stroke-width="2"></ellipse>
+      <ellipse cx="468" cy="226" rx="18" ry="11" transform="rotate(-15 468 226)" fill="url(#antherGrad)" stroke="#713f12" stroke-width="2"></ellipse>
+      <ellipse cx="670" cy="252" rx="18" ry="11" transform="rotate(25 670 252)" fill="url(#antherGrad)" stroke="#713f12" stroke-width="2"></ellipse>
+      <ellipse cx="632" cy="226" rx="18" ry="11" transform="rotate(15 632 226)" fill="url(#antherGrad)" stroke="#713f12" stroke-width="2"></ellipse>
+    </g>
+
+    <!-- 6. Pistil / Carpel (Center Female Part) -->
+    <!-- Ovary (Cutaway showing ovules inside) -->
+    <path d="M 550,335 C 505,335 485,375 492,418 C 498,448 525,458 550,458 C 575,458 602,448 608,418 C 615,375 595,335 550,335 Z" fill="url(#ovaryGrad)" stroke="#15803d" stroke-width="3.5"></path>
+
+    <!-- Style (Long neck) -->
+    <path d="M 538,340 L 542,190 L 558,190 L 562,340 Z" fill="#86efac" stroke="#15803d" stroke-width="2.5"></path>
+
+    <!-- Stigma (Sticky lobed top) -->
+    <path d="M 526,182 C 522,162 544,155 550,172 C 556,155 578,162 574,182 C 570,196 530,196 526,182 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.5"></path>
+
+    <!-- Ovules inside Ovary -->
+    <g fill="#fef08a" stroke="#a16207" stroke-width="2">
+      <ellipse cx="534" cy="382" rx="12" ry="9" transform="rotate(-15 534 382)"></ellipse>
+      <ellipse cx="566" cy="382" rx="12" ry="9" transform="rotate(15 566 382)"></ellipse>
+      <ellipse cx="532" cy="408" rx="13" ry="9" transform="rotate(-10 532 408)"></ellipse>
+      <ellipse cx="568" cy="408" rx="13" ry="9" transform="rotate(10 568 408)"></ellipse>
+      <ellipse cx="550" cy="432" rx="12" ry="9"></ellipse>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- LEFT SIDE -->
+      <!-- Stigma -->
+      <g>
+        <polyline points="532,174 300,110 245,110" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="532" cy="174" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="106" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Stigma</text>
+        <text x="238" y="121" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">वर्तिकाग्र</text>
+      </g>
+      <!-- Anther -->
+      <g>
+        <polyline points="416,248 280,210 245,210" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="416" cy="248" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="206" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Anther (Male)</text>
+        <text x="238" y="221" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">परागकोश (पुंकेसर)</text>
+      </g>
+      <!-- Filament -->
+      <g>
+        <polyline points="452,330 280,315 245,315" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="452" cy="330" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="311" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Filament</text>
+        <text x="238" y="326" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पुंतंतु / तंतु</text>
+      </g>
+      <!-- Sepal -->
+      <g>
+        <polyline points="392,430 280,430 245,430" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="392" cy="430" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="426" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Sepal (Calyx)</text>
+        <text x="238" y="441" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बाह्यदल (कैलिक्स)</text>
+      </g>
+      <!-- Pedicel -->
+      <g>
+        <polyline points="536,545 280,545 245,545" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="536" cy="545" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="541" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pedicel (Stalk)</text>
+        <text x="238" y="556" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पुष्पवृंत / डंठल</text>
+      </g>
+
+      <!-- RIGHT SIDE -->
+      <!-- Style -->
+      <g>
+        <polyline points="558,242 795,125 845,125" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="558" cy="242" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="121" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Style</text>
+        <text x="852" y="136" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">वर्तिका</text>
+      </g>
+      <!-- Petal -->
+      <g>
+        <polyline points="735,235 815,225 845,225" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="735" cy="235" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="221" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Petal (Corolla)</text>
+        <text x="852" y="236" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">दल / पंखुड़ी</text>
+      </g>
+      <!-- Ovary -->
+      <g>
+        <polyline points="605,365 815,345 845,345" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="605" cy="365" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="341" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Ovary (Female)</text>
+        <text x="852" y="356" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">अंडाशय (स्त्रीकेसर)</text>
+      </g>
+      <!-- Ovule -->
+      <g>
+        <polyline points="578,408 815,430 845,430" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="578" cy="408" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="426" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Ovule</text>
+        <text x="852" y="441" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बीजांड (बीज बनता है)</text>
+      </g>
+      <!-- Receptacle -->
+      <g>
+        <polyline points="590,480 815,525 845,525" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="590" cy="480" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="521" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Receptacle (Thalamus)</text>
+        <text x="852" y="536" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पुष्पासन</text>
+      </g>
+    </g>
+  </svg>

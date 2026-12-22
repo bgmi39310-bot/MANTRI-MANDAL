@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" width="1100" height="640"><rect width="1100" height="640" fill="#ffffff"/>
+    <!-- Section Titles -->
+    <text x="315" y="55" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a" font-family="sans-serif">DICOT STEM (द्विबीजपत्री तना)</text>
+    <text x="315" y="75" text-anchor="middle" font-size="12" font-weight="600" fill="#047857" font-family="sans-serif">Ring arrangement • Open Bundles (with Cambium)</text>
+
+    <text x="785" y="55" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a" font-family="sans-serif">MONOCOT STEM (एकबीजपत्री तना)</text>
+    <text x="785" y="75" text-anchor="middle" font-size="12" font-weight="600" fill="#0369a1" font-family="sans-serif">Scattered Bundles • Closed (no Cambium)</text>
+
+    <!-- ================= LEFT: DICOT STEM (Center: 315, 330) ================= -->
+    <g id="dicot-stem">
+      <!-- 1. Epidermis -->
+      <circle cx="315" cy="330" r="190" fill="#dcfce7" stroke="#15803d" stroke-width="10"></circle>
+      <!-- 2. Cortex -->
+      <circle cx="315" cy="330" r="175" fill="#bbf7d0" stroke="#16a34a" stroke-width="2"></circle>
+      <!-- 3. Endodermis -->
+      <circle cx="315" cy="330" r="142" fill="#fef9c3" stroke="#ca8a04" stroke-width="5" stroke-dasharray="10 4"></circle>
+      <!-- 4. Pericycle -->
+      <circle cx="315" cy="330" r="130" fill="#fef3c7" stroke="#d97706" stroke-width="3"></circle>
+      <!-- 5. Pith (Center) -->
+      <circle cx="315" cy="330" r="82" fill="#f0fdf4" stroke="#86efac" stroke-width="2"></circle>
+      <!-- 6. Vascular Bundles in a RING (generated via JS) -->
+      <g id="dicot-bundles"><g transform="translate(420, 330) rotate(90)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g><g transform="translate(389.2462120245875, 404.24621202458746) rotate(135)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g><g transform="translate(315, 435) rotate(180)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g><g transform="translate(240.75378797541254, 404.2462120245875) rotate(225)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g><g transform="translate(210, 330) rotate(270)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g><g transform="translate(240.75378797541248, 255.75378797541254) rotate(315)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g><g transform="translate(315, 225) rotate(360)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g><g transform="translate(389.24621202458746, 255.75378797541248) rotate(405)"><ellipse cx="0" cy="-12" rx="16" ry="9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"></ellipse><rect x="-14" y="-3" width="28" height="6" fill="#facc15" stroke="#854d0e" stroke-width="1.2"></rect><ellipse cx="0" cy="12" rx="12" ry="10" fill="#fb7185" stroke="#881337" stroke-width="1.8"></ellipse></g></g>
+    </g>
+
+    <!-- ================= RIGHT: MONOCOT STEM (Center: 785, 330) ================= -->
+    <g id="monocot-stem">
+      <!-- 1. Epidermis -->
+      <circle cx="785" cy="330" r="190" fill="#e0f2fe" stroke="#0369a1" stroke-width="10"></circle>
+      <!-- 2. Ground Tissue (Cortex/Pith undifferentiated) -->
+      <circle cx="785" cy="330" r="175" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2"></circle>
+      <!-- 3. Scattered Vascular Bundles (generated via JS) -->
+      <g id="monocot-bundles"><g transform="translate(785, 210) scale(0.8)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(860, 235) scale(0.85)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(905, 305) scale(0.8)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(895, 385) scale(0.8)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(835, 455) scale(0.85)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(745, 460) scale(0.8)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(680, 415) scale(0.85)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(660, 330) scale(0.8)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(690, 248) scale(0.85)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(755, 285) scale(1.05)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(825, 295) scale(1.05)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(805, 365) scale(1.1)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(735, 360) scale(1.05)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g><g transform="translate(785, 415) scale(1)"><circle cx="0" cy="-6" r="8" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.5"></circle><circle cx="0" cy="6" r="8" fill="#fb7185" stroke="#881337" stroke-width="1.5"></circle></g></g>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- LEFT LABELS (Dicot) -->
+      <g>
+        <polyline points="145,235 90,150 75,150" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="145" cy="235" r="3.5" fill="#0f172a"></circle>
+        <text x="68" y="146" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Epidermis</text>
+        <text x="68" y="161" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बाह्यत्वचा</text>
+      </g>
+      <g>
+        <polyline points="160,295 100,260 75,260" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="160" cy="295" r="3.5" fill="#0f172a"></circle>
+        <text x="68" y="256" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cortex</text>
+        <text x="68" y="271" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">वल्कुट</text>
+      </g>
+      <g>
+        <polyline points="178,365 100,375 75,375" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="178" cy="365" r="3.5" fill="#0f172a"></circle>
+        <text x="68" y="371" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Endodermis</text>
+        <text x="68" y="386" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">अंतस्त्वचा</text>
+      </g>
+      <g>
+        <polyline points="315,355 240,565 190,565" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="315" cy="355" r="3.5" fill="#0f172a"></circle>
+        <text x="182" y="561" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pith (Medulla)</text>
+        <text x="182" y="576" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">मज्जा</text>
+      </g>
+
+      <!-- CENTER LABELS (Shared Parts) -->
+      <g>
+        <polyline points="426,282 550,155" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="426" cy="282" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="138" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Phloem (Blue)</text>
+        <text x="550" y="153" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">फ्लोएम (भोजन)</text>
+      </g>
+      <g>
+        <polyline points="415,325 550,245" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="415" cy="325" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="228" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cambium (Yellow)</text>
+        <text x="550" y="243" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">एधा (केवल Dicot)</text>
+      </g>
+      <g>
+        <polyline points="400,350 550,340" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="400" cy="350" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="324" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Xylem (Red)</text>
+        <text x="550" y="339" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">जाइलम (जल)</text>
+      </g>
+      <g>
+        <polyline points="705,390 550,515" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="705" cy="390" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="538" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Vascular Bundle</text>
+        <text x="550" y="553" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">संवहन बंडल (बिखरे / वलय में)</text>
+      </g>
+    </g>
+  </svg>

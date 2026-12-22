@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 650" width="1100" height="650"><rect width="1100" height="650" fill="#ffffff"/>
+    <defs>
+      <radialGradient id="vitreousGrad" cx="45%" cy="45%" r="60%">
+        <stop offset="0%" stop-color="#f0f9ff"></stop>
+        <stop offset="70%" stop-color="#e0f2fe"></stop>
+        <stop offset="100%" stop-color="#bae6fd"></stop>
+      </radialGradient>
+      <radialGradient id="lensGrad" cx="35%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#ffffff"></stop>
+        <stop offset="55%" stop-color="#bae6fd"></stop>
+        <stop offset="100%" stop-color="#38bdf8"></stop>
+      </radialGradient>
+      <linearGradient id="irisGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0ea5e9"></stop>
+        <stop offset="100%" stop-color="#0369a1"></stop>
+      </linearGradient>
+      <linearGradient id="nerveGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#fde047"></stop>
+        <stop offset="100%" stop-color="#ca8a04"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- Soft Drop Shadow -->
+    <ellipse cx="535" cy="542" rx="195" ry="20" fill="#0f172a" opacity="0.12"></ellipse>
+
+    <!-- 1. Optic Nerve (Exiting back-right) -->
+    <g>
+      <path d="M 695,332 L 805,358 L 795,404 L 682,378 Z" fill="url(#nerveGrad)" stroke="#854d0e" stroke-width="3"></path>
+      <!-- Nerve fibers lines -->
+      <line x1="705" y1="348" x2="795" y2="370" stroke="#a16207" stroke-width="2"></line>
+      <line x1="700" y1="364" x2="790" y2="386" stroke="#a16207" stroke-width="2"></line>
+    </g>
+
+    <!-- 2. Sclera (Outermost white tough layer) -->
+    <path d="M 380,210 C 425,148 515,125 595,142 C 675,160 725,235 725,325 C 725,415 675,490 595,508 C 515,525 425,502 380,440 Z" fill="#e2e8f0" stroke="#475569" stroke-width="5"></path>
+
+    <!-- 3. Choroid (Middle vascular reddish-brown layer) -->
+    <path d="M 392,222 C 435,165 518,142 592,158 C 662,175 708,242 708,325 C 708,408 662,475 592,492 C 518,508 435,485 392,428 Z" fill="#991b1b" stroke="#7f1d1d" stroke-width="2"></path>
+
+    <!-- 4. Retina (Innermost light-sensitive yellow layer) -->
+    <path d="M 404,232 C 445,178 522,156 590,172 C 652,188 694,248 694,325 C 694,402 652,462 590,478 C 522,494 445,472 404,418 Z" fill="#facc15" stroke="#a16207" stroke-width="2"></path>
+
+    <!-- 5. Vitreous Humour (Main inner jelly-filled cavity) -->
+    <path d="M 412,240 C 452,188 524,168 586,184 C 642,198 682,254 682,325 C 682,396 642,452 586,466 C 524,482 452,462 412,410 Z" fill="url(#vitreousGrad)"></path>
+
+    <!-- Blind Spot Marker (where Optic Nerve meets Retina) -->
+    <circle cx="688" cy="356" r="10" fill="#fef08a" stroke="#854d0e" stroke-width="2"></circle>
+
+    <!-- 6. Aqueous Humour (Front fluid chamber behind Cornea) -->
+    <path d="M 384,210 C 318,242 318,408 384,440 L 415,410 L 415,240 Z" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.5"></path>
+
+    <!-- 7. Cornea (Transparent bulging front dome) -->
+    <path d="M 386,208 C 306,245 306,405 386,442" fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round"></path>
+    <path d="M 386,208 C 306,245 306,405 386,442" fill="none" stroke="#0284c7" stroke-width="2.5" pointer-events="none"></path>
+
+    <!-- 8. Ciliary Muscles & Suspensory Ligaments -->
+    <g>
+      <!-- Top Muscle -->
+      <path d="M 386,208 C 405,205 426,222 424,250 L 398,255 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"></path>
+      <!-- Bottom Muscle -->
+      <path d="M 386,442 C 405,445 426,428 424,400 L 398,395 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"></path>
+      <!-- Suspensory Ligaments (thin fibers holding lens) -->
+      <g stroke="#64748b" stroke-width="2">
+        <line x1="406" y1="252" x2="412" y2="275"></line><line x1="418" y1="250" x2="420" y2="275"></line>
+        <line x1="406" y1="398" x2="412" y2="375"></line><line x1="418" y1="400" x2="420" y2="375"></line>
+      </g>
+    </g>
+
+    <!-- 9. Iris (Upper & Lower colored diaphragm) -->
+    <g>
+      <rect x="372" y="226" width="16" height="68" rx="7" fill="url(#irisGrad)" stroke="#0c4a6e" stroke-width="2"></rect>
+      <rect x="372" y="356" width="16" height="68" rx="7" fill="url(#irisGrad)" stroke="#0c4a6e" stroke-width="2"></rect>
+    </g>
+
+    <!-- 10. Pupil (Central opening between Iris flaps) -->
+    <rect x="370" y="294" width="20" height="62" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1.5"></rect>
+
+    <!-- 11. Crystalline Lens (Biconvex transparent lens) -->
+    <ellipse cx="416" cy="325" rx="22" ry="56" fill="url(#lensGrad)" stroke="#0284c7" stroke-width="2.5"></ellipse>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- LEFT SIDE -->
+      <!-- Cornea -->
+      <g>
+        <polyline points="334,258 250,150 205,150" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="334" cy="258" r="3.5" fill="#0f172a"></circle>
+        <text x="198" y="146" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cornea</text>
+        <text x="198" y="161" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कॉर्निया (स्वच्छ मंडल)</text>
+      </g>
+      <!-- Aqueous Humour -->
+      <g>
+        <polyline points="352,292 250,240 205,240" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="352" cy="292" r="3.5" fill="#0f172a"></circle>
+        <text x="198" y="236" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Aqueous Humour</text>
+        <text x="198" y="251" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">नेत्रोद (जलीय द्रव)</text>
+      </g>
+      <!-- Pupil -->
+      <g>
+        <polyline points="376,325 250,325 205,325" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="376" cy="325" r="3.5" fill="#0f172a"></circle>
+        <text x="198" y="321" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pupil</text>
+        <text x="198" y="336" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पुतली</text>
+      </g>
+      <!-- Iris -->
+      <g>
+        <polyline points="376,390 250,418 205,418" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="376" cy="390" r="3.5" fill="#0f172a"></circle>
+        <text x="198" y="414" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Iris</text>
+        <text x="198" y="429" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">परितारिका (आइरिस)</text>
+      </g>
+      <!-- Crystalline Lens -->
+      <g>
+        <polyline points="416,370 275,512 205,512" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="416" cy="370" r="3.5" fill="#0f172a"></circle>
+        <text x="198" y="508" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Crystalline Lens</text>
+        <text x="198" y="523" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">नेत्र लेंस (उत्तल लेंस)</text>
+      </g>
+
+      <!-- TOP / RIGHT SIDE -->
+      <!-- Ciliary Muscles -->
+      <g>
+        <polyline points="410,222 440,85 480,85" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="410" cy="222" r="3.5" fill="#0f172a"></circle>
+        <text x="488" y="81" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Ciliary Muscles</text>
+        <text x="488" y="96" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पक्ष्माभी पेशियाँ</text>
+      </g>
+      <!-- Sclera & Choroid -->
+      <g>
+        <polyline points="622,155 780,125 835,125" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="622" cy="155" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="121" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Sclera &amp; Choroid</text>
+        <text x="842" y="136" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">श्वेत पटल व रक्तक पटल</text>
+      </g>
+      <!-- Retina -->
+      <g>
+        <polyline points="678,245 785,225 835,225" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="678" cy="245" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="221" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Retina</text>
+        <text x="842" y="236" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">दृष्टि पटल (रेटिना)</text>
+      </g>
+      <!-- Optic Nerve & Blind Spot -->
+      <g>
+        <polyline points="762,375 815,375 835,375" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="762" cy="375" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="371" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Optic Nerve &amp; Blind Spot</text>
+        <text x="842" y="386" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">दृक तंत्रिका व अंध बिंदु</text>
+      </g>
+      <!-- Vitreous Humour -->
+      <g>
+        <polyline points="585,425 780,505 835,505" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="585" cy="425" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="501" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Vitreous Humour</text>
+        <text x="842" y="516" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">काचाभ द्रव</text>
+      </g>
+    </g>
+  </svg>

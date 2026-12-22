@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" width="1100" height="660"><rect width="1100" height="660" fill="#ffffff"/>
+    <defs>
+      <radialGradient id="cerebrumGrad" cx="45%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#fce7f3"></stop>
+        <stop offset="55%" stop-color="#f9a8d4"></stop>
+        <stop offset="100%" stop-color="#db2777"></stop>
+      </radialGradient>
+      <linearGradient id="callosumGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#fef9c3"></stop>
+        <stop offset="100%" stop-color="#fde047"></stop>
+      </linearGradient>
+      <radialGradient id="cerebellumGrad" cx="40%" cy="40%" r="65%">
+        <stop offset="0%" stop-color="#c4b5fd"></stop>
+        <stop offset="65%" stop-color="#8b5cf6"></stop>
+        <stop offset="100%" stop-color="#5b21b6"></stop>
+      </radialGradient>
+      <linearGradient id="stemGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#fed7aa"></stop>
+        <stop offset="50%" stop-color="#fb923c"></stop>
+        <stop offset="100%" stop-color="#c2410c"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- 1. Cerebrum (Large folded outer dome) -->
+    <g>
+      <path d="M 325,355 C 295,290 315,175 415,122 C 505,74 645,82 725,148 C 795,205 802,315 745,382 C 705,425 635,418 595,388 C 545,350 475,385 415,388 C 365,390 340,382 325,355 Z" fill="url(#cerebrumGrad)" stroke="#9d174d" stroke-width="4.5"></path>
+      <!-- Gyri & Sulci (Brain Folds) -->
+      <g fill="none" stroke="#be185d" stroke-width="3" stroke-linecap="round" opacity="0.7">
+        <path d="M 355,260 Q 390,225 430,248 T 495,215"></path>
+        <path d="M 385,180 Q 435,145 485,172 T 565,132"></path>
+        <path d="M 520,115 Q 585,105 625,145 T 695,165"></path>
+        <path d="M 620,180 Q 675,165 715,215 T 745,285"></path>
+        <path d="M 655,260 Q 705,275 725,330"></path>
+        <path d="M 350,325 Q 395,305 435,332"></path>
+        <path d="M 465,165 Q 515,195 575,175"></path>
+      </g>
+    </g>
+
+    <!-- 2. Corpus Callosum (C-shaped white matter bridge) -->
+    <path d="M 435,285 C 440,215 545,192 632,235 C 655,248 665,278 648,290 C 632,300 618,280 605,270 C 545,232 478,248 468,295 C 462,315 432,310 435,285 Z" fill="url(#callosumGrad)" stroke="#a16207" stroke-width="3"></path>
+
+    <!-- 3. Thalamus (Egg-shaped relay station in center) -->
+    <ellipse cx="555" cy="308" rx="46" ry="28" transform="rotate(-10 555 308)" fill="#38bdf8" stroke="#0369a1" stroke-width="3"></ellipse>
+
+    <!-- 4. Hypothalamus (Funnel-shaped region below Thalamus) -->
+    <path d="M 498,325 L 542,338 L 522,378 L 490,362 Z" fill="#4ade80" stroke="#15803d" stroke-width="2.5"></path>
+
+    <!-- 5. Pituitary Gland (Pea-sized hanging gland) -->
+    <g>
+      <line x1="505" y1="368" x2="494" y2="395" stroke="#15803d" stroke-width="4"></line>
+      <circle cx="490" cy="406" r="16" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"></circle>
+    </g>
+
+    <!-- 6. Midbrain (Upper Brainstem) -->
+    <path d="M 548,338 L 598,342 L 588,392 L 542,386 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2.5"></path>
+
+    <!-- 7. Pons (Rounded bulge in front of Brainstem) -->
+    <path d="M 542,386 C 510,398 508,452 544,468 L 586,462 L 588,392 Z" fill="url(#stemGrad)" stroke="#9a3412" stroke-width="2.5"></path>
+
+    <!-- 8. Medulla Oblongata (Lower Brainstem) -->
+    <path d="M 544,468 L 586,462 L 592,542 L 552,545 Z" fill="#fdba74" stroke="#9a3412" stroke-width="2.5"></path>
+
+    <!-- 9. Spinal Cord (Continuing downward) -->
+    <path d="M 552,545 L 592,542 L 598,620 L 558,620 Z" fill="#fef08a" stroke="#854d0e" stroke-width="2.5"></path>
+
+    <!-- 10. Cerebellum (Back-bottom lobed structure with Arbor Vitae) -->
+    <g>
+      <path d="M 596,386 C 655,365 735,388 738,448 C 742,508 672,535 612,508 C 588,496 584,435 596,386 Z" fill="url(#cerebellumGrad)" stroke="#4c1d95" stroke-width="3.5"></path>
+      <!-- Arbor Vitae (Tree-like white branches inside Cerebellum) -->
+      <g fill="none" stroke="#ede9fe" stroke-width="3" stroke-linecap="round">
+        <path d="M 605,448 L 665,442"></path>
+        <path d="M 628,446 L 655,406"></path>
+        <path d="M 648,444 L 698,418"></path>
+        <path d="M 642,445 L 692,472"></path>
+        <path d="M 622,448 L 648,488"></path>
+      </g>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- LEFT SIDE -->
+      <!-- Cerebrum -->
+      <g>
+        <polyline points="385,152 265,105 220,105" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="385" cy="152" r="3.5" fill="#0f172a"></circle>
+        <text x="212" y="101" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cerebrum</text>
+        <text x="212" y="116" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">प्रमस्तिष्क (सेरिब्रम)</text>
+      </g>
+      <!-- Corpus Callosum -->
+      <g>
+        <polyline points="468,238 265,215 220,215" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="468" cy="238" r="3.5" fill="#0f172a"></circle>
+        <text x="212" y="211" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Corpus Callosum</text>
+        <text x="212" y="226" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कॉर्पस कैलोसम</text>
+      </g>
+      <!-- Hypothalamus -->
+      <g>
+        <polyline points="498,350 265,335 220,335" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="498" cy="350" r="3.5" fill="#0f172a"></circle>
+        <text x="212" y="331" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Hypothalamus</text>
+        <text x="212" y="346" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">हाइपोथैलेमस</text>
+      </g>
+      <!-- Pituitary Gland -->
+      <g>
+        <polyline points="476,408 265,425 220,425" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="476" cy="408" r="3.5" fill="#0f172a"></circle>
+        <text x="212" y="421" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pituitary Gland</text>
+        <text x="212" y="436" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पीयूष ग्रंथि (मास्टर ग्रंथि)</text>
+      </g>
+      <!-- Pons -->
+      <g>
+        <polyline points="520,442 265,515 220,515" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="520" cy="442" r="3.5" fill="#0f172a"></circle>
+        <text x="212" y="511" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pons</text>
+        <text x="212" y="526" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पॉन्स</text>
+      </g>
+
+      <!-- RIGHT SIDE -->
+      <!-- Thalamus -->
+      <g>
+        <polyline points="585,295 825,135 865,135" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="585" cy="295" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="131" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Thalamus</text>
+        <text x="872" y="146" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">थैलेमस</text>
+      </g>
+      <!-- Midbrain -->
+      <g>
+        <polyline points="588,365 825,245 865,245" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="588" cy="365" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="241" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Midbrain</text>
+        <text x="872" y="256" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">मध्यमस्तिष्क</text>
+      </g>
+      <!-- Cerebellum -->
+      <g>
+        <polyline points="725,442 825,415 865,415" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="725" cy="442" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="411" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cerebellum</text>
+        <text x="872" y="426" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">अनुमस्तिष्क (संतुलन)</text>
+      </g>
+      <!-- Medulla Oblongata -->
+      <g>
+        <polyline points="588,510 825,510 865,510" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="588" cy="510" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="506" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Medulla Oblongata</text>
+        <text x="872" y="521" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">मेडुला ऑब्लांगेटा</text>
+      </g>
+      <!-- Spinal Cord -->
+      <g>
+        <polyline points="592,585 825,590 865,590" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="592" cy="585" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="586" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Spinal Cord</text>
+        <text x="872" y="601" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">मेरुरज्जु</text>
+      </g>
+    </g>
+  </svg>

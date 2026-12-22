@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" width="1100" height="660"><rect width="1100" height="660" fill="#ffffff"/>
+    <defs>
+      <linearGradient id="integOuter" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#86efac"></stop>
+        <stop offset="100%" stop-color="#16a34a"></stop>
+      </linearGradient>
+      <linearGradient id="integInner" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#bbf7d0"></stop>
+        <stop offset="100%" stop-color="#4ade80"></stop>
+      </linearGradient>
+      <radialGradient id="nucellusGrad" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="#fef9c3"></stop>
+        <stop offset="100%" stop-color="#fde047"></stop>
+      </radialGradient>
+      <radialGradient id="embryoGrad" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="#e0f2fe"></stop>
+        <stop offset="100%" stop-color="#7dd3fc"></stop>
+      </radialGradient>
+    </defs>
+
+    <!-- 1. Funicle (Stalk attached on left side going down) -->
+    <g>
+      <path d="M 380,490 C 375,380 390,260 445,195 C 475,160 515,148 545,148 L 545,180 C 515,180 485,190 462,218 C 420,270 412,380 416,490 Z" fill="#15803d" stroke="#052e16" stroke-width="2.5"></path>
+    </g>
+
+    <!-- 2. Outer Integument (leaving Micropyle gap at bottom) -->
+    <path d="M 520,495 C 440,480 415,380 422,280 C 428,195 480,145 555,145 C 635,145 692,200 698,290 C 705,390 675,480 595,495
+         L 585,468 C 650,455 675,380 670,292 C 665,215 620,175 555,175 C 495,175 452,215 448,285 C 442,375 462,455 530,468 Z" fill="url(#integOuter)" stroke="#14532d" stroke-width="2.5"></path>
+
+    <!-- 3. Inner Integument -->
+    <path d="M 530,468 C 462,455 445,375 452,288 C 458,218 498,178 555,178 C 618,178 662,220 666,294 C 672,380 648,455 585,468
+         L 578,448 C 630,438 648,372 644,296 C 640,235 605,198 555,198 C 508,198 475,235 470,292 C 465,368 482,438 536,448 Z" fill="url(#integInner)" stroke="#15803d" stroke-width="2"></path>
+
+    <!-- 4. Hilum (Junction between Funicle and Ovule body) -->
+    <ellipse cx="436" cy="405" rx="18" ry="11" transform="rotate(-70 436 405)" fill="#facc15" stroke="#854d0e" stroke-width="2"></ellipse>
+
+    <!-- 5. Chalaza (Basal part opposite Micropyle, top) -->
+    <path d="M 480,202 Q 555,165 630,202 L 615,222 Q 555,192 495,222 Z" fill="#ca8a04" stroke="#713f12" stroke-width="2"></path>
+
+    <!-- 6. Nucellus (Nutritive tissue surrounding Embryo Sac) -->
+    <path d="M 555,205 C 608,205 642,248 642,320 C 642,395 612,442 555,442 C 498,442 468,395 468,320 C 468,248 502,205 555,205 Z" fill="url(#nucellusGrad)" stroke="#a16207" stroke-width="2"></path>
+
+    <!-- 7. Micropyle (Small opening at bottom) -->
+    <g>
+      <rect x="536" y="452" width="38" height="58" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"></rect>
+      <text x="555" y="532" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626" font-family="sans-serif">↓ Entry of Pollen Tube</text>
+    </g>
+
+    <!-- 8. Embryo Sac (7-celled, 8-nucleated center oval) -->
+    <ellipse cx="555" cy="328" rx="58" ry="96" fill="url(#embryoGrad)" stroke="#0369a1" stroke-width="3"></ellipse>
+
+    <!-- 9. Antipodal Cells (3 cells at Chalazal end - TOP) -->
+    <g>
+      <circle cx="534" cy="264" r="14" fill="#c084fc" stroke="#581c87" stroke-width="2"></circle>
+      <circle cx="534" cy="264" r="4" fill="#3b0764"></circle>
+      <circle cx="555" cy="252" r="14" fill="#c084fc" stroke="#581c87" stroke-width="2"></circle>
+      <circle cx="555" cy="252" r="4" fill="#3b0764"></circle>
+      <circle cx="576" cy="264" r="14" fill="#c084fc" stroke="#581c87" stroke-width="2"></circle>
+      <circle cx="576" cy="264" r="4" fill="#3b0764"></circle>
+    </g>
+
+    <!-- 10. Polar Nuclei / Central Cell (2 nuclei fused/paired in center) -->
+    <g>
+      <circle cx="545" cy="326" r="11" fill="#fb7185" stroke="#881337" stroke-width="2"></circle>
+      <circle cx="565" cy="326" r="11" fill="#fb7185" stroke="#881337" stroke-width="2"></circle>
+    </g>
+
+    <!-- 11. Egg Cell & Synergids (Egg Apparatus at Micropylar end - BOTTOM) -->
+    <g>
+      <!-- Left Synergid -->
+      <ellipse cx="530" cy="396" rx="14" ry="18" fill="#4ade80" stroke="#14532d" stroke-width="2"></ellipse>
+      <circle cx="530" cy="398" r="4" fill="#14532d"></circle>
+      <!-- Right Synergid -->
+      <ellipse cx="580" cy="396" rx="14" ry="18" fill="#4ade80" stroke="#14532d" stroke-width="2"></ellipse>
+      <circle cx="580" cy="398" r="4" fill="#14532d"></circle>
+      <!-- Center Egg Cell -->
+      <circle cx="555" cy="382" r="17" fill="#facc15" stroke="#854d0e" stroke-width="2.5"></circle>
+      <circle cx="555" cy="382" r="5" fill="#713f12"></circle>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- LEFT SIDE -->
+      <!-- Chalaza -->
+      <g>
+        <polyline points="512,188 300,115 245,115" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="512" cy="188" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="111" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Chalaza</text>
+        <text x="238" y="126" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">निभाग (चैलाज़ा)</text>
+      </g>
+      <!-- Funicle -->
+      <g>
+        <polyline points="402,285 280,225 245,225" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="402" cy="285" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="221" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Funicle</text>
+        <text x="238" y="236" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बीजांडवृंत (डंठल)</text>
+      </g>
+      <!-- Hilum -->
+      <g>
+        <polyline points="424,405 280,355 245,355" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="424" cy="405" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="351" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Hilum</text>
+        <text x="238" y="366" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">नाभिका (हाइलम)</text>
+      </g>
+      <!-- Micropyle -->
+      <g>
+        <polyline points="536,482 280,482 245,482" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="536" cy="482" r="3.5" fill="#0f172a"></circle>
+        <text x="238" y="478" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Micropyle</text>
+        <text x="238" y="493" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बीजांडद्वार</text>
+      </g>
+
+      <!-- RIGHT SIDE -->
+      <!-- Integuments -->
+      <g>
+        <polyline points="658,200 795,120 845,120" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="658" cy="200" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="116" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Integuments (Outer &amp; Inner)</text>
+        <text x="852" y="131" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">अध्यावरण (बाहरी व आंतरिक)</text>
+      </g>
+      <!-- Nucellus -->
+      <g>
+        <polyline points="622,250 795,215 845,215" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="622" cy="250" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="211" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nucellus</text>
+        <text x="852" y="226" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बीजांडकाय (पोषक ऊतक)</text>
+      </g>
+      <!-- Antipodal Cells -->
+      <g>
+        <polyline points="588,262 795,295 845,295" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="588" cy="262" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="291" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Antipodal Cells (3)</text>
+        <text x="852" y="306" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">प्रतिव्यासांत कोशिकाएँ</text>
+      </g>
+      <!-- Polar Nuclei -->
+      <g>
+        <polyline points="576,326 795,375 845,375" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="576" cy="326" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="371" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Polar Nuclei (2)</text>
+        <text x="852" y="386" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">ध्रुवीय केंद्रक (केंद्रीय कोशिका)</text>
+      </g>
+      <!-- Embryo Sac -->
+      <g>
+        <polyline points="612,358 795,445 845,445" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="612" cy="358" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="441" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Embryo Sac (7-Celled, 8-Nucleate)</text>
+        <text x="852" y="456" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">भ्रूणकोष</text>
+      </g>
+      <!-- Egg Cell & Synergids -->
+      <g>
+        <polyline points="592,402 795,525 845,525" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="592" cy="402" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="521" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Egg Cell &amp; Synergids (Egg Apparatus)</text>
+        <text x="852" y="536" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">अंड कोशिका व सहायक कोशिकाएँ</text>
+      </g>
+    </g>
+  </svg>

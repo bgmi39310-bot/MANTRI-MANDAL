@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 650" width="1100" height="650"><rect width="1100" height="650" fill="#ffffff"/>
+    <defs>
+      <linearGradient id="capsuleGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6ee7b7"></stop>
+        <stop offset="50%" stop-color="#10b981"></stop>
+        <stop offset="100%" stop-color="#047857"></stop>
+      </linearGradient>
+      <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fde047"></stop>
+        <stop offset="100%" stop-color="#ca8a04"></stop>
+      </linearGradient>
+      <linearGradient id="memGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fb923c"></stop>
+        <stop offset="100%" stop-color="#c2410c"></stop>
+      </linearGradient>
+      <radialGradient id="cytoGrad" cx="45%" cy="45%" r="60%">
+        <stop offset="0%" stop-color="#ecfdf5"></stop>
+        <stop offset="70%" stop-color="#a7f3d0"></stop>
+        <stop offset="100%" stop-color="#34d399"></stop>
+      </radialGradient>
+    </defs>
+
+    <!-- Soft Shadow -->
+    <ellipse cx="485" cy="468" rx="255" ry="22" fill="#0f172a" opacity="0.12"></ellipse>
+
+    <!-- 1. Flagellum (Whip-like tail on right) -->
+    <g fill="none" stroke-linecap="round">
+      <!-- Basal body / Hook -->
+      <rect x="720" y="302" width="18" height="22" rx="4" fill="#334155" stroke="#0f172a" stroke-width="1.5"></rect>
+      <path d="M 736,313 C 775,260 825,365 875,305 C 920,250 965,355 1015,295" stroke="#0284c7" stroke-width="10"></path>
+      <path d="M 736,313 C 775,260 825,365 875,305 C 920,250 965,355 1015,295" stroke="#7dd3fc" stroke-width="3.5"></path>
+    </g>
+
+    <!-- 2. Pili / Fimbriae (Hair-like projections around Capsule) -->
+    <g stroke="#065f46" stroke-width="3" stroke-linecap="round">
+      <!-- Top -->
+      <line x1="330" y1="205" x2="315" y2="178"></line>
+      <line x1="385" y1="196" x2="380" y2="165"></line>
+      <line x1="450" y1="194" x2="452" y2="164"></line>
+      <line x1="515" y1="194" x2="520" y2="164"></line>
+      <line x1="585" y1="196" x2="594" y2="166"></line>
+      <line x1="648" y1="208" x2="665" y2="180"></line>
+      <!-- Left -->
+      <line x1="258" y1="245" x2="228" y2="228"></line>
+      <line x1="232" y1="302" x2="198" y2="298"></line>
+      <line x1="236" y1="355" x2="202" y2="365"></line>
+      <line x1="270" y1="402" x2="242" y2="424"></line>
+      <!-- Bottom -->
+      <line x1="345" y1="428" x2="332" y2="458"></line>
+      <line x1="415" y1="434" x2="412" y2="465"></line>
+      <line x1="485" y1="434" x2="490" y2="466"></line>
+      <line x1="560" y1="434" x2="568" y2="464"></line>
+      <line x1="635" y1="424" x2="652" y2="452"></line>
+    </g>
+
+    <!-- 3. Capsule / Slime Layer (Outermost green shell) -->
+    <rect x="230" y="194" width="500" height="240" rx="120" fill="url(#capsuleGrad)" stroke="#064e3b" stroke-width="4.5"></rect>
+
+    <!-- 4. Cell Wall (Peptidoglycan - Yellow middle layer) -->
+    <rect x="252" y="216" width="456" height="196" rx="98" fill="url(#wallGrad)" stroke="#854d0e" stroke-width="3"></rect>
+
+    <!-- 5. Plasma Membrane (Orange inner layer) -->
+    <rect x="268" y="232" width="424" height="164" rx="82" fill="url(#memGrad)" stroke="#9a3412" stroke-width="2.5"></rect>
+
+    <!-- 6. Cytoplasm (Interior fluid) -->
+    <rect x="280" y="244" width="400" height="140" rx="70" fill="url(#cytoGrad)"></rect>
+
+    <!-- 7. Mesosome (Infolding of Plasma Membrane) -->
+    <path d="M 555,244 C 555,275 572,285 578,268 C 584,250 598,275 595,292 C 590,305 612,295 612,244" fill="#fdba74" stroke="#c2410c" stroke-width="3.5" stroke-linejoin="round"></path>
+
+    <!-- 8. Nucleoid (Tangled circular DNA without nuclear membrane) -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M 380,315 C 365,275 425,260 445,295 C 465,330 410,360 435,320 C 460,280 515,275 510,318 C 505,360 445,355 465,305 C 485,265 420,270 398,315 C 378,358 430,362 415,315 Z" stroke="#7c3aed" stroke-width="5"></path>
+      <path d="M 390,318 C 380,288 430,275 448,305 C 466,335 422,348 445,318 C 468,288 502,285 498,318" stroke="#c084fc" stroke-width="2.5"></path>
+    </g>
+
+    <!-- 9. Plasmid (Small extra circular DNA ring) -->
+    <g fill="none">
+      <circle cx="595" cy="340" r="22" stroke="#e11d48" stroke-width="5"></circle>
+      <circle cx="595" cy="340" r="15" stroke="#fda4af" stroke-width="2"></circle>
+    </g>
+
+    <!-- 10. Ribosomes (70S - small dark dots scattered in cytoplasm) -->
+    <g fill="#1e293b">
+      <circle cx="322" cy="295" r="4.5"></circle><circle cx="338" cy="335" r="4.5"></circle>
+      <circle cx="362" cy="358" r="4.5"></circle><circle cx="355" cy="272" r="4.5"></circle>
+      <circle cx="528" cy="278" r="4.5"></circle><circle cx="536" cy="352" r="4.5"></circle>
+      <circle cx="645" cy="285" r="4.5"></circle><circle cx="655" cy="322" r="4.5"></circle>
+      <circle cx="638" cy="355" r="4.5"></circle><circle cx="495" cy="364" r="4.5"></circle>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- TOP LABELS -->
+      <!-- Pili -->
+      <g>
+        <polyline points="315,178 265,100 220,100" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="315" cy="178" r="3.5" fill="#0f172a"></circle>
+        <text x="212" y="96" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pili / Fimbriae</text>
+        <text x="212" y="111" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पिली / रोम</text>
+      </g>
+      <!-- Capsule -->
+      <g>
+        <polyline points="420,204 420,85 455,85" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="420" cy="204" r="3.5" fill="#0f172a"></circle>
+        <text x="462" y="81" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Capsule / Slime Layer</text>
+        <text x="462" y="96" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कैप्सूल / अवपंक परत</text>
+      </g>
+      <!-- Mesosome -->
+      <g>
+        <polyline points="588,268 655,100 705,100" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="588" cy="268" r="3.5" fill="#0f172a"></circle>
+        <text x="712" y="96" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Mesosome</text>
+        <text x="712" y="111" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">मीसोसोम (श्वसन व विभाजन)</text>
+      </g>
+      <!-- Cell Wall -->
+      <g>
+        <polyline points="675,222 795,165 845,165" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="675" cy="222" r="3.5" fill="#0f172a"></circle>
+        <text x="852" y="161" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cell Wall (Peptidoglycan)</text>
+        <text x="852" y="176" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कोशिका भित्ति</text>
+      </g>
+      <!-- Flagellum -->
+      <g>
+        <polyline points="875,305 875,245 905,245" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="875" cy="305" r="3.5" fill="#0f172a"></circle>
+        <text x="912" y="241" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Flagellum</text>
+        <text x="912" y="256" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कशाभिका (गति के लिए)</text>
+      </g>
+
+      <!-- BOTTOM LABELS -->
+      <!-- Plasma Membrane -->
+      <g>
+        <polyline points="282,360 205,495 170,495" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="282" cy="360" r="3.5" fill="#0f172a"></circle>
+        <text x="162" y="491" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Plasma Membrane</text>
+        <text x="162" y="506" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">प्लाज़्मा झिल्ली</text>
+      </g>
+      <!-- Ribosomes -->
+      <g>
+        <polyline points="362,358 345,545 305,545" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="362" cy="358" r="3.5" fill="#0f172a"></circle>
+        <text x="298" y="541" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Ribosomes (70S)</text>
+        <text x="298" y="556" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">राइबोसोम (70S)</text>
+      </g>
+      <!-- Nucleoid -->
+      <g>
+        <polyline points="455,335 455,565 490,565" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="455" cy="335" r="3.5" fill="#0f172a"></circle>
+        <text x="498" y="561" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nucleoid (Circular DNA)</text>
+        <text x="498" y="576" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">न्यूक्लियॉइड (आनुवंशिक पदार्थ)</text>
+      </g>
+      <!-- Plasmid -->
+      <g>
+        <polyline points="602,360 665,515 715,515" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="602" cy="360" r="3.5" fill="#0f172a"></circle>
+        <text x="722" y="511" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Plasmid (Extra DNA)</text>
+        <text x="722" y="526" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">प्लाज्मिड (अतिरिक्त डीएनए)</text>
+      </g>
+      <!-- Cytoplasm -->
+      <g>
+        <polyline points="658,340 775,435 825,435" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="658" cy="340" r="3.5" fill="#0f172a"></circle>
+        <text x="832" y="431" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Cytoplasm</text>
+        <text x="832" y="446" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कोशिका द्रव्य</text>
+      </g>
+    </g>
+  </svg>

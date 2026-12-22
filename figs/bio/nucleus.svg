@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 650" width="1100" height="650"><rect width="1100" height="650" fill="#ffffff"/>
+    <defs>
+      <radialGradient id="outerNucGrad" cx="38%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#e9d5ff"></stop>
+        <stop offset="45%" stop-color="#9333ea"></stop>
+        <stop offset="100%" stop-color="#4c1d95"></stop>
+      </radialGradient>
+      <radialGradient id="nucleoplasmGrad" cx="45%" cy="45%" r="60%">
+        <stop offset="0%" stop-color="#f3e8ff"></stop>
+        <stop offset="70%" stop-color="#d8b4fe"></stop>
+        <stop offset="100%" stop-color="#a855f7"></stop>
+      </radialGradient>
+      <radialGradient id="nucleolusGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fda4af"></stop>
+        <stop offset="55%" stop-color="#e11d48"></stop>
+        <stop offset="100%" stop-color="#881337"></stop>
+      </radialGradient>
+      <linearGradient id="erGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#93c5fd"></stop>
+        <stop offset="100%" stop-color="#1d4ed8"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- Drop Shadow -->
+    <ellipse cx="550" cy="548" rx="220" ry="22" fill="#0f172a" opacity="0.14"></ellipse>
+
+    <!-- Attached Rough ER (on bottom-left outer edge) -->
+    <g>
+      <path d="M 355,365 C 295,380 280,435 320,468 C 350,492 405,495 435,472" fill="none" stroke="url(#erGrad)" stroke-width="20" stroke-linecap="round"></path>
+      <path d="M 340,405 C 300,420 295,465 335,492 C 365,512 415,515 445,492" fill="none" stroke="url(#erGrad)" stroke-width="16" stroke-linecap="round"></path>
+      <path d="M 355,365 C 295,380 280,435 320,468 C 350,492 405,495 435,472" fill="none" stroke="#1e3a8a" stroke-width="1.5"></path>
+      <!-- Ribosome dots -->
+      <g fill="#0f172a">
+        <circle cx="322" cy="382" r="3"></circle><circle cx="304" cy="410" r="3"></circle><circle cx="308" cy="442" r="3"></circle>
+        <circle cx="332" cy="472" r="3"></circle><circle cx="372" cy="485" r="3"></circle><circle cx="412" cy="480" r="3"></circle>
+        <circle cx="315" cy="445" r="2.8"></circle><circle cx="348" cy="498" r="2.8"></circle><circle cx="395" cy="504" r="2.8"></circle>
+      </g>
+    </g>
+
+    <!-- 1. Outer Nuclear Membrane -->
+    <circle cx="550" cy="320" r="205" fill="url(#outerNucGrad)" stroke="#3b0764" stroke-width="5"></circle>
+
+    <!-- 2. Perinuclear Space (gap between outer and inner membrane) -->
+    <circle cx="550" cy="320" r="190" fill="#fef3c7" stroke="#6b21a8" stroke-width="2"></circle>
+
+    <!-- 3. Inner Nuclear Membrane & Nucleoplasm -->
+    <circle cx="550" cy="320" r="176" fill="url(#nucleoplasmGrad)" stroke="#4c1d95" stroke-width="4.5"></circle>
+
+    <!-- 4. Nucleoplasm clickable helper -->
+    <circle cx="550" cy="320" r="168" fill="transparent"></circle>
+
+    <!-- 5. Nuclear Pores (visible gaps/rings around the envelope) -->
+    <g fill="#facc15" stroke="#4c1d95" stroke-width="2">
+      <rect x="540" y="110" width="20" height="38" rx="7"></rect>
+      <rect x="712" y="218" width="38" height="20" rx="7" transform="rotate(-28 731 228)"></rect>
+      <rect x="712" y="398" width="38" height="20" rx="7" transform="rotate(28 731 408)"></rect>
+      <rect x="540" y="492" width="20" height="38" rx="7"></rect>
+      <rect x="355" y="220" width="38" height="20" rx="7" transform="rotate(28 374 230)"></rect>
+      <rect x="422" y="140" width="18" height="36" rx="7" transform="rotate(-32 431 158)"></rect>
+      <rect x="660" y="140" width="18" height="36" rx="7" transform="rotate(32 669 158)"></rect>
+    </g>
+
+    <!-- 6. Chromatin (tangled DNA threads) -->
+    <g fill="none" stroke-linecap="round">
+      <!-- Heterochromatin (darker outer clumps) -->
+      <path d="M 415,280 Q 445,220 510,210 T 625,225" stroke="#581c87" stroke-width="6.5" opacity="0.8"></path>
+      <path d="M 425,390 Q 480,455 565,445 T 665,380" stroke="#581c87" stroke-width="6" opacity="0.8"></path>
+      <!-- Euchromatin (lighter active strands) -->
+      <path d="M 445,335 Q 485,260 565,245 T 665,305 Q 640,395 540,415 T 445,335" stroke="#c026d3" stroke-width="4"></path>
+      <path d="M 430,260 Q 495,310 535,385 T 645,345" stroke="#f0abfc" stroke-width="3"></path>
+      <path d="M 475,215 Q 555,280 620,210" stroke="#7e22ce" stroke-width="3.5"></path>
+    </g>
+
+    <!-- 7. Nucleolus (dense center-right sphere) -->
+    <g>
+      <circle cx="550" cy="318" r="64" fill="url(#nucleolusGrad)" stroke="#4c0519" stroke-width="3.5"></circle>
+      <!-- Gloss highlight & granular texture -->
+      <path d="M 518,286 Q 538,268 564,274" fill="none" stroke="#ffe4e6" stroke-width="5" stroke-linecap="round" opacity="0.6"></path>
+      <circle cx="535" cy="332" r="5" fill="#881337" opacity="0.45"></circle>
+      <circle cx="568" cy="312" r="6" fill="#881337" opacity="0.4"></circle>
+      <circle cx="558" cy="345" r="4.5" fill="#881337" opacity="0.45"></circle>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- Outer Nuclear Membrane -->
+      <g>
+        <polyline points="405,180 275,90 215,90" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="405" cy="180" r="3.5" fill="#0f172a"></circle>
+        <text x="208" y="86" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Outer Nuclear Membrane</text>
+        <text x="208" y="101" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बाहरी केंद्रक झिल्ली</text>
+      </g>
+      <!-- Nuclear Pore -->
+      <g>
+        <polyline points="550,118 550,55 595,55" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="550" cy="118" r="3.5" fill="#0f172a"></circle>
+        <text x="602" y="51" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nuclear Pore</text>
+        <text x="602" y="66" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">केंद्रक छिद्र</text>
+      </g>
+      <!-- Perinuclear Space -->
+      <g>
+        <polyline points="695,182 815,105 865,105" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="695" cy="182" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="101" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Perinuclear Space</text>
+        <text x="872" y="116" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">परिकेंद्रकीय अवकाश</text>
+      </g>
+      <!-- Inner Nuclear Membrane -->
+      <g>
+        <polyline points="722,295 825,215 865,215" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="722" cy="295" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="211" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Inner Nuclear Membrane</text>
+        <text x="872" y="226" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">आंतरिक केंद्रक झिल्ली</text>
+      </g>
+      <!-- Nucleolus -->
+      <g>
+        <polyline points="610,320 825,320 865,320" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="610" cy="320" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="316" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nucleolus</text>
+        <text x="872" y="331" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">केंद्रिका</text>
+      </g>
+      <!-- Nucleoplasm -->
+      <g>
+        <polyline points="680,410 825,435 865,435" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="680" cy="410" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="431" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nucleoplasm</text>
+        <text x="872" y="446" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">केंद्रक द्रव्य</text>
+      </g>
+      <!-- Chromatin -->
+      <g>
+        <polyline points="455,260 250,235 215,235" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="455" cy="260" r="3.5" fill="#0f172a"></circle>
+        <text x="208" y="231" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Chromatin (DNA + Histone)</text>
+        <text x="208" y="246" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">क्रोमैटिन (आनुवंशिक पदार्थ)</text>
+      </g>
+      <!-- Attached Rough ER -->
+      <g>
+        <polyline points="325,455 245,485 215,485" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="325" cy="455" r="3.5" fill="#0f172a"></circle>
+        <text x="208" y="481" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Rough ER &amp; Ribosomes</text>
+        <text x="208" y="496" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">खुरदुरी ER व राइबोसोम</text>
+      </g>
+    </g>
+  </svg>

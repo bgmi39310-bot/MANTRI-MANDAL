@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" width="1100" height="660"><rect width="1100" height="660" fill="#ffffff"/>
+    <defs>
+      <linearGradient id="strandA" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#0284c7"></stop>
+        <stop offset="50%" stop-color="#38bdf8"></stop>
+        <stop offset="100%" stop-color="#0369a1"></stop>
+      </linearGradient>
+      <linearGradient id="strandB" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#7e22ce"></stop>
+        <stop offset="50%" stop-color="#c084fc"></stop>
+        <stop offset="100%" stop-color="#581c87"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- DNA Direction Markers (5' and 3') -->
+    <g font-weight="800" font-size="16">
+      <circle cx="435" cy="64" r="16" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"></circle>
+      <text x="435" y="70" text-anchor="middle" fill="#0369a1" font-family="sans-serif">5'</text>
+      <circle cx="665" cy="64" r="16" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"></circle>
+      <text x="665" y="70" text-anchor="middle" fill="#6b21a8" font-family="sans-serif">3'</text>
+
+      <circle cx="435" cy="602" r="16" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"></circle>
+      <text x="435" y="608" text-anchor="middle" fill="#6b21a8" font-family="sans-serif">3'</text>
+      <circle cx="665" cy="602" r="16" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"></circle>
+      <text x="665" y="608" text-anchor="middle" fill="#0369a1" font-family="sans-serif">5'</text>
+    </g>
+
+    <!-- Base Pairs & Hydrogen Bonds (Generated cleanly via JS) -->
+    <g id="bases-layer"><g><rect x="465" y="104" width="75" height="16" rx="4" fill="#ef4444"></rect><rect x="560" y="104" width="75" height="16" rx="4" fill="#eab308"></rect></g><g><line x1="541" x2="559" y1="109.5" y2="109.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="114.5" y2="114.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="525" y="140" width="15" height="16" rx="4" fill="#22c55e"></rect><rect x="560" y="140" width="15" height="16" rx="4" fill="#3b82f6"></rect></g><g><line x1="541" x2="559" y1="143" y2="143" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="148" y2="148" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="153" y2="153" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="485" y="184" width="55" height="16" rx="4" fill="#eab308"></rect><rect x="560" y="184" width="55" height="16" rx="4" fill="#ef4444"></rect></g><g><line x1="541" x2="559" y1="189.5" y2="189.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="194.5" y2="194.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="438" y="230" width="102" height="16" rx="4" fill="#3b82f6"></rect><rect x="560" y="230" width="102" height="16" rx="4" fill="#22c55e"></rect></g><g><line x1="541" x2="559" y1="233" y2="233" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="238" y2="238" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="243" y2="243" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="462" y="274" width="78" height="16" rx="4" fill="#ef4444"></rect><rect x="560" y="274" width="78" height="16" rx="4" fill="#eab308"></rect></g><g><line x1="541" x2="559" y1="279.5" y2="279.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="284.5" y2="284.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="522" y="318" width="18" height="16" rx="4" fill="#22c55e"></rect><rect x="560" y="318" width="18" height="16" rx="4" fill="#3b82f6"></rect></g><g><line x1="541" x2="559" y1="321" y2="321" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="326" y2="326" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="331" y2="331" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="472" y="360" width="68" height="16" rx="4" fill="#3b82f6"></rect><rect x="560" y="360" width="68" height="16" rx="4" fill="#22c55e"></rect></g><g><line x1="541" x2="559" y1="363" y2="363" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="368" y2="368" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="373" y2="373" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="438" y="408" width="102" height="16" rx="4" fill="#eab308"></rect><rect x="560" y="408" width="102" height="16" rx="4" fill="#ef4444"></rect></g><g><line x1="541" x2="559" y1="413.5" y2="413.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="418.5" y2="418.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="475" y="460" width="65" height="16" rx="4" fill="#ef4444"></rect><rect x="560" y="460" width="65" height="16" rx="4" fill="#eab308"></rect></g><g><line x1="541" x2="559" y1="465.5" y2="465.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="470.5" y2="470.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="525" y="498" width="15" height="16" rx="4" fill="#22c55e"></rect><rect x="560" y="498" width="15" height="16" rx="4" fill="#3b82f6"></rect></g><g><line x1="541" x2="559" y1="501" y2="501" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="506" y2="506" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="511" y2="511" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g><g><rect x="465" y="540" width="75" height="16" rx="4" fill="#eab308"></rect><rect x="560" y="540" width="75" height="16" rx="4" fill="#ef4444"></rect></g><g><line x1="541" x2="559" y1="545.5" y2="545.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line><line x1="541" x2="559" y1="550.5" y2="550.5" stroke="#334155" stroke-width="2" stroke-dasharray="3 2"></line></g></g>
+
+    <!-- Sugar-Phosphate Backbone Strands (drawn over base ends) -->
+    <g fill="none" stroke-linecap="round">
+      <!-- Strand 1 (Blue 5' -> 3') -->
+      <path id="ribbon1" d="M 435,88 C 435,140 665,175 665,245 C 665,315 435,350 435,420 C 435,490 665,525 665,578" stroke="url(#strandA)" stroke-width="18"></path>
+      <!-- Strand 2 (Purple 3' -> 5') -->
+      <path id="ribbon2" d="M 665,88 C 665,140 435,175 435,245 C 435,315 665,350 665,420 C 665,490 435,525 435,578" stroke="url(#strandB)" stroke-width="18"></path>
+    </g>
+
+    <!-- Major & Minor Groove Brackets -->
+    <g stroke="#15803d" stroke-width="2.5" fill="none">
+      <path d="M 405,270 Q 385,332 405,395"></path>
+    </g>
+    <g stroke="#db2777" stroke-width="2.5" fill="none">
+      <path d="M 695,212 Q 715,245 695,278"></path>
+    </g>
+
+    <!-- Legend for Nitrogen Bases (Bottom Center inside white SVG) -->
+    <g transform="translate(360, 628)" font-size="11.5" font-weight="700">
+      <rect x="0" y="0" width="14" height="14" rx="3" fill="#ef4444"></rect><text x="20" y="11" fill="#0f172a" font-family="sans-serif">A (Adenine)</text>
+      <rect x="105" y="0" width="14" height="14" rx="3" fill="#eab308"></rect><text x="125" y="11" fill="#0f172a" font-family="sans-serif">T (Thymine)</text>
+      <rect x="210" y="0" width="14" height="14" rx="3" fill="#22c55e"></rect><text x="230" y="11" fill="#0f172a" font-family="sans-serif">G (Guanine)</text>
+      <rect x="315" y="0" width="14" height="14" rx="3" fill="#3b82f6"></rect><text x="335" y="11" fill="#0f172a" font-family="sans-serif">C (Cytosine)</text>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- Antiparallel Strands -->
+      <g>
+        <polyline points="420,64 265,64 215,64" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="420" cy="64" r="3.5" fill="#0f172a"></circle>
+        <text x="208" y="60" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Antiparallel Strands (5' → 3')</text>
+        <text x="208" y="75" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">प्रतिसमानांतर श्रृंखलाएँ</text>
+      </g>
+      <!-- Sugar-Phosphate Backbone -->
+      <g>
+        <polyline points="658,125 815,105 865,105" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="658" cy="125" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="101" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Sugar-Phosphate Backbone</text>
+        <text x="872" y="116" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">शर्करा-फॉस्फेट आधार</text>
+      </g>
+      <!-- Minor Groove -->
+      <g>
+        <polyline points="706,245 815,245 865,245" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="706" cy="245" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="241" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Minor Groove</text>
+        <text x="872" y="256" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">लघु खाँच (छोटा घुमाव)</text>
+      </g>
+      <!-- Major Groove -->
+      <g>
+        <polyline points="394,332 265,332 215,332" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="394" cy="332" r="3.5" fill="#0f172a"></circle>
+        <text x="208" y="328" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Major Groove</text>
+        <text x="208" y="343" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">दीर्घ खाँच (बड़ा घुमाव)</text>
+      </g>
+      <!-- A-T Base Pair -->
+      <g>
+        <polyline points="500,192 265,192 215,192" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="500" cy="192" r="3.5" fill="#0f172a"></circle>
+        <text x="208" y="188" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">A = T Base Pair (2 H-Bonds)</text>
+        <text x="208" y="203" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">एडिनीन – थाइमीन युग्म</text>
+      </g>
+      <!-- G-C Base Pair -->
+      <g>
+        <polyline points="600,368 815,368 865,368" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="600" cy="368" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="364" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">G ≡ C Base Pair (3 H-Bonds)</text>
+        <text x="872" y="379" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">गुआनीन – साइटोसीन युग्म</text>
+      </g>
+      <!-- Hydrogen Bonds -->
+      <g>
+        <polyline points="550,470 815,470 865,470" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="550" cy="470" r="3.5" fill="#0f172a"></circle>
+        <text x="872" y="466" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Hydrogen Bonds</text>
+        <text x="872" y="481" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">हाइड्रोजन बंध</text>
+      </g>
+    </g>
+  </svg>

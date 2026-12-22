@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" width="1100" height="660"><rect width="1100" height="660" fill="#ffffff"/>
+    <defs>
+      <linearGradient id="redBlood" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f87171"></stop>
+        <stop offset="55%" stop-color="#dc2626"></stop>
+        <stop offset="100%" stop-color="#991b1b"></stop>
+      </linearGradient>
+      <linearGradient id="blueBlood" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#60a5fa"></stop>
+        <stop offset="55%" stop-color="#2563eb"></stop>
+        <stop offset="100%" stop-color="#1e3a8a"></stop>
+      </linearGradient>
+      <linearGradient id="muscleGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fca5a5"></stop>
+        <stop offset="100%" stop-color="#b91c1c"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- Soft Shadow -->
+    <ellipse cx="550" cy="585" rx="185" ry="20" fill="#0f172a" opacity="0.12"></ellipse>
+
+    <!-- 1. Superior Vena Cava (Top-Left Blue Tube) -->
+    <path d="M 412,95 L 456,95 L 456,238 L 412,238 Z" fill="url(#blueBlood)" stroke="#1e3a8a" stroke-width="3"></path>
+
+    <!-- 2. Inferior Vena Cava (Bottom-Left Blue Tube) -->
+    <path d="M 412,415 L 456,415 L 456,558 L 412,558 Z" fill="url(#blueBlood)" stroke="#1e3a8a" stroke-width="3"></path>
+
+    <!-- 3. Aorta (Red Arch at Top) -->
+    <path d="M 522,260 C 522,120 520,88 575,88 C 630,88 648,132 648,225 L 605,225 C 605,155 595,128 572,128 C 552,128 552,155 552,260 Z" fill="url(#redBlood)" stroke="#7f1d1d" stroke-width="3"></path>
+    <!-- Aortic Branches -->
+    <g fill="url(#redBlood)" stroke="#7f1d1d" stroke-width="2.5">
+      <rect x="542" y="54" width="18" height="44" rx="4"></rect>
+      <rect x="572" y="50" width="18" height="48" rx="4"></rect>
+      <rect x="602" y="56" width="18" height="42" rx="4"></rect>
+    </g>
+
+    <!-- 4. Pulmonary Artery (Blue T-shaped branching vessel) -->
+    <path d="M 485,320 C 485,215 510,178 585,178 L 690,178 L 690,214 L 585,214 C 538,214 525,235 525,320 Z" fill="url(#blueBlood)" stroke="#1e3a8a" stroke-width="3"></path>
+
+    <!-- 5. Pulmonary Veins (Red tubes entering Left Atrium from Right side) -->
+    <g fill="url(#redBlood)" stroke="#7f1d1d" stroke-width="2.5">
+      <rect x="660" y="255" width="76" height="22" rx="6"></rect>
+      <rect x="660" y="290" width="76" height="22" rx="6"></rect>
+    </g>
+
+    <!-- Outer Heart Muscular Wall -->
+    <path d="M 425,228 C 365,248 355,345 398,445 C 435,532 515,578 585,568 C 668,556 725,465 712,350 C 702,265 655,218 595,218 Z" fill="url(#muscleGrad)" stroke="#7f1d1d" stroke-width="5"></path>
+
+    <!-- 6. Right Atrium (Viewer's Left Top - Blue) -->
+    <path d="M 412,238 C 382,258 378,325 415,355 L 488,355 L 488,238 Z" fill="url(#blueBlood)" stroke="#1e3a8a" stroke-width="2.5"></path>
+
+    <!-- 7. Right Ventricle (Viewer's Left Bottom - Blue) -->
+    <path d="M 412,368 C 402,435 445,515 538,538 L 538,368 Z" fill="url(#blueBlood)" stroke="#1e3a8a" stroke-width="2.5"></path>
+
+    <!-- 8. Left Atrium (Viewer's Right Top - Red) -->
+    <path d="M 565,238 L 672,238 C 688,275 685,328 655,355 L 565,355 Z" fill="url(#redBlood)" stroke="#7f1d1d" stroke-width="2.5"></path>
+
+    <!-- 9. Left Ventricle (Viewer's Right Bottom - Red, Thicker Wall) -->
+    <path d="M 568,368 L 658,368 C 675,442 632,512 568,538 Z" fill="url(#redBlood)" stroke="#7f1d1d" stroke-width="2.5"></path>
+
+    <!-- 10. Septum (Central Dividing Wall) & Valves -->
+    <g>
+      <path d="M 538,355 L 568,355 L 568,542 C 558,548 548,548 538,542 Z" fill="#fecaca" stroke="#7f1d1d" stroke-width="2.5"></path>
+      <!-- Tricuspid Valve (Right side) -->
+      <path d="M 426,358 L 452,374 L 478,358" fill="none" stroke="#fef08a" stroke-width="6" stroke-linecap="round"></path>
+      <!-- Bicuspid / Mitral Valve (Left side) -->
+      <path d="M 580,358 L 606,374 L 632,358" fill="none" stroke="#fef08a" stroke-width="6" stroke-linecap="round"></path>
+    </g>
+
+    <!-- Chamber Short Labels Inside Heart -->
+    <g font-size="11.5" font-weight="800" fill="#ffffff" text-anchor="middle" pointer-events="none">
+      <text x="448" y="302" font-family="sans-serif">RA</text>
+      <text x="478" y="452" font-family="sans-serif">RV</text>
+      <text x="622" y="302" font-family="sans-serif">LA</text>
+      <text x="615" y="446" font-family="sans-serif">LV</text>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- LEFT SIDE -->
+      <!-- Superior Vena Cava -->
+      <g>
+        <polyline points="412,135 280,115 235,115" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="412" cy="135" r="3.5" fill="#0f172a"></circle>
+        <text x="228" y="111" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Superior Vena Cava</text>
+        <text x="228" y="126" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">ऊर्ध्व महाशिरा</text>
+      </g>
+      <!-- Right Atrium -->
+      <g>
+        <polyline points="392,295 280,270 235,270" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="392" cy="295" r="3.5" fill="#0f172a"></circle>
+        <text x="228" y="266" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Right Atrium (RA)</text>
+        <text x="228" y="281" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">दायाँ अलिंद</text>
+      </g>
+      <!-- Right Ventricle -->
+      <g>
+        <polyline points="412,430 280,415 235,415" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="412" cy="430" r="3.5" fill="#0f172a"></circle>
+        <text x="228" y="411" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Right Ventricle (RV)</text>
+        <text x="228" y="426" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">दायाँ निलय</text>
+      </g>
+      <!-- Inferior Vena Cava -->
+      <g>
+        <polyline points="412,515 280,530 235,530" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="412" cy="515" r="3.5" fill="#0f172a"></circle>
+        <text x="228" y="526" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Inferior Vena Cava</text>
+        <text x="228" y="541" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">निम्न महाशिरा</text>
+      </g>
+
+      <!-- RIGHT SIDE -->
+      <!-- Aorta -->
+      <g>
+        <polyline points="615,82 785,82 835,82" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="615" cy="82" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="78" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Aorta</text>
+        <text x="842" y="93" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">महाधमनी</text>
+      </g>
+      <!-- Pulmonary Artery -->
+      <g>
+        <polyline points="688,195 785,180 835,180" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="688" cy="195" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="176" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pulmonary Artery</text>
+        <text x="842" y="191" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">फुफ्फुस धमनी</text>
+      </g>
+      <!-- Pulmonary Veins -->
+      <g>
+        <polyline points="732,272 795,272 835,272" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="732" cy="272" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="268" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Pulmonary Veins</text>
+        <text x="842" y="283" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">फुफ्फुस शिराएँ</text>
+      </g>
+      <!-- Left Atrium -->
+      <g>
+        <polyline points="675,332 785,355 835,355" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="675" cy="332" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="351" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Left Atrium (LA)</text>
+        <text x="842" y="366" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बायाँ अलिंद</text>
+      </g>
+      <!-- Left Ventricle -->
+      <g>
+        <polyline points="665,435 785,445 835,445" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="665" cy="435" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="441" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Left Ventricle (LV)</text>
+        <text x="842" y="456" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">बायाँ निलय</text>
+      </g>
+      <!-- Septum & Valves -->
+      <g>
+        <polyline points="555,515 785,545 835,545" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="555" cy="515" r="3.5" fill="#0f172a"></circle>
+        <text x="842" y="541" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Septum &amp; Valves</text>
+        <text x="842" y="556" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पट व कपाट (Tricuspid / Bicuspid)</text>
+      </g>
+    </g>
+  </svg>

@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620"><rect width="1100" height="620" fill="#ffffff"/>
+    <defs>
+      <linearGradient id="guardGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#86efac"></stop>
+        <stop offset="50%" stop-color="#4ade80"></stop>
+        <stop offset="100%" stop-color="#16a34a"></stop>
+      </linearGradient>
+      <radialGradient id="subGrad" cx="50%" cy="50%" r="70%">
+        <stop offset="0%" stop-color="#f0fdf4"></stop>
+        <stop offset="100%" stop-color="#dcfce7"></stop>
+      </radialGradient>
+    </defs>
+
+    <!-- Titles -->
+    <text x="320" y="65" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a" font-family="sans-serif">OPEN STOMA (खुला रंध्र)</text>
+    <text x="320" y="86" text-anchor="middle" font-size="12" font-weight="600" fill="#15803d" font-family="sans-serif">Turgid Guard Cells (पानी अंदर)</text>
+
+    <text x="780" y="65" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a" font-family="sans-serif">CLOSED STOMA (बंद रंध्र)</text>
+    <text x="780" y="86" text-anchor="middle" font-size="12" font-weight="600" fill="#dc2626" font-family="sans-serif">Flaccid Guard Cells (पानी बाहर)</text>
+
+    <!-- ================= LEFT: OPEN STOMA (Center: 320, 315) ================= -->
+    <g id="open-stoma">
+      <!-- Subsidiary / Epidermal Cells -->
+      <g fill="url(#subGrad)" stroke="#15803d" stroke-width="2.2">
+        <path d="M 320,160 C 205,155 155,215 165,305 C 185,245 245,188 320,185 Z"></path>
+        <path d="M 320,160 C 435,155 485,215 475,305 C 455,245 395,188 320,185 Z"></path>
+        <path d="M 320,470 C 205,475 155,415 165,325 C 185,385 245,442 320,445 Z"></path>
+        <path d="M 320,470 C 435,475 485,415 475,325 C 455,385 395,442 320,445 Z"></path>
+      </g>
+
+      <!-- Open Stomatal Pore -->
+      <ellipse cx="320" cy="315" rx="34" ry="88" fill="#fefce8" stroke="#ca8a04" stroke-width="2" stroke-dasharray="6 3"></ellipse>
+
+      <!-- Left Guard Cell (Bean shaped) -->
+      <path d="M 320,190 C 228,195 198,255 198,315 C 198,375 228,435 320,440 C 275,390 278,240 320,190 Z" fill="url(#guardGrad)" stroke="#14532d" stroke-width="2"></path>
+      <!-- Right Guard Cell (Bean shaped) -->
+      <path d="M 320,190 C 412,195 442,255 442,315 C 442,375 412,435 320,440 C 365,390 362,240 320,190 Z" fill="url(#guardGrad)" stroke="#14532d" stroke-width="2"></path>
+
+      <!-- Thick Inner Cell Wall (facing pore) -->
+      <g fill="none" stroke="#052e16" stroke-width="8" stroke-linecap="round">
+        <path d="M 314,202 C 276,248 274,382 314,428"></path>
+        <path d="M 326,202 C 364,248 366,382 326,428"></path>
+      </g>
+
+      <!-- Thin Outer Cell Wall -->
+      <g fill="none" stroke="#166534" stroke-width="2.5">
+        <path d="M 320,190 C 228,195 198,255 198,315 C 198,375 228,435 320,440"></path>
+        <path d="M 320,190 C 412,195 442,255 442,315 C 442,375 412,435 320,440"></path>
+      </g>
+
+      <!-- Vacuoles (Large & turgid inside open guard cells) -->
+      <g fill="#bae6fd" stroke="#0284c7" stroke-width="2" opacity="0.9">
+        <ellipse cx="242" cy="340" rx="22" ry="42" transform="rotate(-10 242 340)"></ellipse>
+        <ellipse cx="398" cy="340" rx="22" ry="42" transform="rotate(10 398 340)"></ellipse>
+      </g>
+
+      <!-- Nuclei -->
+      <g fill="#9333ea" stroke="#4c1d95" stroke-width="1.5">
+        <circle cx="248" cy="272" r="13"></circle>
+        <circle cx="392" cy="272" r="13"></circle>
+      </g>
+
+      <!-- Chloroplasts -->
+      <g fill="#14532d">
+        <circle cx="235" cy="240" r="6"></circle><circle cx="268" cy="230" r="5.5"></circle><circle cx="222" cy="296" r="6"></circle>
+        <circle cx="272" cy="396" r="5.5"></circle><circle cx="248" cy="402" r="6"></circle><circle cx="220" cy="370" r="5.5"></circle>
+        <circle cx="405" cy="240" r="6"></circle><circle cx="372" cy="230" r="5.5"></circle><circle cx="418" cy="296" r="6"></circle>
+        <circle cx="368" cy="396" r="5.5"></circle><circle cx="392" cy="402" r="6"></circle><circle cx="420" cy="370" r="5.5"></circle>
+      </g>
+    </g>
+
+    <!-- ================= RIGHT: CLOSED STOMA (Center: 780, 315) ================= -->
+    <g id="closed-stoma">
+      <!-- Subsidiary / Epidermal Cells -->
+      <g fill="url(#subGrad)" stroke="#15803d" stroke-width="2.2">
+        <path d="M 780,160 C 685,155 645,215 655,305 C 675,245 725,190 780,185 Z"></path>
+        <path d="M 780,160 C 875,155 915,215 905,305 C 885,245 835,190 780,185 Z"></path>
+        <path d="M 780,470 C 685,475 645,415 655,325 C 675,385 725,440 780,445 Z"></path>
+        <path d="M 780,470 C 875,475 915,415 905,325 C 885,385 835,440 780,445 Z"></path>
+      </g>
+
+      <!-- Left Guard Cell (Flaccid/straighter inner wall) -->
+      <path d="M 776,195 C 712,202 688,255 688,315 C 688,375 712,428 776,435 L 776,195 Z" fill="url(#guardGrad)" stroke="#14532d" stroke-width="2"></path>
+      <!-- Right Guard Cell -->
+      <path d="M 784,195 C 848,202 872,255 872,315 C 872,375 848,428 784,435 L 784,195 Z" fill="url(#guardGrad)" stroke="#14532d" stroke-width="2"></path>
+
+      <!-- Closed Pore Line -->
+      <line x1="780" y1="200" x2="780" y2="430" stroke="#0f172a" stroke-width="3"></line>
+
+      <!-- Thick Inner Walls pressed together -->
+      <g fill="none" stroke="#052e16" stroke-width="7" stroke-linecap="round">
+        <line x1="773" y1="206" x2="773" y2="424"></line>
+        <line x1="787" y1="206" x2="787" y2="424"></line>
+      </g>
+
+      <!-- Thin Outer Walls -->
+      <g fill="none" stroke="#166534" stroke-width="2.5">
+        <path d="M 776,195 C 712,202 688,255 688,315 C 688,375 712,428 776,435"></path>
+        <path d="M 784,195 C 848,202 872,255 872,315 C 872,375 848,428 784,435"></path>
+      </g>
+
+      <!-- Smaller Vacuoles (shrunk) -->
+      <g fill="#bae6fd" stroke="#0284c7" stroke-width="2" opacity="0.9">
+        <ellipse cx="732" cy="340" rx="14" ry="28"></ellipse>
+        <ellipse cx="828" cy="340" rx="14" ry="28"></ellipse>
+      </g>
+
+      <!-- Nuclei -->
+      <g fill="#9333ea" stroke="#4c1d95" stroke-width="1.5">
+        <circle cx="734" cy="272" r="12"></circle>
+        <circle cx="826" cy="272" r="12"></circle>
+      </g>
+
+      <!-- Chloroplasts -->
+      <g fill="#14532d">
+        <circle cx="722" cy="240" r="5.5"></circle><circle cx="752" cy="232" r="5"></circle><circle cx="712" cy="300" r="5.5"></circle>
+        <circle cx="748" cy="396" r="5"></circle><circle cx="722" cy="390" r="5.5"></circle>
+        <circle cx="838" cy="240" r="5.5"></circle><circle cx="808" cy="232" r="5"></circle><circle cx="848" cy="300" r="5.5"></circle>
+        <circle cx="812" cy="396" r="5"></circle><circle cx="838" cy="390" r="5.5"></circle>
+      </g>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- LEFT LABELS -->
+      <g>
+        <polyline points="210,185 135,145 105,145" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="210" cy="185" r="3.5" fill="#0f172a"></circle>
+        <text x="98" y="141" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Subsidiary Cell</text>
+        <text x="98" y="156" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">सहायक कोशिका</text>
+      </g>
+      <g>
+        <polyline points="205,270 135,245 105,245" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="205" cy="270" r="3.5" fill="#0f172a"></circle>
+        <text x="98" y="241" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Thin Outer Wall</text>
+        <text x="98" y="256" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">पतली बाहरी भित्ति</text>
+      </g>
+      <g>
+        <polyline points="222,340 135,345 105,345" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="222" cy="340" r="3.5" fill="#0f172a"></circle>
+        <text x="98" y="341" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Vacuole</text>
+        <text x="98" y="356" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">रिक्तिका</text>
+      </g>
+      <g>
+        <polyline points="248,402 150,455 105,455" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="248" cy="402" r="3.5" fill="#0f172a"></circle>
+        <text x="98" y="451" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Chloroplast</text>
+        <text x="98" y="466" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">हरितलवक</text>
+      </g>
+
+      <!-- CENTER LABELS -->
+      <g>
+        <polyline points="402,265 550,155" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="402" cy="265" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="138" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Nucleus</text>
+        <text x="550" y="153" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">केंद्रक</text>
+      </g>
+      <g>
+        <polyline points="356,315 550,265" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="356" cy="315" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="248" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Thick Inner Wall</text>
+        <text x="550" y="263" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">मोटी आंतरिक भित्ति</text>
+      </g>
+      <g>
+        <polyline points="428,370 550,385" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="428" cy="370" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="368" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Guard Cells</text>
+        <text x="550" y="383" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">द्वार कोशिकाएँ</text>
+      </g>
+      <g>
+        <polyline points="320,398 550,515" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <polyline points="780,398 550,515" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="320" cy="398" r="3.5" fill="#0f172a"></circle>
+        <circle cx="780" cy="398" r="3.5" fill="#0f172a"></circle>
+        <text x="550" y="538" text-anchor="middle" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Stomatal Pore / Aperture</text>
+        <text x="550" y="553" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">रंध्र छिद्र (खुला / बंद)</text>
+      </g>
+    </g>
+  </svg>

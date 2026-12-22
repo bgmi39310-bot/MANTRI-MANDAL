@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" width="1100" height="660"><rect width="1100" height="660" fill="#ffffff"/>
+    <defs>
+      <linearGradient id="chromGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#c4b5fd"></stop>
+        <stop offset="38%" stop-color="#8b5cf6"></stop>
+        <stop offset="78%" stop-color="#6d28d9"></stop>
+        <stop offset="100%" stop-color="#4c1d95"></stop>
+      </linearGradient>
+      <radialGradient id="cenGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fda4af"></stop>
+        <stop offset="55%" stop-color="#e11d48"></stop>
+        <stop offset="100%" stop-color="#881337"></stop>
+      </radialGradient>
+      <linearGradient id="teloGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fef08a"></stop>
+        <stop offset="100%" stop-color="#eab308"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- Soft Shadow -->
+    <ellipse cx="550" cy="590" rx="155" ry="18" fill="#0f172a" opacity="0.12"></ellipse>
+
+    <!-- Sister Chromatids (X-shaped thick rounded arms) -->
+    <g>
+      <!-- Left Chromatid -->
+      <!-- p-arm (short top-left) -->
+      <path d="M 465,125 C 455,95 510,85 522,120 L 542,245 C 546,268 498,275 492,248 Z" fill="url(#chromGrad)" stroke="#3b0764" stroke-width="3"></path>
+      <!-- q-arm (long bottom-left) -->
+      <path d="M 492,295 C 498,270 546,278 542,305 L 515,525 C 508,562 452,555 460,518 Z" fill="url(#chromGrad)" stroke="#3b0764" stroke-width="3"></path>
+
+      <!-- Right Chromatid -->
+      <!-- p-arm (short top-right) -->
+      <path d="M 635,125 C 645,95 590,85 578,120 L 558,245 C 554,268 602,275 608,248 Z" fill="url(#chromGrad)" stroke="#3b0764" stroke-width="3"></path>
+      <!-- q-arm (long bottom-right) -->
+      <path d="M 608,295 C 602,270 554,278 558,305 L 585,525 C 592,562 648,555 640,518 Z" fill="url(#chromGrad)" stroke="#3b0764" stroke-width="3"></path>
+    </g>
+
+    <!-- p-Arm Bracket Highlight (Short Arm) -->
+    <g fill="none" stroke="#0284c7" stroke-width="3">
+      <path d="M 432,110 L 420,110 L 420,255 L 432,255"></path>
+    </g>
+
+    <!-- q-Arm Bracket Highlight (Long Arm) -->
+    <g fill="none" stroke="#0f766e" stroke-width="3">
+      <path d="M 432,290 L 420,290 L 420,542 L 432,542"></path>
+    </g>
+
+    <!-- Secondary Constriction & Satellite (Top-Right Chromatid Tip) -->
+    <g>
+      <rect x="605" y="75" width="14" height="22" rx="4" fill="#ddd6fe" stroke="#4c1d95" stroke-width="2" transform="rotate(14 612 86)"></rect>
+      <ellipse cx="621" cy="60" rx="22" ry="13" fill="url(#chromGrad)" stroke="#3b0764" stroke-width="2.5" transform="rotate(14 621 60)"></ellipse>
+    </g>
+
+    <!-- Telomeres (Protective caps at arm tips) -->
+    <g stroke="#854d0e" stroke-width="2" fill="url(#teloGrad)">
+      <ellipse cx="491" cy="112" rx="28" ry="13" transform="rotate(-10 491 112)"></ellipse>
+      <ellipse cx="487" cy="534" rx="29" ry="13" transform="rotate(10 487 534)"></ellipse>
+      <ellipse cx="613" cy="534" rx="29" ry="13" transform="rotate(-10 613 534)"></ellipse>
+    </g>
+
+    <!-- Coiled DNA / Chromatin Fibers visible inside right q-arm -->
+    <g fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round">
+      <path d="M 578,340 Q 618,352 582,368 T 618,396 T 586,426 T 622,456 T 592,486"></path>
+      <path d="M 615,340 Q 575,352 612,368 T 576,396 T 608,426 T 574,456 T 606,486" stroke="#38bdf8" stroke-width="2.5"></path>
+    </g>
+
+    <!-- Centromere (Primary Constriction) -->
+    <g>
+      <ellipse cx="550" cy="272" rx="34" ry="26" fill="url(#cenGrad)" stroke="#4c0519" stroke-width="3.5"></ellipse>
+      <path d="M 532,258 Q 550,248 568,258" fill="none" stroke="#ffe4e6" stroke-width="4" stroke-linecap="round" opacity="0.55"></path>
+    </g>
+
+    <!-- Kinetochore (Protein discs on either side of Centromere) -->
+    <g fill="#22c55e" stroke="#052e16" stroke-width="2.5">
+      <rect x="498" y="256" width="16" height="32" rx="6"></rect>
+      <rect x="586" y="256" width="16" height="32" rx="6"></rect>
+    </g>
+
+    <!-- ================= LEADER LINES & LABELS ================= -->
+    <g id="labels-layer">
+      <!-- Telomere (Top-Left) -->
+      <g>
+        <polyline points="468,108 325,85 265,85" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="468" cy="108" r="3.5" fill="#0f172a"></circle>
+        <text x="258" y="81" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Telomere</text>
+        <text x="258" y="96" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">टेलोमियर (सुरक्षात्मक सिरा)</text>
+      </g>
+      <!-- p-Arm -->
+      <g>
+        <polyline points="420,182 295,182 265,182" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="420" cy="182" r="3.5" fill="#0f172a"></circle>
+        <text x="258" y="178" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">p-Arm (Short Arm)</text>
+        <text x="258" y="193" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">p-भुजा (लघु भुजा)</text>
+      </g>
+      <!-- Kinetochore -->
+      <g>
+        <polyline points="498,272 295,272 265,272" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="498" cy="272" r="3.5" fill="#0f172a"></circle>
+        <text x="258" y="268" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Kinetochore</text>
+        <text x="258" y="283" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">काइनेटोकोर</text>
+      </g>
+      <!-- q-Arm -->
+      <g>
+        <polyline points="420,415 295,415 265,415" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="420" cy="415" r="3.5" fill="#0f172a"></circle>
+        <text x="258" y="411" text-anchor="end" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">q-Arm (Long Arm)</text>
+        <text x="258" y="426" text-anchor="end" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">q-भुजा (दीर्घ भुजा)</text>
+      </g>
+      <!-- Secondary Constriction / Satellite -->
+      <g>
+        <polyline points="642,60 775,60 825,60" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="642" cy="60" r="3.5" fill="#0f172a"></circle>
+        <text x="832" y="56" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Secondary Constriction / Satellite</text>
+        <text x="832" y="71" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">द्वितीयक संकीर्णन / सैटेलाइट</text>
+      </g>
+      <!-- Sister Chromatids -->
+      <g>
+        <polyline points="618,170 775,170 825,170" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="618" cy="170" r="3.5" fill="#0f172a"></circle>
+        <text x="832" y="166" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Sister Chromatids</text>
+        <text x="832" y="181" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">सिस्टर क्रोमैटिड (अर्धगुणसूत्र)</text>
+      </g>
+      <!-- Centromere -->
+      <g>
+        <polyline points="582,272 775,295 825,295" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="582" cy="272" r="3.5" fill="#0f172a"></circle>
+        <text x="832" y="291" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Centromere</text>
+        <text x="832" y="306" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">सेंट्रोमियर (प्राथमिक संकीर्णन)</text>
+      </g>
+      <!-- Coiled DNA / Chromatin -->
+      <g>
+        <polyline points="622,426 775,426 825,426" stroke="#334155" stroke-width="1.5" fill="none"></polyline>
+        <circle cx="622" cy="426" r="3.5" fill="#0f172a"></circle>
+        <text x="832" y="422" text-anchor="start" fill="#475569" font-size="12" font-weight="600" font-family="sans-serif">Coiled DNA / Chromatin</text>
+        <text x="832" y="437" text-anchor="start" fill="#b91c1c" font-size="16" font-weight="700" font-family="sans-serif">कुंडलित डीएनए / क्रोमैटिन तंतु</text>
+      </g>
+    </g>
+  </svg>
