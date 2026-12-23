@@ -102,3 +102,23 @@ test("lesson ki PDF ka naam: Hindi naam rehta hai, kharab chinh hatte hain", () 
   assert.equal(N.lessonFile("Bhugol", "भारत की नदियाँ: गंगा/यमुना?"), "Bhugol - भारत की नदियाँ गंगायमुना.pdf");
   assert.ok(N.lessonFile("Maths", "x".repeat(200)).length <= 75);
 });
+
+// ---- geom.js: Maths aakritiyan ----
+test("geom: har aakriti ban jaati hai aur koi point NaN nahi", () => {
+  global.window = undefined; delete require.cache[require.resolve("../geom.js")]; require("../geom.js"); const G = globalThis.mmGeom;
+  assert.ok(G.ids().length >= 50);
+  for (const id of G.ids()) { const f = G.build(id); assert.ok(G.F[id].cap && G.F[id].t, id); for (const k in f.p) assert.ok(f.p[k].every(Number.isFinite), id + "." + k); }
+});
+test("geom: ganit sahi (3-4-5, 30-60-90, bisector, centroid 2:1)", () => {
+  const G = globalThis.mmGeom, near = (a, b) => Math.abs(a - b) < 1e-6;
+  let f = G.build("tri_right"); assert.ok(near(G.dist(f.p.A, f.p.C), 5));
+  f = G.build("tri_30_60_90"); assert.ok(near(G.angD(f.p.B, f.p.C, f.p.A), 30) && near(G.angD(f.p.B, f.p.A, f.p.C), 60));
+  f = G.build("tri_bisector"); assert.ok(near(G.dist(f.p.B, f.p.D) / G.dist(f.p.D, f.p.C), G.dist(f.p.A, f.p.B) / G.dist(f.p.A, f.p.C)));
+  f = G.build("tri_centroid"); assert.ok(near(G.dist(f.p.A, f.p.G), 2 * G.dist(f.p.G, f.p.D)));
+  f = G.build("circ_tan_sec"); assert.ok(near(G.dist(f.p.P, f.p.T) ** 2, G.dist(f.p.P, f.p.A) * G.dist(f.p.P, f.p.B)));
+  f = G.build("circ_chords_int"); assert.ok(near(G.dist(f.p.A, f.p.P) * G.dist(f.p.P, f.p.B), G.dist(f.p.C, f.p.P) * G.dist(f.p.P, f.p.D)));
+  f = G.build("circ_cyclic"); assert.ok(near(G.angD(f.p.D, f.p.A, f.p.B) + G.angD(f.p.B, f.p.C, f.p.D), 180));
+  f = G.build("circ_angle_centre"); assert.ok(near(G.angD(f.p.A, f.p.O, f.p.B), 2 * G.angD(f.p.A, f.p.P, f.p.B)));
+  f = G.build("tri_alt_right"); assert.ok(near(G.dist(f.p.B, f.p.D) ** 2, G.dist(f.p.A, f.p.D) * G.dist(f.p.D, f.p.C)));
+  f = G.build("circ_two_sec"); assert.ok(near(G.dist(f.p.P, f.p.A) * G.dist(f.p.P, f.p.B), G.dist(f.p.P, f.p.C) * G.dist(f.p.P, f.p.D)));
+});

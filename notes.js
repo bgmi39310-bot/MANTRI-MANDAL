@@ -59,6 +59,7 @@
     }
     return out;
   }
+  const GFN = root.mmGeom ? " MATHS KI TAYYAR AAKRITI {t:'gf',id:'..',h:'..'} (code se bani, galti-rahit; jahan ye aakriti mile wahan yahi do, apna geo mat banao): " + root.mmGeom.list() + ". " : "";
   const PICN = root.mmFigs ? " TAYYAR CHITRA {t:'pic',id:'..',h:'..'} (asli saaf chitra, Hindi label ke saath; jahan ye chitra mile wahan yahi do, apna draw mat karo): " + root.mmFigs.list() + ". " : "";
   const MAPN = root.mmIndia ? " NAAM SIRF IS SOOCHI SE (rajya || nadi || parvat/pathar || jagah; rajya ka naam doge to wo rajya naksha mein peela rang se dikhega, jaise fasal/mitti/khanij wale rajya): " + root.mmIndia.NAMES_TXT() + ". " : "";
   const DGSPEC =
@@ -71,7 +72,7 @@
     "{t:'pyr',h:'..',n:['shikhar','..','aadhar']} (pyramid, jaise khadya pyramid) | " +
     "{t:'venn',h:'..',s:['A','B'],i:['sirf A','sirf B','dono']} ya 3 samuh ke liye i mein 7 text [A,B,C,AB,BC,AC,ABC] | " +
     "{t:'pie',h:'..',v:[['naam',sankhya],..],u:'ikai'} | {t:'bar',h:'..',v:[['naam',sankhya],..],u:'ikai'} (sirf pakke aankde) | " +
-    "{t:'map',h:'..',m:'india',n:['gangā','himālay','nāgpur',..]} (BHARAT KA NAKSHA: n mein sirf in jagahon ke naam jo diye jaayein; code seema, nadi-rekha, parvat-rekha aur nishaan khud banata hai; ek naksha mein 3-14 naam, ek hi vishay ke)." + MAPN + PICN + " | {t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
+    "{t:'map',h:'..',m:'india',n:['gangā','himālay','nāgpur',..]} (BHARAT KA NAKSHA: n mein sirf in jagahon ke naam jo diye jaayein; code seema, nadi-rekha, parvat-rekha aur nishaan khud banata hai; ek naksha mein 3-14 naam, ek hi vishay ke)." + MAPN + PICN + GFN + " | {t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
   const LANGR =
     "BHASHA: reel English/Hinglish ho tab bhi notes Hindi medium ke vidyarthi ke liye shuddh Hindi (Devanagari) mein: matlab ka anuvaad, Roman mein transliterate nahi. Mukhya paribhashik shabd ke saath bracket mein English, jaise 'प्रकाश संश्लेषण (Photosynthesis)'. Vyakti/jagah/sanstha ke naam aur formula jaise ke taise. Sirf 'English' subject mein English example English mein rakho, matlab/niyam Hindi mein.\n";
   const NSYS = "Tum competitive exam ke senior teacher aur notes-lekhak ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…); ek hi reel/topic ke kai screenshot lagataar aa sakte hain. Tumhara kaam sirf screenshot copy karna NAHI hai: tumhe un par 360° NOTES banane hain, itne poore ki vidyarthi ye padhkar poora topic taiyaar kar sake, bina reel dekhe.\n" +
@@ -305,7 +306,9 @@
       let n = 0;
       const push = (d, x) => { d = DG() && DG().clean(d); if (d) { add.push({ at: last, it: { s: first.s, tp: first.tp, k: "dg", x, d } }); n++; } };
       if (subj === "Maths") {
-        for (const [sh, re] of SHAPE_KW) { if (n >= 3) break; if (have.has(sh) || !re.test(ttl)) continue; push(SHAPE_STD[sh].d, SHAPE_STD[sh].x); }
+        const GM = root.mmGeom;
+        if (GM) for (const id of GM.ids()) { if (n >= 4) break; const f = GM.F[id]; if (!f.kw.test(ttl) || dgs.some(o => o.t === "gf" && o.id === id)) continue; push({ t: "gf", id, h: f.t }, f.cap); }
+        if (!n) for (const [sh, re] of SHAPE_KW) { if (n >= 3) break; if (have.has(sh) || !re.test(ttl)) continue; push(SHAPE_STD[sh].d, SHAPE_STD[sh].x); }
       } else {
         if (I && subj !== "English" && subj !== "Hindi" && !dgs.some(d => d.t === "map")) {
           const fs = I.scan(txt), nm = fs.filter(f => f && I.find(f)), need = subj === "Bhugol" ? 2 : 4;
