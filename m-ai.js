@@ -381,8 +381,9 @@ async function ask(system,text,silent=false){
         try{res=await once()}catch(e2){res={ok:false,msg:"Internet dikkat ("+e2.message+")"}}
       }
       res=res||{ok:false,msg:"Jawab nahi aaya"};
+      try{mmLog.call(model,!!res.ok)}catch(e){}
       if(res.ok){moveKey(type,key,true);return res.text}
-      lastErr=res.msg;
+      lastErr=res.msg;try{mmLog.err("AI "+model,res.msg)}catch(e){}
       if(res.status===429)moveKey(type,key,false);
       if(!silent)say("↪️ Nahi chala ("+res.msg+"), agla try kar raha hoon.");
     }

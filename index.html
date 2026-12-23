@@ -281,6 +281,11 @@
     <button id="export">Backup Download (.json)</button>
     <input id="import" type="file" accept=".json">
   </div></details>
+  <details><summary>🩺 Nidaan (kya toota, kitni API lagi)</summary>
+    <pre id="nidaanTxt" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
+    <button id="nidaanCopy">Copy karo (mujhe bhejne ke liye)</button> <button id="nidaanClear">Saaf karo</button>
+  </details>
+
 </div>
 
 <nav aria-label="Main menu">
@@ -292,6 +297,7 @@
   <button id="navSaathi"><i>💬</i><span>Saathi</span></button>
 </nav>
 
+<script src="mlog.js"></script>
 <script src="m-github.js"></script>
 <script src="m-ai.js"></script>
 <script src="m-chat.js"></script>
@@ -304,6 +310,12 @@
 <script src="jawab-din.js"></script>
 <script src="jawab-tools.js"></script>
 <script src="jawab-ui.js"></script>
+<script>
+(function(){const t=document.getElementById("nidaanTxt");if(!t)return;const show=()=>t.textContent=mmLog.report();show();
+document.querySelector("#nidaanTxt").closest("details").addEventListener("toggle",show);
+document.getElementById("nidaanCopy").onclick=()=>{show();navigator.clipboard&&navigator.clipboard.writeText(t.textContent).then(()=>alert("Copy ho gaya"),()=>{})};
+document.getElementById("nidaanClear").onclick=()=>{mmLog.clear();show()};})();
+</script>
 <script src="pwa.js"></script>
 </body>
 </html>
