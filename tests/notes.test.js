@@ -122,3 +122,10 @@ test("geom: ganit sahi (3-4-5, 30-60-90, bisector, centroid 2:1)", () => {
   f = G.build("tri_alt_right"); assert.ok(near(G.dist(f.p.B, f.p.D) ** 2, G.dist(f.p.A, f.p.D) * G.dist(f.p.D, f.p.C)));
   f = G.build("circ_two_sec"); assert.ok(near(G.dist(f.p.P, f.p.A) * G.dist(f.p.P, f.p.B), G.dist(f.p.P, f.p.C) * G.dist(f.p.P, f.p.D)));
 });
+test("geom: trikonmiti ka keyword shabd ke andar nahi pakadta; nayi aakritiyan maujood", () => {
+  const F = globalThis.mmGeom.F, hit = s => Object.keys(F).filter(k => F[k].kw.test(s));
+  for (const s of ["cost price", "single", "business", "घनमूल", "cube root"]) assert.deepEqual(hit(s), [], s);
+  assert.ok(hit("sinθ और cos").includes("trig_ratios"));
+  for (const id of ["trig_identities", "trig_table", "cylinder", "cone", "cube", "solid_tent"]) assert.ok(F[id], id);
+  assert.ok(hit("घन का आयतन").includes("cube") && hit("शंकु का छिन्नक").join() === "frustum");
+});
