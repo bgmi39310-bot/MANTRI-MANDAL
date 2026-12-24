@@ -557,7 +557,7 @@
   function parseQs(raw, topics, nm) {
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = [];
     if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = []; } }
-    return (Array.isArray(arr) ? arr : []).map(x => ({ mi: Number.isInteger(x && x.m) && x.m >= 0 && x.m < (nm || 0) ? x.m : -1, t: topics.includes(x && x.t) ? x.t : topics[0], q: String((x && x.q) || "").slice(0, 500), o: Array.isArray(x && x.o) ? x.o.map(v => String(v).slice(0, 160)).slice(0, 4) : [], a: Number.isInteger(x && x.a) ? x.a : -1, e: String((x && x.e) || "").slice(0, 300), f: cleanFig(x && x.f) }))
+    return (Array.isArray(arr) ? arr : []).map(x => ({ mi: Number.isInteger(x && x.m) && x.m >= 0 && x.m < (nm || 0) ? x.m : -1, t: topics.includes(x && x.t) ? x.t : topics[0], q: String((x && x.q) || "").slice(0, 500), o: Array.isArray(x && x.o) ? x.o.map(v => String(v).slice(0, 160)).slice(0, 4) : [], a: Number.isInteger(x && x.a) ? x.a : -1, e: String((x && x.e) || "").slice(0, 300), f: cleanFig(x && x.f), x: String((x && x.x) || "").slice(0, 120) }))
       .filter(x => x.q && x.o.length === 4 && x.a >= 0 && x.a < 4 && (x.f || !FIG_WORD.test(x.q))).slice(0, 32);
   }
   // test ke baad: kamzor topic badhao, mazboot ghatao (6); "haan" bola par test mein kamzor = shayad padha nahi (5)
@@ -579,7 +579,7 @@
       const k = D.mist.findIndex(m => m.q === (q.mk || q.q));
       if (k >= 0) { D.mist[k].sh = ymd(); if (q.same) D.mist[k].same = 1; }
       if (picks[i] === q.a) { if (k >= 0) { D.mist[k].ok = (D.mist[k].ok || 0) + 1; if (D.mist[k].ok >= 2) D.mist.splice(k, 1); } }
-      else if (k >= 0) D.mist[k].ok = 0; else D.mist.push({ t: q.t, q: q.q, o: q.o, a: q.a, e: q.e, f: q.f || null, ok: 0, d: ymd() });
+      else if (k >= 0) D.mist[k].ok = 0; else D.mist.push({ t: q.t, q: q.q, o: q.o, a: q.a, e: q.e, f: q.f || null, ok: 0, d: ymd(), ...(q.img ? { img: q.id } : {}) });
     });
     D.mist = D.mist.slice(-40);
     const flags = [];
@@ -644,7 +644,7 @@
   const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
   const isHi = q => { const t = String(q && q.q || ""), dv = (t.match(/[\u0900-\u097F]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return dv >= 8 && dv >= la * 1.2; };
   const HSYS = "Neeche JSON mein sawal Hinglish/Roman ya English mein hain. Har sawal ko shuddh Hindi (Devanagari) mein likho: sawal (q), options (o), vyakhya (e). Jawab ka number (a), aankde, aur sawal ka matlab bilkul wahi rahe. Formula mein √, ², ×, ÷, π likho. Wahi JSON array wapas do, wahi keys.";
-  const VSYS = "Tum sawal jaanchne wale ho. Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
+  const VSYS = "Tum sawal jaanchne wale ho. Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Pehle \"s\" mein charan-dar-charan chhota hal likho (series/pattern mein HAR pad par niyam lagakar dikhao), uske BAAD jawab tay karo. Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"s\":\"hal\",\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
   function parseVerdict(raw) {
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = null;
     if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = null; } }
@@ -656,6 +656,16 @@
   function applyVerdict(qs, v) { if (!v) return { keep: qs, drop: 0, checked: 0 }; const keep = qs.filter((q, i) => !v[i] || (v[i].ok && v[i].a === q.a)); return { keep, drop: qs.length - keep.length, checked: qs.filter((_, i) => v[i]).length }; }
   const verifyText = qs => qs.map((q, i) => i + ". " + q.q + (q.f ? " [Aakriti ka data: " + JSON.stringify(q.f) + "]" : "") + "\n" + q.o.map((o, j) => "   (" + j + ") " + o).join("\n")).join("\n");
 
+  // code se jaanch: series ka niyam, aur maths ka sutra "x". Saaf mel na khaye to sawal hatao
+  function codeOk(q) {
+    const num = v => { const m = String(v).replace(/,/g, "").match(/-?\d+(\.\d+)?/g); return m && m.length === 1 ? +m[0] : null; }, got = num(q.o[q.a]);
+    if (got === null) return true;
+    const B = window.mmBank, C = window.mmChapter, s = B ? B.seriesNext(q.q) : null;
+    if (s !== null && Math.abs(s - got) > 1e-6) return false;
+    const v = C && q.x ? C.calc(q.x) : NaN;
+    return isNaN(v) || Math.abs(v - got) <= 0.006 * Math.max(1, Math.abs(got));
+  }
+  const RAIL = /rrb|ntpc|group\s?d|railway|रेलवे/i;
   // ---------- screen
   function card(k) {
     const { h, btn, toast } = k;
@@ -679,6 +689,13 @@
       const x = nextExam(D), p = D.plan;
       try { Android.dinSnapshot(JSON.stringify({ date: today(), exam: x ? x.e.n : "", days: x ? x.d : -1, exams: D.exams.map(e => ({ n: e.n, d: dayDiff(ymd(), e.d) })).filter(e => e.d >= 0).sort((a, b) => a.d - b.d).slice(0, 3), rem: D.rem.filter(r => r.daily || r.at > Date.now()).sort((a, b) => a.at - b.at).slice(0, 3).map(r => ({ t: r.txt.slice(0, 40), at: r.at, d: !!r.daily })), done: doneCount(), total: p ? p.tasks.length : 0, tasks: (p ? p.tasks : []).slice(0, 5).map(t => ({ id: t.id, s: t.s, t: t.t, st: t.st })) })); } catch (e) { /* purana app */ }
     }
+    const qImg = q => {                                          // dabane par bada, dobara dabane par chhota
+      if (!q.img) return null;
+      const im = h("img", { src: q.img, alt: "सवाल का चित्र", style: "display:block;width:100%;border-radius:8px;background:#fff" });
+      im.onclick = () => { im.style.width = im.style.width === "100%" ? "230%" : "100%"; };
+      return h("div", { style: "overflow-x:auto;margin:8px 0;max-width:560px" }, im);
+    };
+    const qLabel = q => q.img ? "📷 चित्र वाला सवाल (बड़ा करने को चित्र दबाओ)" : q.q;
     function ensureDay() { applyMarks(); const t = today(); if (retire(D, t)) { save(D); toast("🎓 Exam ho gaya: poora hisaab hata diya, bas nichod rakha."); } if (rollover(D, t)) save(D); if (!D.plan) { D.plan = makePlan(D, t); if (D.plan) save(D); } armDaily(D); }
     const doneCount = () => D.plan ? D.plan.tasks.filter(t => t.st === "haan").length : 0;
     function setSt(t, st) { t.st = t.st === st ? "" : st; save(D); draw(); }
@@ -718,9 +735,9 @@
         for (const u of (r.up || [])) w.append(h("p", { class: "hint", text: (u.to > u.from ? "📈 " : "📉 ") + u.t + ": " + LV[u.from] + " → " + LV[u.to] + " (agla test " + (u.to > u.from ? "thoda kathin" : "thoda aasaan") + ")" }));
         for (const f of r.flags) w.append(h("p", { class: f.k === "kam" ? "ban danger" : "hint", text: (f.k === "kam" ? "🔎 " : f.k === "ok" ? "👍 " : "✅ ") + f.m }));
         qz.rv = qz.rv || {};
-        const nWrong = qz.qs.filter((q, i) => qz.picks[i] !== q.a).length;
+        const nWrong = qz.qs.filter((q, i) => qz.picks[i] !== q.a && !q.img).length;
         async function reviseGo(idxs) {
-          const need_ = idxs.filter(i => !qz.rv[i]); if (!need_.length) return;
+          const need_ = idxs.filter(i => !qz.rv[i] && !qz.qs[i].img); if (!need_.length) return;
           if (typeof ask !== "function" || (typeof hasAnyAiKey === "function" && !hasAnyAiKey())) { toast("Settings mein ek AI key daalo."); return; }
           qz.rvBusy = true; qz.rvMsg = ""; draw();
           try {
@@ -751,7 +768,7 @@
         qz.qs.forEach((q, i) => {
           const ok = qz.picks[i] === q.a; if (qz.onlyWrong && ok) return;
           const pk = qz.picks[i], r = qz.rv[i];
-          w.append(h("div", { class: "js-item", style: "display:block;white-space:pre-wrap" }, h("b", { text: (ok ? "✅ " : "❌ ") + (i + 1) + ". " + q.q }), q.f ? figDom(figNode(q.f)) : null,
+          w.append(h("div", { class: "js-item", style: "display:block;white-space:pre-wrap" }, h("b", { text: (ok ? "✅ " : "❌ ") + (i + 1) + ". " + qLabel(q) }), qImg(q), q.f ? figDom(figNode(q.f)) : null,
             h("div", { class: "hint", text: "सही: " + q.o[q.a] + (!ok && pk >= 0 && q.o[pk] ? "\nआपका जवाब: " + q.o[pk] : !ok ? "\nआपने जवाब नहीं दिया" : "") + (q.e ? "\n" + q.e : "") }),
             r ? h("div", { style: "margin-top:8px;padding:8px;border-radius:10px;background:var(--soft)" },
               h("b", { text: "🔎 360° revision" }),
@@ -764,15 +781,15 @@
               r.chk && r.chk.src && r.chk.src.length ? h("div", { class: "hint", text: "🌐 स्रोत: " + r.chk.src.join(", ") + "  (✅ पुष्ट · ❌ गलत · ❓ वेब पर नहीं मिला)" }) : null,
               r.t ? h("div", { text: "💡 याद रखने की ट्रिक: " + r.t }) : null,
               r.v.length ? h("div", { text: "🔁 ऐसे सवाल भी आ सकते हैं:\n" + r.v.map(x => "• " + x).join("\n") }) : null) : null,
-            !r ? h("div", { class: "js-bar" }, btn(qz.rvBusy ? "⏳…" : "🔎 360° revision", "ghost", () => reviseGo([i]), qz.rvBusy ? { disabled: "" } : null)) : null));
+            !r && !q.img ? h("div", { class: "js-bar" }, btn(qz.rvBusy ? "⏳…" : "🔎 360° revision", "ghost", () => reviseGo([i]), qz.rvBusy ? { disabled: "" } : null)) : null));
         });
-        w.append(h("div", { class: "js-bar" }, btn("🔁 Ek aur test", "main", () => { qz = null; startTest(); }), btn("📝 Galat sawal Notebook mein", "ghost", () => { const wrong = qz.qs.map((q, i) => ({ q, i })).filter(x => qz.picks[x.i] !== x.q.a); if (window.mmTools) wrong.forEach(x => window.mmTools.addNote(x.q.q + "\nSahi: " + x.q.o[x.q.a] + (x.q.e ? "\n" + x.q.e : "") + (qz.rv && qz.rv[x.i] ? "\n\n360° revision:\n" + qz.rv[x.i].c + (qz.rv[x.i].f.length ? "\n" + qz.rv[x.i].f.map(y => "• " + y).join("\n") : "") + (qz.rv[x.i].t ? "\nट्रिक: " + qz.rv[x.i].t : "") : ""), x.q.t, "Galti")); toast(wrong.length + " sawal Notebook mein."); }), btn("Band karo", "ghost", () => { qz = null; draw(); })));
+        w.append(h("div", { class: "js-bar" }, btn("🔁 Ek aur test", "main", () => { qz = null; startTest(); }), btn("📝 Galat sawal Notebook mein", "ghost", () => { const wrong = qz.qs.map((q, i) => ({ q, i })).filter(x => qz.picks[x.i] !== x.q.a && !x.q.img); if (window.mmTools) wrong.forEach(x => window.mmTools.addNote(x.q.q + "\nSahi: " + x.q.o[x.q.a] + (x.q.e ? "\n" + x.q.e : "") + (qz.rv && qz.rv[x.i] ? "\n\n360° revision:\n" + qz.rv[x.i].c + (qz.rv[x.i].f.length ? "\n" + qz.rv[x.i].f.map(y => "• " + y).join("\n") : "") + (qz.rv[x.i].t ? "\nट्रिक: " + qz.rv[x.i].t : "") : ""), x.q.t, "Galti")); toast(wrong.length + " sawal Notebook mein." + (qz.qs.some((q, i) => q.img && qz.picks[i] !== q.a) ? " Chitra wale Notebook mein nahi jaate." : "")); }), btn("Band karo", "ghost", () => { qz = null; draw(); })));
         return w;
       }
       if (qz && qz.busy) { w.append(h("p", { text: "⏳ " + (qz.msg || "AI sawal bana raha hai…") })); return w; }
       if (qz && qz.qs) {
         w.append(h("p", { class: "hint", text: "Test #" + qz.n + " · " + qz.qs.length + " sawal · Mushkil: " + qz.diff + (qz.note ? "\n" + qz.note : ""), style: "white-space:pre-wrap" }));
-        qz.qs.forEach((q, i) => w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (i + 1) + ". " + (q.rep ? "🔁 " : "") + q.q }), q.f ? figDom(figNode(q.f)) : null, h("div", { class: "hint", text: q.t + " · " + LVN[testLvl(D, q.t, testCfg(D))] }),
+        qz.qs.forEach((q, i) => w.append(h("div", { class: "js-item", style: "display:block" }, h("b", { text: (i + 1) + ". " + (q.rep ? "🔁 " : "") + qLabel(q) }), qImg(q), q.f ? figDom(figNode(q.f)) : null, h("div", { class: "hint", text: q.t + " · " + LVN[testLvl(D, q.t, testCfg(D))] }),
           ...q.o.map((o, j) => btn(o, qz.picks[i] === j ? "main" : "ghost", () => { qz.picks[i] = j; draw(); }, { style: "display:block;width:100%;text-align:left;margin-top:6px", "aria-pressed": String(qz.picks[i] === j) })))));
         const left = qz.qs.filter((_, i) => qz.picks[i] === undefined).length;
         w.append(h("div", { class: "js-bar" }, btn(left ? "Baaki " + left + " sawal" : "✅ Jama karo", "main", () => {
@@ -801,11 +818,17 @@
     }
     // ek topic ke sawal: zyada banao (jaanch mein kuch hat sakte hain), phir alag jaanch, phir utne rakho jitne maange
     async function topicQs(p, cfg, exam, extra, mist) {
-      const L = testLvl(D, p.t, cfg), over = Math.min(28, Math.ceil(cfg.per * 1.3)), l = D.tlast[p.t], asked = (D.asked[p.t] || []).slice(-30);
-      const prompt = "Exam: " + exam + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + "\nTopic (subject: topic | level | pichhla number): " + p.s + ": " + p.t + " | level: " + LVN[L] + " (" + LVHINT.hint(p.s, L) + ") | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi") +
-        "\nKul " + over + " sawal, sirf is topic ke, is level ke mix ke saath. Har sawal alag concept/numbers ka ho." + (asked.length ? "\n\nPehle poochhe ja chuke sawal (inhe ya inke jaise mat do):\n" + asked.map(x => "- " + x).join("\n") : "") + extra + "\nSirf JSON array.";
+      const L = testLvl(D, p.t, cfg), B = window.mmBank, old = B ? await B.pick(exam, p.s, p.t, cfg.per) : [], need = cfg.per - old.length;
+      if (need <= 0 && !extra) return { qs: old, vr: [], drop: 0, checked: old.length, want: cfg.per, roman: 0 };      // asli paper ke sawal kaafi hain: AI call nahi
+      const eg = B ? await B.samples(exam, p.s, p.t, 5) : [], real = RAIL.test(exam) || eg.length, over = Math.min(28, Math.max(3, Math.ceil(need * 1.5))), l = D.tlast[p.t], asked = (D.asked[p.t] || []).slice(-30);
+      const prompt = "Exam: " + exam + (D.past.length ? ". Pichhla nichod: " + D.past[D.past.length - 1].s : "") + "\nTopic (subject: topic | level | pichhla number): " + p.s + ": " + p.t + " | level: " + LVN[L] + " (" + (real ? "STAR: bilkul asli " + exam + " ke pichhle saal ke paper jaisa, na usse kathin na aasaan; chhote saaf sawal, 1-3 step" : LVHINT.hint(p.s, L)) + ") | " + (l ? "pichhla test " + l.c + "/" + l.t : "pehle test nahi") +
+        "\nKul " + over + " sawal, sirf is topic ke, is level ke mix ke saath. Har sawal alag concept/numbers ka ho." + (asked.length ? "\n\nPehle poochhe ja chuke sawal (inhe ya inke jaise mat do):\n" + asked.map(x => "- " + x).join("\n") : "") + (eg.length ? "\n\nAsli paper ke namoone (bhasha, lambai aur star yahi rakho; inhe dohrana mat):\n" + eg.map(x => "- " + x).join("\n") : "") +
+        (p.s === "Maths" ? "\nMaths ke har sankhyatmak sawal mein \"x\": sirf ganit-sutra jisse sahi jawab nikalta hai (ank aur + - * / ^ ( ) sqrt() pi)." : "") + extra + "\nSirf JSON array.";
       const topics = [p.t].concat(mist.map(m => m.t)), hiOn = p.s !== "English";
-      let all = parseQs(await ask(QSYS, prompt + (hiOn ? "\n\nYaad rakho: sab sawal aur options Devanagari Hindi mein." : ""), true), topics, mist.length), roman = 0;
+      let raw;
+      try { raw = await ask(QSYS, prompt + (hiOn ? "\n\nYaad rakho: sab sawal aur options Devanagari Hindi mein." : ""), true); }
+      catch (e) { if (!old.length) throw e; return { qs: old, vr: [], drop: 0, checked: old.length, want: cfg.per, roman: 0 }; }   // AI na chale to bhi asli sawal
+      let all = parseQs(raw, topics, mist.length), roman = 0;
       if (hiOn) {   // Hinglish mein aaye sawal: ek call mein Hindi karwao, phir bhi na ho to hata do
         const bad = all.filter(q => !isHi(q));
         if (bad.length) {
@@ -814,10 +837,16 @@
           all = all.filter(isHi).concat(fixed);
         }
       }
-      let qs = all.filter(q => q.mi < 0).map(q => Object.assign(q, { t: p.t })), vr = all.filter(q => q.mi >= 0), drop = 0, checked = 0;
-      if (qs.length >= 3) {
-        try { const r = applyVerdict(qs, parseVerdict(await ask(VSYS, "Sawal:\n" + verifyText(qs) + "\nSirf JSON array.", true))); qs = r.keep; drop = r.drop; checked = r.checked; } catch (e) { /* jaanch na ho payi: sawal rakho, upar note dikhega */ checked = -1; }
+      const strict = /math|reason/i.test(p.s), before = all.length; all = all.filter(codeOk);
+      let drop = before - all.length, checked = 0;
+      if (all.length) {      // naye aur galti wale, dono ki jaanch
+        try {
+          const v = parseVerdict(await ask(VSYS, "Sawal:\n" + verifyText(all) + "\nSirf JSON array.", true)), r = applyVerdict(strict && v ? all.filter((_, i) => v[i]) : all, null);
+          if (!v) throw new Error("jaanch");
+          const ok = all.filter((q, i) => v[i] ? v[i].ok && v[i].a === q.a : !strict); checked = r.keep.length; drop += all.length - ok.length; all = ok;
+        } catch (e) { if (strict) { drop += all.length; all = []; } checked = -1; }          // maths/reasoning bina jaanch ke nahi dikhate
       }
+      const qs = old.concat(all.filter(q => q.mi < 0).map(q => Object.assign(q, { t: p.t }))), vr = all.filter(q => q.mi >= 0);
       return { qs: qs.slice(0, cfg.per), vr, drop, checked, want: cfg.per, roman };
     }
     // test banao: har topic alag call mein, level aur pichhla number ke saath, Hindi mein
@@ -825,10 +854,11 @@
       if (qz) return;
       const cfg = testCfg(D), picks = pickTopics(D, cfg);
       if (!picks.length) { toast(cfg.src === "today" ? "Pehle plan banao (ya 'Poore syllabus se' chuno)." : "Pehle syllabus ya plan banao."); return; }
-      if (typeof ask !== "function" || (typeof hasAnyAiKey === "function" && !hasAnyAiKey())) { toast("Settings mein ek AI key daalo."); return; }
+      const banked = window.mmBank && (await window.mmBank.info()).length;
+      if (!banked && (typeof ask !== "function" || (typeof hasAnyAiKey === "function" && !hasAnyAiKey()))) { toast("Settings mein ek AI key daalo."); return; }
       const x = nextExam(D), exam = x ? x.e.n : "competitive exam", td = ymd();
       // galti ke sawal: wahi sawal nahi, wahi concept ka NAYA sawal. Jo aaj pehle hi aa chuka, wo chhodo; kam dikhe wale pehle
-      const mist = (D.mist || []).filter(m => m.sh !== td).sort((a, b) => String(a.sh || "").localeCompare(String(b.sh || ""))).slice(0, 3);
+      const mist = (D.mist || []).filter(m => !m.img && m.sh !== td).sort((a, b) => String(a.sh || "").localeCompare(String(b.sh || ""))).slice(0, 3);
       const sirPts = /GK|GS|GA|current/i.test(picks.map(t => t.s + " " + t.t).join(" ")) ? sirFacts(D, 12) : "";
       const lv = Math.round(picks.reduce((a, p) => a + testLvl(D, p.t, cfg), 0) / picks.length), diff = LVN[lv] + (cfg.diff === "auto" ? " (auto)" : "");
       qz = { busy: true, msg: "Sawal ban rahe hain…" }; draw();
@@ -841,15 +871,16 @@
             (i + j === 0 && sirPts ? "\n\nCurrent affairs ke 2-3 sawal in points se banao (sir ki PDF ke, ye bhi Hindi mein):\n" + sirPts : ""), i + j === 0 ? mist : []).catch(e => { fail = e.message || "AI nahi chala"; return null; })));
           res.push(...part.filter(Boolean));
         }
-        const qs = res.flatMap(r => r.qs); if (qs.length < 3) throw new Error(fail || "AI ne theek sawal nahi diye. Dobara try karo.");
+        const qs = res.flatMap(r => r.qs); if (window.mmBank) window.mmBank.markSeen(qs); if (qs.length < 3) throw new Error(fail || "AI ne theek sawal nahi diye. Dobara try karo.");
         const used = new Set(), vr = [];
         for (const r of res) for (const q of r.vr) if (!used.has(q.mi) && q.q !== mist[q.mi].q) { used.add(q.mi); vr.push(Object.assign(q, { mk: mist[q.mi].q, rep: true })); }
         // wahi purana sawal sirf ek baar, 3+ din baad (tab tak bhool chuke hote ho)
         const same = (D.mist || []).find(m => !m.same && (!m.d || dayDiff(m.d, td) >= 3) && !qs.some(q => q.q === m.q));
-        const old = same ? [{ t: same.t, q: same.q, o: same.o, a: same.a, e: same.e, f: cleanFig(same.f), rep: true, mk: same.q, same: true }] : [];
+        const pic = same && same.img ? await window.mmBank.image(same.img) : null;                 // bank hata diya ho to chitra wala sawal chhodo
+        const old = same && (!same.img || pic) ? [{ t: same.t, q: same.q, o: same.o, a: same.a, e: same.e, f: cleanFig(same.f), rep: true, mk: same.q, same: true, ...(pic ? { img: pic, id: same.img } : {}) }] : [];
         const drop = res.reduce((a, r) => a + r.drop, 0), short = res.filter(r => r.qs.length < r.want).length, unchecked = res.some(r => r.checked < 0);
         const note = [drop ? "🔎 Jaanch mein " + drop + " sawal hata diye (ek se zyada jawab ya adhure)." : "", short ? short + " topic ke sawal maange se kam bane (jaanch ke baad)." : "", unchecked ? "⚠️ Kuch sawalon ki jaanch nahi ho payi." : "", fail ? "⚠️ Ek topic nahi bana: " + fail : ""].filter(Boolean).join("\n");
-        for (const q of qs) { const a = (D.asked[q.t] = D.asked[q.t] || []); a.push(q.q.slice(0, 70)); }
+        for (const q of qs.filter(x => !x.img)) { const a = (D.asked[q.t] = D.asked[q.t] || []); a.push(q.q.slice(0, 70)); }
         save(D);
         qz = { qs: qs.concat(vr, old), picks: {}, diff, note, n: (D.tn || 0) + 1 };
       } catch (e) { qz = null; toast("⚠️ " + (e.message || "AI nahi chala")); }
@@ -1009,6 +1040,13 @@
         h("div", { class: "js-bar" }, h("a", { href: "notes.html", class: "btn", style: "padding:10px 14px;border-radius:12px;background:var(--soft);text-decoration:none;color:inherit", text: "📂 Meri reel notes kholo" }))));
       return w;
     }
+    function bankBox() {
+      const w = h("details", { class: "acc" }, h("summary", { text: "🗂️ Pichhle saal ke sawal (question bank)" })), b = h("div", { class: "acc-body" }), st = h("p", { class: "hint", text: "…" });
+      const show = async () => { const l = await window.mmBank.info(); st.textContent = l.length ? l.map(x => x.exam + ": " + x.n + " sawal").join(" · ") : "Abhi koi bank nahi. Neeche se .json file chuno."; };
+      const f = h("input", { type: "file", accept: ".json,application/json", multiple: "multiple", "aria-label": "Question bank file", style: inp });
+      f.onchange = async () => { for (const x of f.files) { try { const r = await window.mmBank.add(await x.text()); toast(r.exam + ": " + r.n + " sawal jud gaye."); } catch (e) { toast("⚠️ " + x.name + ": " + e.message); } } f.value = ""; show(); };
+      b.append(st, f); w.append(b); show(); return w;
+    }
     function setBox() {
       const w = h("details", { class: "acc" }, h("summary", { text: "⚙️ Exam aur settings" }));
       const b = h("div", { class: "acc-body" });
@@ -1046,7 +1084,7 @@
       const was = [...body.querySelectorAll("details.acc")].map(d => d.open);          // kaun sa dibba khula tha, wahi khula rahe
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
-      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), notesBox(), sylBox(), setBox());
+      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), notesBox(), sylBox(), window.mmBank ? bankBox() : "", setBox());
       pushWidget();
       body.querySelectorAll("details.acc").forEach((d, i) => { if (was[i]) d.open = true; });
     }
