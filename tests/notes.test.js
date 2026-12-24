@@ -129,3 +129,14 @@ test("geom: trikonmiti ka keyword shabd ke andar nahi pakadta; nayi aakritiyan m
   for (const id of ["trig_identities", "trig_table", "cylinder", "cone", "cube", "solid_tent"]) assert.ok(F[id], id);
   assert.ok(hit("घन का आयतन").includes("cube") && hit("शंकु का छिन्नक").join() === "frustum");
 });
+test("har point ke saath vyakhya aur apna chitra; galat bindu wala chitra hata diya jaata hai", () => {
+  require("../diagram.js");
+  const item = d => ({ s: "Maths", tp: "त्रिभुज की माध्यिकाएँ एवं केन्द्रक", k: "point", x: "एक माध्यिका क्षेत्रफल आधा करती है", w: "आधार बराबर, ऊँचाई एक", d });
+  const good = { t: "tf", b: "tri", s: [["A", "D"]], f: [["A", "B", "D", "S/2"], ["A", "D", "C", "S/2"]] };
+  const r = N.parseAI(JSON.stringify({ items: [item(good), item({ t: "tf", b: "tri", s: [["A", "Z"]] }), item({ t: "tf", b: "__proto__" })] }), 0);
+  assert.equal(r.items[0].w, "आधार बराबर, ऊँचाई एक"); assert.equal(r.items[0].d.t, "tf");
+  assert.ok(!r.items[1].d && !r.items[2].d);
+  assert.equal(N.autoDiagrams(r.items).length, 3);          // alag se aam chitra nahi judta
+  const S = N.fresh(); N.merge(S, [r.items[0]], "2026-12-24");
+  const p = S.subs.Maths.topics[r.items[0].tp].pts[0]; assert.ok(p.w && p.dg);
+});

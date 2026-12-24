@@ -23,7 +23,7 @@
   const tri3 = (A, B, C) => { const a = M.round(angD(B, A, C)), b = M.round(angD(A, B, C)); return [R0(a) + "°", R0(b) + "°", R0(180 - a - b) + "°"]; };
 
   // ================= TRIBHUJ =================
-  def("tri_angle_sum", "त्रिभुज के कोणों का योग", "त्रिभुज|triangle", "त्रिभुज के तीनों कोणों का योग 180° होता है: x + y + z = 180°।", () => {
+  def("tri_angle_sum", "त्रिभुज के कोणों का योग", "कोणों का योग|angle sum|त्रिभुज के कोण", "त्रिभुज के तीनों कोणों का योग 180° होता है: x + y + z = 180°।", () => {
     const A = [2.2, 4.6], B = [0, 0], C = [7, 0];
     return { p: { A, B, C, T: [3.5, -1.2] }, V: ["A", "B", "C"], ops: [poly(["A", "B", "C"]), ["v", "B", "A", "C", "x"], ["v", "A", "B", "C", "y"], ["v", "A", "C", "B", "z"], ["l", "T", "x + y + z = 180°", 0, 0, { c: RED }]] };
   });
@@ -100,7 +100,7 @@
     return { p: { A, B, C, P, Q, R: Rr }, V: [], ops: [poly(["A", "B", "C"]), poly(["P", "Q", "R"]), ["t", "A", "B", 1], ["t", "P", "Q", 1], ["t", "B", "C", 2], ["t", "Q", "R", 2], ["t", "A", "C", 3], ["t", "P", "R", 3], ["v", "A", "B", "C", "", RED, 30], ["v", "P", "Q", "R", "", RED, 30], ["l", "A", "A", -14, -6, { b: 1 }], ["l", "B", "B", -14, 24, { b: 1 }], ["l", "C", "C", 14, 24, { b: 1 }], ["l", "P", "P", -14, -6, { b: 1 }], ["l", "Q", "Q", -14, 24, { b: 1 }], ["l", "R", "R", 14, 24, { b: 1 }]] };
   });
   // ================= CHATURBHUJ =================
-  def("quad_sum", "चतुर्भुज के कोणों का योग", "चतुर्भुज|quadrilateral", "चतुर्भुज के चारों कोणों का योग 360° होता है। (n भुजा वाले बहुभुज के अंतः कोणों का योग = (n−2) × 180°)", () => {
+  def("quad_sum", "चतुर्भुज के कोणों का योग", "चतुर्भुज के कोण|angles of.*quadrilateral", "चतुर्भुज के चारों कोणों का योग 360° होता है। (n भुजा वाले बहुभुज के अंतः कोणों का योग = (n−2) × 180°)", () => {
     const A = [0.6, 4.4], B = [0, 0], C = [6.4, 0.8], D = [5.2, 5];
     return { p: { A, B, C, D, T: [3, -1.2] }, V: ["A", "B", "C", "D"], ops: [poly(["A", "B", "C", "D"]), ["v", "D", "A", "B", "a"], ["v", "A", "B", "C", "b"], ["v", "B", "C", "D", "c"], ["v", "C", "D", "A", "d"], ["l", "T", "a + b + c + d = 360°", 0, 0, { c: RED }]] };
   });
@@ -334,9 +334,38 @@
     return { p: { A, B, C, D, O, T: [3, 7] }, V: [], ops: [["sec", "O", 3, 0, 180, "#cfeee0"], ["poly", ["A", "B", "C", "D"]], ["a", "O", 3, 0, 180], ["s", "D", "C", { d: 1 }], ["s", "O", "C", { c: RED }], ["d", "O"], ["l", [4.5, 4], "r", 0, -16, { c: RED, b: 1 }], ["m", "A", "B", "l"], ["l", [6, 2], "b", 22, 0, { c: RED, b: 1 }]] };
   });
   // fix: 'lm' (label at midpoint, offset outward by perpendicular) & 'm2' (same, with text above)
+  // ---------- point-wise chitra: AI sirf bataata hai kaun si rekha/hissa dikhana hai, bindu code nikaalta hai ----------
+  const mids = (q, n) => { q.M = mid(q.A, q.B); q.N = mid(q.B, q.C); if (n === 4) { q.P = mid(q.C, q.D); q.Q = mid(q.D, q.A); } };
+  const BASE = { tri: [[2.6, 6], [0, 0], [8, 0]], right: [[0, 6], [0, 0], [8, 0]], equi: [[4, 4 * M.sqrt(3)], [0, 0], [8, 0]], iso: [[4, 6.5], [0, 0], [8, 0]],
+    rect: [[0, 0], [8, 0], [8, 5], [0, 5]], square: [[0, 0], [6, 0], [6, 6], [0, 6]], para: [[0, 0], [6, 0], [8, 4], [2, 4]], rhombus: [[0, 0], [5, 0], [8, 4], [3, 4]], trap: [[0, 0], [8, 0], [6, 4], [1.5, 4]] };
+  function custom(sp) {
+    const base = sp && Object.prototype.hasOwnProperty.call(BASE, sp.b) && BASE[sp.b]; if (!base) return null;
+    const n = base.length, V = ["A", "B", "C", "D"].slice(0, n), q = {}; V.forEach((k, i) => { q[k] = base[i]; });
+    if (n === 3) { const { A, B, C } = q; q.D = mid(B, C); q.E = mid(C, A); q.F = mid(A, B); q.G = cent(A, B, C); q.I = incent(A, B, C); q.O = circum(A, B, C); q.H = ortho(A, B, C); q.P = foot(A, B, C); q.Q = foot(B, C, A); q.R = foot(C, A, B); }
+    else { q.O = inter(q.A, q.C, q.B, q.D); mids(q, 4); }
+    let bad = false; const used = new Set();
+    const pt = k => { if (!Object.prototype.hasOwnProperty.call(q, k)) bad = true; else used.add(k); return k; };
+    const arr = v => (Array.isArray(v) ? v.slice(0, 12).filter(Array.isArray) : []), tx = v => String(v == null ? "" : v).slice(0, 16);
+    const COL = ["#ffe9a8", "#cfeee0", "#dcd8ff", "#ffd9d4", "#d4ecff", "#f6dcf5"], HI = [RED, GRN, ORG];
+    const ops = [poly(V)], labs = [];
+    arr(sp.f).forEach((r, i) => { const last = r[r.length - 1], has = !Object.prototype.hasOwnProperty.call(q, last), ks = (has ? r.slice(0, -1) : r).map(pt); if (ks.length < 3) { bad = true; return; } if (bad) return; ops.push(["poly", ks, COL[i % 6]]); if (has && tx(last)) labs.push(["l", [ks.reduce((t, k) => t + q[k][0], 0) / ks.length, ks.reduce((t, k) => t + q[k][1], 0) / ks.length], tx(last), 0, 0, { b: 1, s: 26 }]); });
+    arr(sp.g).forEach(r => ops.push(["s", pt(r[0]), pt(r[1]), { c: "#999", d: 1 }]));
+    arr(sp.s).forEach((r, i) => ops.push(["s", pt(r[0]), pt(r[1]), { c: HI[i % 3], w: 6 }]));
+    if (n === 3 && (sp.c === "in" || sp.c === "circum")) { const K = sp.c === "in" ? "I" : "O"; used.add(K); ops.push(["c", K, sp.c === "in" ? q.I[1] : dist(q.O, q.A), { c: GRN, nofill: 1 }]); }
+    arr(sp.tk).forEach(r => ops.push(["t", pt(r[0]), pt(r[1]), M.max(1, M.min(3, Number(r[2]) || 1))]));
+    arr(sp.r).forEach(r => ops.push(["r", pt(r[0]), pt(r[1]), pt(r[2])]));
+    arr(sp.a).forEach(r => ops.push(["v", pt(r[0]), pt(r[1]), pt(r[2]), tx(r[3]), RED, 44]));
+    arr(sp.l).forEach(r => ops.push(["m", pt(r[0]), pt(r[1]), tx(r[2])]));
+    (Array.isArray(sp.p) ? sp.p.slice(0, 6) : []).forEach(pt);
+    if (bad) return null;
+    const ctr = [V.reduce((t, k) => t + q[k][0], 0) / n, V.reduce((t, k) => t + q[k][1], 0) / n];
+    used.forEach(k => { if (V.includes(k)) return; const u = sub(q[k], ctr), L = len(u) || 1, inside = "GIOH".includes(k); ops.push(["d", k], ["l", k, k, inside ? 30 : u[0] / L * 28, inside ? 0 : -u[1] / L * 28, { b: 1 }]); });
+    const p = {}; V.concat([...used]).forEach(k => { p[k] = q[k]; });
+    return { p, V, ops: ops.concat(labs), ctr };
+  }
   // ================= DRAW =================
   function draw(g, id, W, H, FONT) {
-    const fg = F[id].f(), p = fg.p, P = x => Array.isArray(x) ? x : p[x];
+    const fg = typeof id === "object" ? id : F[id].f(), p = fg.p, P = x => Array.isArray(x) ? x : p[x];
     let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
     const ex = (x, y) => { minx = M.min(minx, x); maxx = M.max(maxx, x); miny = M.min(miny, y); maxy = M.max(maxy, y); };
     Object.values(p).forEach(q => ex(q[0], q[1]));
@@ -372,5 +401,5 @@
     });
     (fg.V || []).forEach(n => { const q = S(p[n]), c = S(ctr), u = unit(c, q); txt(n, q[0] + u[0] * 28, q[1] + u[1] * 28, { b: 1, s: 30 }); });
   }
-  root.mmGeom = { F, ids: () => Object.keys(F), list: () => Object.keys(F).map(k => k + " (" + F[k].t + ")").join(", "), draw, build: id => F[id].f(), dist, angD };
+  root.mmGeom = { F, ids: () => Object.keys(F), list: () => Object.keys(F).map(k => k + " (" + F[k].t + ")").join(", "), draw, build: id => F[id].f(), custom, dist, angD };
 })(typeof window !== "undefined" ? window : globalThis);

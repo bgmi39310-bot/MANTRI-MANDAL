@@ -3,7 +3,7 @@
    window.mmDiagram = { clean(spec), draw(spec, W) -> <canvas>, TYPES }  (Node mein clean/TYPES hi chalte hain) */
 (function (root) {
   "use strict";
-  const TYPES = ["flow", "cycle", "tree", "time", "layers", "pyr", "venn", "pie", "bar", "geo", "map", "pic", "gf"];
+  const TYPES = ["flow", "cycle", "tree", "time", "layers", "pyr", "venn", "pie", "bar", "geo", "map", "pic", "gf", "tf"];
   const SHAPES = ["tri", "rect", "circle", "cyl", "cone", "cube", "sphere"];
   const T = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n || 40);
   const list = (v, max, n) => (Array.isArray(v) ? v : []).slice(0, max).map(x => T(x, n)).filter(Boolean);
@@ -39,6 +39,9 @@
       if (sp.rt) o.rt = true;
     } else if (sp.t === "gf") {
       const GM = root.mmGeom; if (!GM || !GM.F[T(sp.id, 20)]) return null; o.id = T(sp.id, 20);
+    } else if (sp.t === "tf") {
+      const GM = root.mmGeom; if (!GM || !GM.custom(sp)) return null;
+      o.b = sp.b; for (const k of ["f", "g", "s", "tk", "r", "a", "l", "p"]) if (Array.isArray(sp[k])) o[k] = JSON.parse(JSON.stringify(sp[k].slice(0, 12))); if (sp.c === "in" || sp.c === "circum") o.c = sp.c;
     } else if (sp.t === "pic") {
       const FG = root.mmFigs; if (!FG || !FG.F[T(sp.id, 20)]) return null; o.id = T(sp.id, 20);
     } else if (sp.t === "map") {
@@ -179,8 +182,8 @@
     f.R.forEach(r => { const y = y0 + r[0] * k; g.beginPath(); g.moveTo(x0 + iw + 4, y); g.lineTo(x0 + iw + 18, y); g.stroke(); g.textAlign = "left"; g.fillText(r[1], x0 + iw + 24, y); });
     g.font = "14px " + FONT; g.fillStyle = "#777"; g.textAlign = "center"; g.fillText(f.cr, W / 2, H - 16);
   }
-  const SIZE = { flow: sp => hFlow(sp), cycle: () => 760, tree: (sp, W) => hTree(sp, W), time: sp => hTime(sp), layers: sp => hLayers(sp), pyr: sp => hPyr(sp), venn: () => 620, pie: () => 520, bar: () => 520, geo: () => 560, map: () => 940, gf: () => 640, pic: (sp, W) => { const f = root.mmFigs.F[sp.id]; return Math.round(f.h * ((f.svg ? W - 60 : 410) / f.w)) + 90; } };
-  const DRAW = { gf: (g, sp, W, H) => root.mmGeom.draw(g, sp.id, W, H, FONT), pic: dPic, flow: dFlow, cycle: dCycle, tree: dTree, time: dTime, layers: dLayers, pyr: dPyr, venn: dVenn, pie: dPie, bar: dBar, geo: dGeo, map: (g, sp, W, H) => root.mmIndia.draw(g, W, H, sp.n.map(n => root.mmIndia.find(n)).filter(Boolean), FONT) };
+  const SIZE = { tf: () => 640, flow: sp => hFlow(sp), cycle: () => 760, tree: (sp, W) => hTree(sp, W), time: sp => hTime(sp), layers: sp => hLayers(sp), pyr: sp => hPyr(sp), venn: () => 620, pie: () => 520, bar: () => 520, geo: () => 560, map: () => 940, gf: () => 640, pic: (sp, W) => { const f = root.mmFigs.F[sp.id]; return Math.round(f.h * ((f.svg ? W - 60 : 410) / f.w)) + 90; } };
+  const DRAW = { tf: (g, sp, W, H) => root.mmGeom.draw(g, root.mmGeom.custom(sp), W, H, FONT), gf: (g, sp, W, H) => root.mmGeom.draw(g, sp.id, W, H, FONT), pic: dPic, flow: dFlow, cycle: dCycle, tree: dTree, time: dTime, layers: dLayers, pyr: dPyr, venn: dVenn, pie: dPie, bar: dBar, geo: dGeo, map: (g, sp, W, H) => root.mmIndia.draw(g, W, H, sp.n.map(n => root.mmIndia.find(n)).filter(Boolean), FONT) };
   function draw(sp, W) {
     const s = clean(sp); if (!s) return null; W = W || 1000;
     const H = Math.min(1500, Math.max(300, SIZE[s.t](s, W))), pad = s.h ? 64 : 0, c = document.createElement("canvas"); c.width = W; c.height = H + pad;

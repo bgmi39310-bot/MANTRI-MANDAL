@@ -44,7 +44,7 @@
       if (all.some(p => p.k !== "tbl" && isDup(p.t, x))) { dup.push({ s, x }); continue; }
       const T = sub.topics[tn] || (sub.topics[tn] = { pts: [] });
       if (k === "sum") { if (T.pts.some(p => p.k === "sum" && (p.h || "") === (it.h || ""))) { dup.push({ s, x }); continue; } const rec = Object.assign({ k, t: x, f: "", d: today || ymd() }, it.h ? { h: it.h } : {}); if (it.h) T.pts.push(rec); else T.pts.unshift(rec); sub.upd = today || ymd(); added.push({ s, tp: tn, k, x }); continue; }
-      T.pts.push(Object.assign({ k, t: x, f: it.f || "", d: today || ymd() }, it.ai ? { ai: 1 } : {}, it.ex ? { ex: 1 } : {}, k === "dg" ? { dg: it.d } : {}, it.h ? { h: it.h } : {}, it.vf ? { vf: 1 } : {}, it.u ? { u: 1 } : {})); sub.upd = today || ymd();
+      T.pts.push(Object.assign({ k, t: x, f: it.f || "", d: today || ymd() }, it.ai ? { ai: 1 } : {}, it.ex ? { ex: 1 } : {}, it.d ? { dg: it.d } : {}, it.w ? { w: it.w } : {}, it.h ? { h: it.h } : {}, it.vf ? { vf: 1 } : {}, it.u ? { u: 1 } : {})); sub.upd = today || ymd();
       added.push({ s, tp: tn, k, x });
     }
     for (const s of Object.keys(S.subs)) if (!Object.keys(S.subs[s].topics).length && !S.subs[s].uri) delete S.subs[s];
@@ -62,6 +62,9 @@
   const GFN = root.mmGeom ? " MATHS KI TAYYAR AAKRITI {t:'gf',id:'..',h:'..'} (code se bani, galti-rahit; jahan ye aakriti mile wahan yahi do, apna geo mat banao): " + root.mmGeom.list() + ". " : "";
   const PICN = root.mmFigs ? " TAYYAR CHITRA {t:'pic',id:'..',h:'..'} (asli saaf chitra, Hindi label ke saath; jahan ye chitra mile wahan yahi do, apna draw mat karo): " + root.mmFigs.list() + ". " : "";
   const MAPN = root.mmIndia ? " NAAM SIRF IS SOOCHI SE (rajya || nadi || parvat/pathar || jagah; rajya ka naam doge to wo rajya naksha mein peela rang se dikhega, jaise fasal/mitti/khanij wale rajya): " + root.mmIndia.NAMES_TXT() + ". " : "";
+  const PSPEC = "\nHAR 'point' aur 'trick' mein w = us point ki chhoti vyakhya (1-2 line, saral Hindi: kyun / kaise / chhota udaharan; x ko dohrao mat). Maths mein jis point ko chitra se samjha sakte ho usme d bhi do, jo SIRF usi point ki baat dikhaye (aise point ke liye alag 'dg' mat banao). Sahi chitra na ban sake to d mat do.\n" +
+    "d = {t:'tf', b:'tri'|'right' (samkon B par)|'equi'|'iso'|'rect'|'square'|'para'|'rhombus'|'trap', s:[['A','D']] (gaadhi rekha), g:[['B','E']] (halki rekha), f:[['A','B','D','S/2']] (rangeen hissa + naam), l:[['A','B','c']] (lambai ka naam), tk:[['B','D',1],['D','C',1]] (barabar nishaan), r:[['A','D','C']] (samkon, beech wala shirsh), a:[['B','A','C','x']] (kon), c:'in'|'circum', p:['G'] (bindu jise dikhana/naam dena hai)}. " +
+    "Tribhuj ke bindu pakke hain: D,E,F = BC,CA,AB ke madhya-bindu; G kendrak; I antahkendra; O parikendra; H lambkendra; P,Q,R = A,B,C se lamb ke paad. Chaturbhuj: O vikarn-katan; M,N,P,Q = AB,BC,CD,DA ke madhya-bindu. Koi aur bindu mat likho. Vritt/3D/trikonmiti ke point par d = {t:'gf',id:'..'} (tayyar aakriti, sirf jab point se poori tarah mel khaye).\n";
   const DGSPEC =
     "DIAGRAM SPEC d (sirf ye prakar, JSON; text Hindi): " +
     "{t:'flow',h:'shirshak',n:['charan1','charan2',..]} (kram/prakriya, 2-8) | " +
@@ -72,7 +75,7 @@
     "{t:'pyr',h:'..',n:['shikhar','..','aadhar']} (pyramid, jaise khadya pyramid) | " +
     "{t:'venn',h:'..',s:['A','B'],i:['sirf A','sirf B','dono']} ya 3 samuh ke liye i mein 7 text [A,B,C,AB,BC,AC,ABC] | " +
     "{t:'pie',h:'..',v:[['naam',sankhya],..],u:'ikai'} | {t:'bar',h:'..',v:[['naam',sankhya],..],u:'ikai'} (sirf pakke aankde) | " +
-    "{t:'map',h:'..',m:'india',n:['gangā','himālay','nāgpur',..]} (BHARAT KA NAKSHA: n mein sirf in jagahon ke naam jo diye jaayein; code seema, nadi-rekha, parvat-rekha aur nishaan khud banata hai; ek naksha mein 3-14 naam, ek hi vishay ke)." + MAPN + PICN + GFN + " | {t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n";
+    "{t:'map',h:'..',m:'india',n:['gangā','himālay','nāgpur',..]} (BHARAT KA NAKSHA: n mein sirf in jagahon ke naam jo diye jaayein; code seema, nadi-rekha, parvat-rekha aur nishaan khud banata hai; ek naksha mein 3-14 naam, ek hi vishay ke)." + MAPN + PICN + GFN + " | {t:'geo',s:'tri|rect|circle|cyl|cone|cube|sphere',h:'..',l:{..},rt:true} maths ki aakriti: tri mein l:{A,B,C (shirsh ke naam), a:'BC ki lambai', b:'AC (karn/tirchhi bhuja)', c:'AB (aadhar)'} aur rt:true se B par samkon; rect mein l:{l:'lambai',w:'chaudai',d:'vikarn'}; circle mein l:{r:'..',d:'1' (vyas dikhane ke liye),ch:'1' (jya dikhane ke liye)}; cyl l:{r,h}; cone l:{r,h,l}; cube l:{a}; sphere l:{r}.\n" + PSPEC;
   const LANGR =
     "BHASHA: reel English/Hinglish ho tab bhi notes Hindi medium ke vidyarthi ke liye shuddh Hindi (Devanagari) mein: matlab ka anuvaad, Roman mein transliterate nahi. Mukhya paribhashik shabd ke saath bracket mein English, jaise 'प्रकाश संश्लेषण (Photosynthesis)'. Vyakti/jagah/sanstha ke naam aur formula jaise ke taise. Sirf 'English' subject mein English example English mein rakho, matlab/niyam Hindi mein.\n";
   const NSYS = "Tum competitive exam ke senior teacher aur notes-lekhak ho. Neeche Instagram reels ke screenshots hain, JAISE PAKDE GAYE WAISE KRAM MEIN (Screenshot 0 pehla, phir 1, 2…); ek hi reel/topic ke kai screenshot lagataar aa sakte hain. Tumhara kaam sirf screenshot copy karna NAHI hai: tumhe un par 360° NOTES banane hain, itne poore ki vidyarthi ye padhkar poora topic taiyaar kar sake, bina reel dekhe.\n" +
@@ -104,6 +107,7 @@
       const k = KINDS.includes(i && i.k) ? i.k : "point", o = { s: canonSubj(i && i.s), tp: norm(i && i.tp).slice(0, 60), k, x: norm(i && i.x).slice(0, 600) };
       if (k === "trick" && i.ai === true) o.ai = true;
       if (norm(i && i.h)) o.h = norm(i.h).slice(0, 60);
+      if (k === "point" || k === "trick") { if (norm(i.w)) o.w = norm(i.w).slice(0, 300); const d = i.d && DG() && DG().clean(i.d); if (d) o.d = d; }
       if (k === "eg") { o.e = norm(i.e).slice(0, 160); o.av = norm(i.a != null ? i.a : i.av).slice(0, 40); o.ex = true; }
       if (i.ex === true && (k === "point" || k === "trick")) o.ex = true;          // screenshot ke bahar se AI ne poora karne ko jodi baat
       if (k === "dg") { o.d = DG() && DG().clean(i.d); if (!o.d) return null; if (!o.x) o.x = o.d.h || "चित्र"; }
@@ -222,10 +226,14 @@
           g.font = "27px " + FONT; g.fillStyle = "#222"; ls.forEach((l, i) => g.fillText(l, M, y + 40 + i * 40)); y += hh; continue;
         }
         const trick = p.k === "trick"; g.font = "28px " + FONT; const lines = wrap(g, p.t + (p.u ? " (?)" : ""), PW - 2 * M - (trick ? 70 : 52)), h = lines.length * 42;
-        need(h + 40);
+        g.font = "25px " + FONT; const why = p.w ? wrap(g, "समझो: " + p.w, PW - 2 * M - 70) : [], cv = p.dg && DG() ? DG().draw(p.dg, 800) : null, sc = cv ? Math.min(560 / cv.width, 360 / cv.height) : 0;
+        need(h + 40 + (why.length ? why.length * 36 + 16 : 0) + (cv ? cv.height * sc + 20 : 0));        // point, vyakhya aur chitra ek hi panne par
+        g.font = "28px " + FONT;
         if (trick) { g.fillStyle = "#fff6d6"; g.fillRect(M - 10, y - 30, PW - 2 * M + 20, h + 24); g.fillStyle = "#b26a00"; g.font = "bold 24px " + FONT; g.fillText(p.ai ? "TRICK (AI)" : "TRICK", M, y); g.font = "28px " + FONT; }
         else { g.fillStyle = "#2a2470"; g.font = "bold 26px " + FONT; g.fillText(String(++num) + ".", M, y); g.font = "28px " + FONT; }
         g.fillStyle = p.ex ? "#1a5fb4" : "#222"; lines.forEach((l, i) => g.fillText(l, M + (trick ? 0 : 52), y + (trick ? 38 : 0) + i * 42)); y += h + (trick ? 38 : 8) + 14;
+        if (why.length) { g.font = "25px " + FONT; g.fillStyle = "#555"; why.forEach((l, i) => g.fillText(l, M + 52, y + i * 36)); y += why.length * 36 + 12; }
+        if (cv) { const w = cv.width * sc, ch = cv.height * sc, x = (PW - w) / 2; g.strokeStyle = "#cfcbe8"; g.lineWidth = 2; g.strokeRect(x, y - 20, w, ch); g.drawImage(cv, x, y - 20, w, ch); y += ch + 20; }
       }
       y += 16;
     }
@@ -305,6 +313,7 @@
       const dgs = idxs.filter(i => items[i].k === "dg" && items[i].d).map(i => items[i].d), have = new Set(dgs.map(d => d.s || d.h || d.t));
       let n = 0;
       const push = (d, x) => { d = DG() && DG().clean(d); if (d) { add.push({ at: last, it: { s: first.s, tp: first.tp, k: "dg", x, d } }); n++; } };
+      if (subj === "Maths" && idxs.some(i => items[i].k !== "dg" && items[i].d)) continue;          // har point ka apna chitra hai to alag se aam chitra nahi
       if (subj === "Maths") {
         const GM = root.mmGeom;
         if (GM) for (const id of GM.ids()) { if (n >= 4) break; const f = GM.F[id]; if (!f.kw.test(ttl) || dgs.some(o => o.t === "gf" && o.id === id)) continue; push({ t: "gf", id, h: f.t }, f.cap); }

@@ -45,13 +45,13 @@
 <div id="v-draft" hidden></div>
 <div id="v-lib" hidden></div>
 <div id="msg" class="msg" hidden></div>
-<script src="figlib.js?v=41"></script>
-<script src="indiageo.js?v=41"></script>
-<script src="indiamap.js?v=41"></script>
-<script src="geom.js?v=41"></script>
-<script src="diagram.js?v=41"></script>
-<script src="notes.js?v=41"></script>
-<script src="chapter.js?v=41"></script>
+<script src="figlib.js?v=42"></script>
+<script src="indiageo.js?v=42"></script>
+<script src="indiamap.js?v=42"></script>
+<script src="geom.js?v=42"></script>
+<script src="diagram.js?v=42"></script>
+<script src="notes.js?v=42"></script>
+<script src="chapter.js?v=42"></script>
 <script>
 (function () {
   "use strict";
@@ -118,7 +118,7 @@
         if (it.h && it.h !== lastH) { lastH = it.h; num = 0; kidsH = el("div", { class: "hint", style: "font-weight:700;color:var(--go);margin-top:6px", text: "▸ " + it.h }); v.append(kidsH); }
         if (it.k === "point") num++;
         const lab = it.k === "eg" ? (it.vf ? "✍️ उदाहरण ✔ (गणना जाँची): " : "✍️ उदाहरण (गणना जाँची नहीं): ") : it.k === "dg" ? "📈 " : it.k === "sum" ? "📌 सार: " : it.k === "trick" ? (it.ai ? "💡 Trick (AI): " : "💡 Trick: ") : it.k === "tbl" ? "📊 " : it.k === "fig" ? "🗺️ " : num + ". ";
-        kids.push(el("span", {}, el("b", { text: lab }), it.ex && it.k !== "eg" ? el("b", { text: "➕ " }) : null, it.x, it.u ? " (?)" : "", it.k === "dg" ? dgCanvas(it.d) : null, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
+        kids.push(el("span", {}, el("b", { text: lab }), it.ex && it.k !== "eg" ? el("b", { text: "➕ " }) : null, it.x, it.u ? " (?)" : "", it.w ? el("div", { class: "hint", text: "समझो: " + it.w }) : null, it.d ? dgCanvas(it.d) : null, it.k === "tbl" && it.r ? el("table", { class: "tb" }, it.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null, isNew ? null : el("div", { class: "hint", text: "(pehle se save hai, dobara nahi judega)" })));
         kids.push(el("button", { type: "button", "aria-label": "Doosre lesson mein bhejo", text: "↪", onclick: async () => { const nn = (prompt("Ye point kis lesson ka hai? Lesson ka naam likho:", it.tp || "") || "").trim().slice(0, 60); if (!nn || nn === it.tp) return; it.tp = nn; await N.draftSave(draft.items); drawDraft(); } }));
         kids.push(el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: async () => { const x = draft.items.splice(i, 1)[0]; if (x && x.f) N.figDel(x.f); await N.draftSave(draft.items); if (!draft.items.length) draft = null; drawDraft(); } }));
         const row = el("div", { class: "pt", style: isNew ? "" : "opacity:.55" }, kids); v.append(row);
@@ -168,7 +168,7 @@
             } catch (e) { say("⚠️ " + (e.message || "chapter nahi bana"), true); }
             ev.target.disabled = false; } }),
           el("button", { type: "button", text: "✏️ Lesson ka naam", onclick: () => { const nn = (prompt("Is lesson ka sahi naam likho (wahi naam doge jo pehle se hai to dono ek ho jayenge):", t) || "").trim().slice(0, 60); if (!nn || nn === t) return; const S2 = N.load(), sb = S2.subs[s]; if (!sb || !sb.topics[t]) return; const mv = sb.topics[t]; delete sb.topics[t]; const ex = sb.topics[nn]; if (ex) ex.pts = ex.pts.concat(mv.pts); else sb.topics[nn] = { pts: mv.pts }; N.save(S2); say("Naam badla. Nayi PDF ke liye '🔄 Is lesson ki PDF banao' dabao."); lib(); } })));
-        T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "sum" ? el("b", { text: "📌 सार: " }) : p.k === "trick" ? el("b", { text: p.ai ? "💡 Trick (AI): " : "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : p.k === "tbl" ? el("b", { text: "📊 " }) : p.k === "dg" ? el("b", { text: "📈 " }) : null, p.ex ? el("b", { text: "➕ " }) : null, p.t, p.k === "dg" && p.dg ? dgCanvas(p.dg) : null, p.k === "tbl" && p.r ? el("table", { class: "tb" }, p.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null),
+        T.pts.forEach((p, i) => d.append(el("div", { class: "pt" }, el("span", {}, p.k === "sum" ? el("b", { text: "📌 सार: " }) : p.k === "trick" ? el("b", { text: p.ai ? "💡 Trick (AI): " : "💡 Trick: " }) : p.k === "fig" ? el("b", { text: "🗺️ " }) : p.k === "tbl" ? el("b", { text: "📊 " }) : p.k === "dg" ? el("b", { text: "📈 " }) : null, p.ex ? el("b", { text: "➕ " }) : null, p.t, p.w ? el("div", { class: "hint", text: "समझो: " + p.w }) : null, p.dg ? dgCanvas(p.dg) : null, p.k === "tbl" && p.r ? el("table", { class: "tb" }, p.r.map((r, ri) => el("tr", {}, r.map(c => el(ri ? "td" : "th", { text: c }))))) : null),
           el("button", { type: "button", "aria-label": "Hatao", text: "✖", onclick: () => { const S2 = N.load(), T2 = S2.subs[s] && S2.subs[s].topics[t]; if (!T2) return; const q = T2.pts.splice(i, 1)[0]; if (q && q.f) N.figDel(q.f); if (!T2.pts.length) delete S2.subs[s].topics[t]; N.save(S2); lib(); say("Hata diya. PDF mein badlav ke liye 'PDF dobara banao' dabao."); } }))));
       }
       v.append(d);
