@@ -374,7 +374,9 @@ SPECIAL COMMANDS:
 1b. Chat history clear karne ke liye: CLEAR_CHAT
 2. Nayi chat kholne ke liye: NEW_CHAT
 3. App, game, code, ya file banane/padhne/badalne/GitHub par save karne ke liye:
-ORDER: <poora saaf order jo mantri ko dena hai>`;
+ORDER: <poora saaf order jo mantri ko dena hai>
+ORDER sirf tab likho jab kisi file ko banana ya badalna ho. Sawaal, status poochhna, jaanch ya samjhana ho to ORDER MAT likho, khud Hinglish mein jawab do.
+Ye app terminal/shell command (node, npm, git, curl) NAHI chala sakti, aur live site khud khol kar nahi dekh sakti: aisa kaam ho to saaf batao ki user link khud khol kar dekhe.`;
 
     try{
       let reply=await ask(mukhiyaSys,"Purani Chat:\n"+recentHistory+webCtx+"\n\nUser ka naya message: "+txt,true);
@@ -421,6 +423,7 @@ ORDER: <poora saaf order jo mantri ko dena hai>`;
         const ok=await executeBuildTask(extractedOrder);
         finishLiveCard(ok?"✅ Kaam Poora Hua":"⚠️ Poora nahi hua");
         if(ok&&cleanReply)addChatMsg("bot",cleanReply);
+        if(buildAnswer){finishLiveCard("💬 Jawab");addChatMsg("bot",buildAnswer);return;}   // mantri ne code nahi, baat ka jawab diya
         const info=!ok?"⚠️ Kaam poora nahi hua. Upar ki Live Report dekhein.":lastPushed.length?"🎉 GitHub ["+activeRepo()+"] par save hua: "+lastPushed.join(", "):"✅ Code taiyar hai, par GitHub par save NAHI hua.";
         addChatMsg("bot",info);
       }else{

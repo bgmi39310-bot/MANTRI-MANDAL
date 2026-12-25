@@ -491,7 +491,9 @@ async function learnSkill(topic){
   return saveSkillToBrain(name.replace(/[#*:]/g,"").slice(0,40),rules.join(" ").trim(),true);
 }
 
+let buildAnswer="";   // jab mantri code ki jagah seedha jawab de
 async function build(prompt,pushNow=true){
+  buildAnswer="";let retried=false;
   await scanRepo();
   const a=db.agents[agent];
   const near=[...a.lessons].reverse().sort((x,y)=>like(task,y)-like(task,x)).slice(0,5);
@@ -528,7 +530,13 @@ async function build(prompt,pushNow=true){
       code="";continue;
     }
     if(edits.bad.length){full=true;problem="";say("↪️ Chhota badlav fit nahi hua, poori file maang raha hoon.");continue}
-    if(!edits.count&&!whole.length)throw new Error("Jawab mein code nahi mila. Dobara chalayein.");
+    if(!edits.count&&!whole.length){
+      // ek baar saaf maango; phir bhi code na aaye to jo jawab aaya wahi dikhao (error nahi)
+      if(!retried){retried=true;problem="\n\nPichhle jawab mein koi file nahi thi. Code badalna/banana ho to FILE: ya EDIT block do. Agar is kaam mein code ki zaroorat hi nahi, to Hinglish mein chhota seedha jawab do.";say("↪️ Jawab mein code nahi tha, ek baar phir poochh raha hoon.");continue}
+      buildAnswer=raw.replace(/^\s*(SABAK|SKILL_ADD|NEW_REPO|READ_FILE):.*$/gim,"").trim().slice(0,4000);
+      if(!buildAnswer)throw new Error("AI ne khaali jawab diya. Dobara chalayein.");
+      say("💬 Is kaam mein code nahi badla.");return true;
+    }
 
     const next=edits.files;
     for(const f of whole){const old=next.find(x=>x.path===f.path);if(old)old.content=f.content;else next.push(f)}

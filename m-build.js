@@ -1,6 +1,6 @@
 // Shared Build Runner
 async function executeBuildTask(customTask){
-  task=customTask||$("task").value.trim();agent=+$("agent").value;sabak="";code="";filesToPush=[];
+  buildAnswer="";task=customTask||$("task").value.trim();agent=+$("agent").value;sabak="";code="";filesToPush=[];
   if(!task)return say("Kaam likhein.");
   $("log").textContent="";$("after").hidden=true;extra=[];
   if($("auto").checked){
