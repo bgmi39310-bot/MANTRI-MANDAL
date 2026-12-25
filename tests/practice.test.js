@@ -22,3 +22,9 @@ test("index: kram wahi, dohre ek baar; number seema mein", () => {
   assert.equal(P.index(banks, "b").Maths.get("प्रतिशत").length, 1);
   assert.equal(P.clamp("51", 40), 40); assert.equal(P.clamp("", 40), 1);
 });
+
+test("AI jawab: aakhri 'उत्तर:' wala option", () => {
+  const P = globalThis.mmPractice;
+  assert.equal(P.aiAnswer("step 1\nउत्तर: B\nफिर से\nउत्तर: (C) 63 लीटर"), 2);
+  assert.equal(P.aiAnswer("उत्तर: कोई नहीं"), -1);
+});

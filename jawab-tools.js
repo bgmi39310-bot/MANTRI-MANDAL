@@ -196,11 +196,13 @@
       })));
   }
 
-  /** Locked backup ko 7 din se zyada ho jaye to ek baar yaad dilao. */
+  /** Locked backup ko 7 din se zyada ho jaye to yaad dilao; yaad-dilana bhi hafte mein ek hi baar. */
   function nudge(toast, hasData) {
     try {
       const last = +localStorage.getItem(BK) || 0, days = (Date.now() - last) / 864e5;
-      if (hasData && days > 7) setTimeout(() => toast("🔐 " + (last ? Math.floor(days) + " din se" : "Abhi tak") + " Saathi ka backup nahi liya. Saathi → Dusre phone par data le jao."), 5000);
+      if (!hasData || days <= 7 || Date.now() - (+localStorage.getItem(BK + "-yaad") || 0) < 7 * 864e5) return;
+      localStorage.setItem(BK + "-yaad", String(Date.now()));
+      setTimeout(() => toast("🔐 " + (last ? Math.floor(days) + " din se" : "Abhi tak") + " Saathi ka backup nahi liya. Saathi → Dusre phone par data le jao."), 5000);
     } catch (e) { /* storage band */ }
   }
   const markBackup = () => { try { localStorage.setItem(BK, String(Date.now())); } catch (e) { /* band */ } };

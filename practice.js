@@ -29,6 +29,13 @@
   }
   const clamp = (n, total) => Math.min(Math.max(1, Math.floor(+n) || 1), total);
 
+  // AI ko key wala jawab nahi batate: wo khud hal kare, phir milaan karein
+  const AI_SYS = "तुम competitive exam के शिक्षक हो। सवाल खुद हल करो। सरल हिंदी (देवनागरी) में छोटे-छोटे step में समझाओ, बिना markdown के। आख़िरी line ठीक ऐसे लिखो: उत्तर: A (या B, C, D)। कोई option सही न हो तो लिखो: उत्तर: कोई नहीं";
+  function aiAnswer(text) {
+    const m = [...String(text).matchAll(/उत्तर\s*[:：]\s*[*(\[]*\s*([ABCD])(?![A-Za-z])/g)].pop();
+    return m ? "ABCD".indexOf(m[1]) : -1;
+  }
+
   function card(k) {
     const { h, btn, toast } = k, KEY = "mm-prac";
     let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { /* kharab data */ }
@@ -39,6 +46,9 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
+    const AIK = "mm-prac-ai";
+    let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
+    const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
     const list = () => { const m = index(banks, S.src)[S.sub]; return (m && m.get(S.ch)) || []; };
     const pk = () => (S.src || "*") + "|" + S.sub + "|" + S.ch;
     const big = (text, fn, cls) => { const b = btn(text, cls || "", fn); b.style.cssText = "display:block;width:100%;text-align:left;margin:6px 0;white-space:normal"; return b; };
@@ -50,6 +60,33 @@
       s.value = S.src || "";
       s.onchange = () => { S.src = s.value; S.sub = S.ch = ""; picked = null; save(); draw(); };
       return s;
+    }
+    // jis sawal ki PDF mein explain nahi, uska AI se (ek baar laaya to yaad rehta hai)
+    function explain(q) {
+      let id = 5381; for (const c of q[4] || q[1] + q[2].join("|")) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;
+      const box2 = h("div", { style: "margin-top:8px" }), got = A[id];
+      if (got) {
+        const i = aiAnswer(got);
+        box2.append(h("div", { class: "js-card", style: "white-space:pre-wrap", text: "🤖 AI की समझ (गलती हो सकती है):\n" + got }));
+        if (i !== q[3]) box2.append(h("p", { style: "font-weight:600", text: "⚠️ AI का जवाब " + (i < 0 ? "साफ़ नहीं है" : "ABCD"[i] + " है") + ", जबकि key में " + "ABCD"[q[3]] + " है। एक बार खुद जाँचो या sir से पूछो।" }));
+        box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id); }));
+      } else if (busy[id] === true) box2.append(h("p", { class: "hint", text: "🤖 AI हल कर रहा है…" }));
+      else {
+        if (busy[id]) box2.append(h("p", { class: "hint", text: "AI नहीं चला: " + busy[id] }));
+        box2.append(btn("🤖 AI से समझाओ", "main", () => ask2(q, id)));
+      }
+      return box2;
+    }
+    async function ask2(q, id) {
+      busy[id] = true; draw();
+      try {
+        const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
+        const out = q[4] ? await root.mmNotes.askImages(AI_SYS, text, [q[4]]) : await root.ask(AI_SYS, text, true);
+        A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 3000);
+        try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-200)))); } catch (e) { /* jagah nahi */ }
+        delete busy[id];
+      } catch (e) { busy[id] = e.message; }
+      draw();
     }
     function question(qs) {
       const n = clamp(S.pos[pk()] || 1, qs.length), q = qs[n - 1], d = day();
@@ -68,6 +105,7 @@
       if (picked !== null && q[6]) w.append(/^data:image\/jpeg;base64,/.test(q[6])
         ? h("div", { class: "js-card", style: "margin-top:8px" }, h("p", { text: "💡 Explain:" }), h("img", { src: q[6], alt: "explain", style: "display:block;width:100%;border-radius:8px;background:#fff" }))
         : h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
+      if (picked !== null && !q[6]) w.append(explain(q));
       const nav = h("div", { style: "display:flex;gap:8px;margin-top:10px" });
       if (n > 1) nav.append(btn("⬅️ पिछला", "", () => go(n - 1)));
       if (n < qs.length) nav.append(btn("अगला ➡️", "main", () => go(n + 1)));
@@ -119,5 +157,5 @@
     box.addEventListener("toggle", () => { if (box.open) load(); });
     return box;
   }
-  root.mmPractice = { chapterOf, index, clamp, card };
+  root.mmPractice = { chapterOf, index, clamp, aiAnswer, card };
 })(typeof window !== "undefined" ? window : globalThis);
