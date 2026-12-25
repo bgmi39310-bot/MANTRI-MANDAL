@@ -717,7 +717,7 @@
         const b = (st, l) => btn(l, t.st === st ? "main" : "ghost", () => setSt(t, st), { "aria-pressed": String(t.st === st) });
         w.append(h("div", { class: "js-item", style: "display:block" },
           h("b", { text: t.s + ": " + t.t }), h("div", { class: "hint", text: t.min + " min · " + t.q + " sawal" + (t.rev ? " · 🔁 revision" : "") + (t.carried ? " · ↪️ kal se bacha" : "") }),
-          h("div", { class: "js-bar" }, b("haan", "✅ Hua"), b("aadha", "🟡 Aadha"), b("nahi", "❌ Nahi"))));
+          h("div", { class: "js-bar" }, b("haan", "✅ Hua"), b("aadha", "🟡 Aadha"), b("nahi", "❌ Nahi"), window.mmStudy && window.mmStudy.wantsMap(t.s, t.t) ? btn("🗺️ Map", "ghost", () => window.mmStudy.openFor(t.t)) : null)));
       }
       w.append(h("div", { class: "js-bar" },
         btn("🔄 Naya plan", "ghost", () => { const keep = D.plan.tasks.filter(t => t.st); if (keep.length && !confirm("Kuch task mark ho chuke hain. Phir bhi naya plan?")) return; D.plan = makePlan(D, today()); save(D); draw(); }),
@@ -1042,10 +1042,23 @@
     }
     function bankBox() {
       const w = h("details", { class: "acc" }, h("summary", { text: "🗂️ Pichhle saal ke sawal (question bank)" })), b = h("div", { class: "acc-body" }), st = h("p", { class: "hint", text: "…" });
-      const show = async () => { const l = await window.mmBank.info(); st.textContent = l.length ? l.map(x => x.exam + ": " + x.n + " sawal").join(" · ") : "Abhi koi bank nahi. Neeche se .json file chuno."; };
-      const f = h("input", { type: "file", accept: ".json,application/json", multiple: "multiple", "aria-label": "Question bank file", style: inp });
-      f.onchange = async () => { for (const x of f.files) { try { const r = await window.mmBank.add(await x.text()); toast(r.exam + ": " + r.n + " sawal jud gaye."); } catch (e) { toast("⚠️ " + x.name + ": " + e.message); } } f.value = ""; show(); };
-      b.append(st, f); w.append(b); show(); return w;
+      const show = async () => { const l = await window.mmBank.info(); st.textContent = l.length ? "Phone mein save (" + l.length + "):\n" + l.map(x => "✅ " + x.exam + ": " + x.n + " sawal" + (x.file ? "\n     file: " + x.file : "")).join("\n") : "Abhi koi bank nahi. Neeche se .json file chuno."; };
+      st.style.whiteSpace = "pre-wrap";
+      // Android app: ek saath kai file chunne par kuch nahi aata, aur .json filter file ko dhundla kar sakta hai
+      const app = typeof Android !== "undefined" && !!Android;
+      const f = h("input", { type: "file", accept: app ? null : ".json,application/json", multiple: app ? null : "multiple", "aria-label": "Question bank file", style: inp }), res = h("p", { class: "hint", style: "white-space:pre-wrap" });
+      f.onchange = async () => {
+        const out = [];
+        for (const x of f.files) {
+          res.textContent = "📄 Chuni gayi: " + x.name + "\n⏳ Save ho rahi hai, ruko…";
+          try {
+            if (/\.pdf$/i.test(x.name)) throw new Error("Ye PDF hai. Yahan .json wali question bank file chuno.");
+            const r = await window.mmBank.add(await x.text(), x.name); out.push("📄 " + x.name + "\n" + (r.had ? "ℹ️ " + r.exam + " pehle se save thi: dobara nahi judi, wahi taaza ho gayi (" + r.n + " sawal)." : "✅ Save ho gayi: " + r.exam + ", " + r.n + " sawal."));
+          } catch (e) { out.push("⚠️ " + x.name + ": " + e.message); }
+        }
+        res.textContent = out.join("\n"); f.value = ""; show();
+      };
+      b.append(st, h("p", { class: "hint", text: "PDF nahi, .json file chuno" + (app ? " (ek baar mein ek)." : ".") }), f, res); w.append(b); show(); return w;
     }
     function setBox() {
       const w = h("details", { class: "acc" }, h("summary", { text: "⚙️ Exam aur settings" }));
@@ -1084,7 +1097,7 @@
       const was = [...body.querySelectorAll("details.acc")].map(d => d.open);          // kaun sa dibba khula tha, wahi khula rahe
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
-      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), notesBox(), sylBox(), window.mmBank ? bankBox() : "", setBox());
+      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), notesBox(), sylBox(), window.mmBank ? bankBox() : "", window.mmStudy ? window.mmStudy.box(h, btn) : "", setBox());
       pushWidget();
       body.querySelectorAll("details.acc").forEach((d, i) => { if (was[i]) d.open = true; });
     }

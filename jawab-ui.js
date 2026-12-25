@@ -116,7 +116,7 @@
       ui.today.append(h("div", { class: "js-card", style: "border-color:var(--go2)" }, h("h3", { text: cd.title }),
         h("p", { class: "hint", text: cd.cid ? "Ek tap mein jawab box mein aa jata hai. Bhejna aap karoge." : "Kisi ko bhejna ho to chuno, phir us insaan ko chuno." }),
         h("div", { class: "js-opts" }, cd.opts.map(t => h("button", { type: "button", class: "js-opt", onclick: () => useCard(cd, t) }, h("span", { class: "t", text: t })))),
-        h("div", { class: "js-bar" }, cd.kind === "fest" && window.mmTools ? btn("🎨 Card banao aur bhejo", "main", ev => { const w = ev.target.closest(".js-card"); if (!w.querySelector(".fest-flow")) { const f = window.mmTools.festFlow({ h, btn, toast, st, save, J }, cd); f.classList.add("fest-flow"); w.append(f); } }) : null, btn("Aaj ke liye chhodo", "ghost", () => { J.dismissCard(st, cd.key); save(); renderToday(); }))));
+        h("div", { class: "js-bar" }, cd.kind === "fest" && window.mmTools ? btn("🎨 Card banao aur bhejo", "main", ev => { const w = ev.target.closest(".js-card"); if (!w.querySelector(".fest-flow")) { const f = window.mmTools.festFlow({ h, btn, toast, st, save, J }, cd); f.classList.add("fest-flow"); w.append(f); } w.querySelector(".fest-flow").scrollIntoView({ behavior: "smooth", block: "start" }); }) : null, btn("Aaj ke liye chhodo", "ghost", () => { J.dismissCard(st, cd.key); save(); renderToday(); }))));
     }
   }
   function useCard(cd, t) {

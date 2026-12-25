@@ -166,7 +166,7 @@
     function upd() {
       picked = rows.filter(r => r.cb.checked).map(r => r.c);
       go.replaceChildren(h("p", { class: "hint", text: picked.length ? "Ye card " + picked.length + " logon ko jayega: " + picked.map(c => c.name).join(", ") + "." : "Kisi ko nahi chuna." }),
-        picked.length ? btn("✅ Haan, shuru karo (har chat mein card taiyar milega)", "main", start) : null);
+        picked.length ? btn("✅ Haan, shuru karo (har chat mein card taiyar milega)", "main", start) : "");
     }
     function start() {
       let i = 0; const data = drawCard(title, cap.value, sign).toDataURL("image/jpeg", 0.85);
@@ -188,7 +188,12 @@
     return h("div", { class: "js-card", style: "border-color:var(--go2)" }, h("h3", { text: "🎨 " + title + " ka card" }), prev,
       h("label", { class: "js-field" }, "Sandesh (badal sakte ho)"), cap,
       h("label", { class: "js-field" }, "Kisko bhejna hai? (apne pehle se chune hue hain)"), ...rows.map(r => r.el), go, queue,
-      h("div", { class: "js-bar" }, btn("⬇️ Card save karo", "ghost", () => { const a = h("a", { href: drawCard(title, cap.value, sign).toDataURL("image/jpeg", 0.9), download: "badhai-card.jpg" }); a.click(); })));
+      h("div", { class: "js-bar" }, // Android app mein <a download> kaam nahi karta: wahan shareCard tasveer Gallery mein rakhkar WhatsApp kholta hai
+      btn(window.Android && Android.shareCard ? "⬇️ Gallery mein save karke WhatsApp kholo" : "⬇️ Card save karo", "ghost", () => {
+        const url = drawCard(title, cap.value, sign).toDataURL("image/jpeg", 0.9);
+        if (window.Android && Android.shareCard) { toast("Card Gallery (Pictures/Mantrimandal) mein save ho raha hai…"); Android.shareCard(url, cap.value, ""); return; }
+        h("a", { href: url, download: "badhai-card.jpg" }).click(); toast("Card download ho gaya.");
+      })));
   }
 
   /** Locked backup ko 7 din se zyada ho jaye to ek baar yaad dilao. */

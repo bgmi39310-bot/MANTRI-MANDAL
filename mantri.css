@@ -43,7 +43,7 @@ input[type=file]{padding:9px}
 /* ---------- Buttons: 3 saaf star ---------- */
 button{background:var(--soft);color:var(--go);border:0;padding:11px 14px;font-weight:650;cursor:pointer;transition:transform .08s,filter .15s,background .15s}
 button:hover{filter:brightness(.97)}
-button:active{transform:scale(.97)}
+button:active,button.tapped{transform:scale(.94);filter:brightness(.82);box-shadow:0 0 0 3px rgba(122,92,240,.45)}   /* dabne ka pata chale */
 button.main{background:linear-gradient(135deg,var(--go),var(--go2));color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--go) 35%,transparent)}
 button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 button.danger{background:var(--bad-soft);color:var(--bad)}

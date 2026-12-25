@@ -45,3 +45,6 @@
     } catch (e) { /* service worker na chale to app waise hi chalti rahe */ }
   });
 })();
+
+// button dabte hi thodi der rang badle, taaki pata chale ki dab gaya
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b) return; b.classList.add("tapped"); setTimeout(() => b.classList.remove("tapped"), 350); }, true);

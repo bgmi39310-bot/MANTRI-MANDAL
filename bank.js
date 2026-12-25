@@ -29,9 +29,14 @@
   const open = () => new Promise((ok, no) => { const r = indexedDB.open("mm-bank", 1); r.onupgradeneeded = () => r.result.createObjectStore("b", { keyPath: "exam" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, no) => { const t = db.transaction("b", mode), r = fn(t.objectStore("b")); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
   async function all() { if (!cache) { try { cache = await tx("readonly", s => s.getAll()); } catch (e) { return []; } } return cache; }
-  async function add(text) { const b = parse(text); if (!b) throw new Error("Ye question bank file nahi hai."); await tx("readwrite", s => s.put(b)); cache = null; return { exam: b.exam, n: b.qs.length }; }
+  async function add(text, file) {
+    const b = parse(text); if (!b) throw new Error("Ye question bank file nahi hai.");
+    const had = (await all()).some(x => x.exam === b.exam);           // wahi exam dobara: purani ki jagah nayi, dohri nahi judti
+    if (file) b.file = String(file).slice(0, 80);
+    await tx("readwrite", s => s.put(b)); cache = null; return { exam: b.exam, n: b.qs.length, had };
+  }
   async function clear() { await tx("readwrite", s => s.clear()); cache = null; }
-  const info = async () => (await all()).map(b => ({ exam: b.exam, n: b.qs.length }));
+  const info = async () => (await all()).map(b => ({ exam: b.exam, n: b.qs.length, file: b.file || "" }));
   // jis exam ki taiyari hai uske paper pehle; naam na mile to sab
   async function pool(exam) {
     const bs = await all(), want = /group\s?d|level.?1/i.test(exam) ? /group\s?d/i : /ntpc/i.test(exam) ? /ntpc/i : null;

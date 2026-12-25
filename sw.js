@@ -1,10 +1,10 @@
 // sw.js: app ki files phone mein rakhta hai taaki net na ho tab bhi khule.
 // Naya version dena ho to neeche VERSION badlo, warna purana app dikhta rahega.
-const VERSION = "mm-v45";
+const VERSION = "mm-v46";
 const SHELL = [
   "./", "index.html", "mantri.css", "jawab.css", "manifest.json",
   "mlog.js", "m-github.js", "m-ai.js", "m-chat.js", "m-build.js", "m-ghui.js", "m-sync.js", "app.js", "pro.js",
-  "jawab.js", "jawab-din.js", "figlib.js", "indiageo.js", "indiamap.js", "geom.js", "diagram.js", "notes.js", "chapter.js", "bank.js", "notes.html", "jawab-tools.js", "jawab-ui.js", "pwa.js", "overlay.html",
+  "jawab.js", "jawab-din.js", "figlib.js", "indiageo.js", "indiamap.js", "geom.js", "diagram.js", "notes.js", "chapter.js", "bank.js", "study.js", "notes.html", "jawab-tools.js", "jawab-ui.js", "pwa.js", "overlay.html",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
 ];
 const OFFLINE = `<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title>
@@ -21,7 +21,7 @@ self.addEventListener("install", e => {
 });
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== VERSION && k !== "mm-study") await caches.delete(k);   // mm-study: padhe hue notes
     await self.clients.claim();
   })());
 });
@@ -35,9 +35,11 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate") {
     e.respondWith((async () => {
       try {
-        const fresh = await fetch(req);
-        if (fresh.ok) (await caches.open(VERSION)).put(req, fresh.clone()).catch(() => {});
-        return fresh;
+        const c = await caches.open(VERSION);
+        const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()).catch(() => {}); return r; });
+        // net dheema ho to 2.5 second baad phone mein rakha page (app jaldi khule)
+        const slow = new Promise(ok => setTimeout(async () => ok(await c.match(req, { ignoreSearch: true })), 2500));
+        return (await Promise.race([net, slow])) || await net;
       } catch (err) {
         const c = await caches.open(VERSION);
         return (await c.match(req, { ignoreSearch: true })) || (await c.match("index.html")) || new Response(OFFLINE, { headers: { "Content-Type": "text/html; charset=utf-8" }, status: 503 });
