@@ -22,8 +22,8 @@
   function parse(text) {
     let j = null; try { j = JSON.parse(text); } catch (e) { return null; }
     if (!j || j.bank !== 1 || !Array.isArray(j.qs)) return null;
-    const qs = j.qs.filter(r => Array.isArray(r) && typeof r[1] === "string" && (r[1] || isImg(r[4])) && (r[4] === undefined || isImg(r[4])) && Array.isArray(r[2]) && r[2].length === 4 && r[2].every(v => typeof v === "string" && v) && Number.isInteger(r[3]) && r[3] >= 0 && r[3] < 4 && subjKey(r[0]));
-    return qs.length ? { exam: String(j.exam || "Exam").slice(0, 40), qs: qs.map(r => [subjKey(r[0]), r[1].slice(0, 900), r[2].map(v => v.slice(0, 200)), r[3]].concat(r[4] ? [r[4]] : [])) } : null;
+    const qs = j.qs.filter(r => Array.isArray(r) && typeof r[1] === "string" && (r[1] || isImg(r[4])) && (!r[4] || isImg(r[4])) && Array.isArray(r[2]) && r[2].length === 4 && r[2].every(v => typeof v === "string" && v) && Number.isInteger(r[3]) && r[3] >= 0 && r[3] < 4 && subjKey(r[0]));
+    return qs.length ? { exam: String(j.exam || "Exam").slice(0, 40), qs: qs.map(r => [subjKey(r[0]), r[1].slice(0, 900), r[2].map(v => v.slice(0, 200)), r[3]].concat(r[5] || r[6] ? [r[4] || "", String(r[5] || "").slice(0, 60), String(r[6] || "").slice(0, 2500)] : r[4] ? [r[4]] : [])) } : null;   // 6th: chapter, 7th: explain (ho to)
   }
   let cache = null;
   const open = () => new Promise((ok, no) => { const r = indexedDB.open("mm-bank", 1); r.onupgradeneeded = () => r.result.createObjectStore("b", { keyPath: "exam" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -50,7 +50,7 @@
     const m = match(subject, topic); if (!m) return [];
     const list = qs.filter(q => m(q) && !seen.has(key(q)));
     for (let i = list.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [list[i], list[k]] = [list[k], list[i]]; }
-    return list.slice(0, n).map(q => Object.assign({ mi: -1, t: topic, q: q[1], o: q[2], a: q[3], e: "", f: null, bank: 1 }, q[4] ? { q: "📷 Chitra wala sawal #" + key(q), img: q[4], id: key(q) } : null));
+    return list.slice(0, n).map(q => Object.assign({ mi: -1, t: topic, q: q[1], o: q[2], a: q[3], e: q[6] || "", f: null, bank: 1 }, q[4] ? { q: "📷 Chitra wala sawal #" + key(q), img: q[4], id: key(q) } : null));
   }
   const pick = async (exam, subject, topic, n) => choose(await pool(exam), subject, topic, n, new Set(seenList()));
   function markSeen(qs) { try { store().setItem("mm-bank-seen", JSON.stringify(seenList().concat(qs.filter(q => q.bank).map(q => q.id || hash(q.q + q.o.join("|")))).slice(-4000))); } catch (e) { /* jagah nahi */ } }
@@ -70,5 +70,5 @@
     const q = a.slice(1).map((x, i) => x / a[i]);
     return q.every(x => Number.isFinite(x) && Math.abs(x - q[0]) < 1e-9) ? a[a.length - 1] * q[0] : null;
   }
-  root.mmBank = { subjKey, match, parse, add, clear, info, pick, choose, samples, markSeen, image, seriesNext };
+  root.mmBank = { banks: all, subjKey, match, parse, add, clear, info, pick, choose, samples, markSeen, image, seriesNext };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,0 +1,104 @@
+/* practice.js: bank ke sawal subject -> chapter se ek-ek karke. Jagah (number) har chapter ki alag yaad rehti hai. */
+(function (root) {
+  "use strict";
+  // [chapter, pehchan]. Kram zaroori hai: pehle khaas, baad mein aam (jaise ब्याज wale % sawal प्रतिशत mein na jayein)
+  const CH = {
+    "Maths": [["ब्याज", /ब्याज/], ["लाभ-हानि और छूट", /लाभ|हानि|क्रय मूल्य|विक्रय|अंकित मूल्य|छूट/], ["समय-कार्य और पाइप", /कार्य|काम |पाइप|टंकी/], ["चाल, दूरी, रेल, नाव", /चाल|रेलगाड़ी|ट्रेन|km\/h|किमी\/घंटा|धारा|नाव/], ["त्रिकोणमिति", /sin|cos|tan|cot|sec|उन्नयन|अवनमन/i], ["क्षेत्रमिति", /क्षेत्रफल|आयतन|परिमाप|परिधि|बेलन|शंकु|गोले|गोला|घनाभ/], ["ज्यामिति", /त्रिभुज|कोण|वृत्त|चतुर्भुज|जीवा|स्पर्श रेखा/], ["औसत", /औसत/], ["अनुपात-समानुपात", /अनुपात/], ["प्रतिशत", /प्रतिशत|%/], ["सांख्यिकी (आंकड़े)", /माध्य|माध्यिका|बहुलक|आँकड़|आंकड़|तालिका|आलेख/], ["संख्या पद्धति, LCM-HCF", /विभाज्य|भाज्य|अभाज्य|शेषफल|म\.?स\.?प|ल\.?स\.?प|HCF|LCM|इकाई का अंक|प्राकृत संख्या|पूर्णांक/i], ["बीजगणित", /समीकरण|बहुपद|यदि [a-zxy]\b/], ["सरलीकरण", /सरल कीजिए|का मान|÷|×|√/]],
+    "Reasoning": [["कोडिंग-डिकोडिंग", /कूट|कोड/], ["श्रृंखला (Series)", /श्रृंखला|शृंखला/], ["न्याय निगमन (Syllogism)", /निष्कर्ष/], ["वेन आरेख", /वेन/], ["दिशा ज्ञान", /(उत्तर|दक्षिण|पूर्व|पश्चिम).*(किमी|km|मीटर| m\b)/], ["रक्त संबंध", /पिता|माता|भाई|बहन|पुत्र|पुत्री|पति|पत्नी/], ["बैठक व्यवस्था / पहेली", /बैठे|बैठा|पंक्ति में|मेज|मंजिल|बक्से|डिब्बे/], ["क्रम और रैंकिंग", /रैंक|बाएँ? से|बायें से|दाएँ? से|दायें से|ऊपर से|नीचे से/], ["घड़ी और कैलेंडर", /घड़ी|कैलेंडर|कौन-?सा दिन/], ["वर्गीकरण (अलग चुनो)", /असंगत|भिन्न है|समूह से संबंधित नहीं|उस समूह/], ["सादृश्य (Analogy)", /संबंधित है|जिस प्रकार|::/], ["गणितीय संक्रिया", /÷|×|\+|चिह्न/]],
+    "GK/GS": [["संविधान और राजव्यवस्था", /संविधान|अनुच्छेद|संसद|राष्ट्रपति|लोकसभा|राज्यसभा|न्यायालय|पंचायत/], ["प्राचीन इतिहास", /हड़प्पा|सिंधु घाटी|वैदिक|मौर्य|अशोक|गुप्त (वंश|काल|साम्राज्य)|बुद्ध|जैन/], ["मध्यकालीन इतिहास", /सल्तनत|मुगल|अकबर|विजयनगर|मराठा|शिवाजी|चोल/], ["आधुनिक इतिहास", /गांधी|गाँधी|कांग्रेस|1857|ब्रिटिश|आंदोलन|वायसराय|सत्याग्रह/], ["अर्थव्यवस्था", /अर्थव्यवस्था|GDP|बजट|बैंक|मुद्रास्फीति|पंचवर्षीय/], ["भूगोल", /नदी|पर्वत|मिट्टी|जलवायु|पठार|फसल|अक्षांश|महासागर/], ["जीव विज्ञान", /कोशिका|रक्त|पौध|विटामिन|रोग|हार्मोन|जीव/], ["रसायन विज्ञान", /अम्ल|क्षार|धातु|तत्व|यौगिक|अभिक्रिया|परमाणु/], ["भौतिक विज्ञान", /बल |वेग|त्वरण|ऊर्जा|प्रकाश|ध्वनि|विद्युत|चुंबक|लेंस|दर्पण/]]
+  };
+  const REST = "बाकी / मिले-जुले", FIG = "चित्र वाले सवाल";
+  // file mein chapter likha ho (6th cheez) to wahi; warna shabdon se
+  function chapterOf(q) {
+    if (q[5]) return q[5];
+    const hit = (CH[q[0]] || []).find(c => c[1].test(q[1]));
+    return hit ? hit[0] : q[4] && !q[1] ? FIG : REST;
+  }
+  // {subject: Map(chapter -> [sawal])}; wahi sawal do file mein ho to ek hi baar
+  function index(banks, source) {
+    const out = {}, seen = new Set();
+    for (const b of banks) {
+      if (source && b.exam !== source) continue;
+      for (const q of b.qs) {
+        const id = q[4] || q[1] + q[2].join("|"); if (seen.has(id)) continue; seen.add(id);
+        const m = out[q[0]] || (out[q[0]] = new Map()), c = chapterOf(q);
+        if (!m.has(c)) m.set(c, []); m.get(c).push(q);
+      }
+    }
+    return out;
+  }
+  const clamp = (n, total) => Math.min(Math.max(1, Math.floor(+n) || 1), total);
+
+  function card(k) {
+    const { h, btn, toast } = k, KEY = "mm-prac";
+    let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { /* kharab data */ }
+    S.pos = S.pos || {};
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* jagah nahi */ } };
+    const today = () => new Date().toLocaleDateString("en-CA");
+    const day = () => { if (!S.day || S.day.d !== today()) S.day = { d: today(), n: 0, ok: 0 }; return S.day; };
+    const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
+    box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
+    let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
+    const list = () => { const m = index(banks, S.src)[S.sub]; return (m && m.get(S.ch)) || []; };
+    const pk = () => (S.src || "*") + "|" + S.sub + "|" + S.ch;
+    const big = (text, fn, cls) => { const b = btn(text, cls || "", fn); b.style.cssText = "display:block;width:100%;text-align:left;margin:6px 0;white-space:normal"; return b; };
+    const go = n => { S.pos[pk()] = clamp(n, list().length); picked = null; save(); draw(); };
+
+    function sources() {
+      const s = h("select", { style: "width:100%;padding:9px;border-radius:12px;margin-bottom:8px" });
+      for (const [v, t] of [["", "सारी किताबें / PDF"]].concat(banks.map(b => [b.exam, b.exam + " (" + b.qs.length + ")"]))) { const o = h("option", { text: t }); o.value = v; s.append(o); }
+      s.value = S.src || "";
+      s.onchange = () => { S.src = s.value; S.sub = S.ch = ""; picked = null; save(); draw(); };
+      return s;
+    }
+    function question(qs) {
+      const n = clamp(S.pos[pk()] || 1, qs.length), q = qs[n - 1], d = day();
+      const w = h("div", { class: "js-card" }, h("p", { class: "hint", text: "सवाल " + n + " / " + qs.length + " · आज " + d.n + " किए, " + d.ok + " सही" }));
+      if (q[1]) w.append(h("p", { style: "white-space:pre-wrap;font-weight:600", text: q[1] }));
+      if (q[4]) {
+        const im = h("img", { src: q[4], alt: "सवाल का चित्र", style: "display:block;width:100%;border-radius:8px;background:#fff" });
+        im.onclick = () => { im.style.width = im.style.width === "100%" ? "230%" : "100%"; };
+        w.append(h("div", { style: "overflow-x:auto;margin:8px 0" }, im));
+      }
+      q[2].forEach((o, i) => {
+        const mark = picked === null ? "" : i === q[3] ? "✅ " : i === picked ? "❌ " : "";
+        const b = big(mark + "ABCD"[i] + ". " + o, () => { if (picked !== null) return; picked = i; const t = day(); t.n++; if (i === q[3]) t.ok++; save(); draw(); }, picked !== null && i === q[3] ? "main" : "");
+        w.append(b);
+      });
+      if (picked !== null && q[6]) w.append(h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
+      const nav = h("div", { style: "display:flex;gap:8px;margin-top:10px" });
+      if (n > 1) nav.append(btn("⬅️ पिछला", "", () => go(n - 1)));
+      if (n < qs.length) nav.append(btn("अगला ➡️", "main", () => go(n + 1)));
+      else w.append(h("p", { text: "🎉 यह chapter यहाँ पूरा हुआ।" }));
+      const num = h("input", { type: "number", inputmode: "numeric", placeholder: "नंबर", style: "width:90px;padding:9px;border-radius:12px" });
+      w.append(nav, h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:10px" }, num, btn("इस नंबर पर जाओ", "", () => { if (!num.value) return toast("पहले नंबर लिखो"); go(num.value); })));
+      return w;
+    }
+    function draw() {
+      body.replaceChildren();
+      if (!banks.length) { body.append(h("p", { class: "hint", text: "अभी कोई सवाल नहीं हैं। \"Mera Din\" में पिछले साल वाली bank file डालो, फिर यहाँ आओ।" })); return; }
+      body.append(sources());
+      const all = index(banks, S.src);
+      if (!S.sub || !all[S.sub]) {
+        body.append(h("p", { text: "कौन सा subject?" }));
+        for (const [s, m] of Object.entries(all)) body.append(big(s + " (" + [...m.values()].reduce((a, v) => a + v.length, 0) + ")", () => { S.sub = s; S.ch = ""; save(); draw(); }, "main"));
+        return;
+      }
+      body.append(btn("⬅️ " + (S.ch ? "Chapter बदलो" : "Subject बदलो"), "", () => { if (S.ch) S.ch = ""; else S.sub = ""; picked = null; save(); draw(); }));
+      const m = all[S.sub];
+      if (!S.ch || !m.has(S.ch)) {
+        body.append(h("p", { text: S.sub + ": कौन सा chapter?" }));
+        for (const [c, v] of [...m].sort((a, b) => (a[0] === REST) - (b[0] === REST) || a[0].localeCompare(b[0], "hi"))) {
+          const at = S.pos[(S.src || "*") + "|" + S.sub + "|" + c];
+          body.append(big(c + " (" + v.length + ")" + (at > 1 ? " · " + at + " पर हो" : ""), () => { S.ch = c; picked = null; save(); draw(); }));
+        }
+        return;
+      }
+      body.append(h("h3", { text: S.ch }), question(list()));
+    }
+    const load = async () => { banks = root.mmBank ? await root.mmBank.banks() : []; draw(); };
+    box.addEventListener("toggle", () => { if (box.open) load(); });
+    return box;
+  }
+  root.mmPractice = { chapterOf, index, clamp, card };
+})(typeof window !== "undefined" ? window : globalThis);

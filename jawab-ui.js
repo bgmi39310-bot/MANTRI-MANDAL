@@ -60,6 +60,7 @@
     ui.cons = h("div"); ui.today = h("div"); ui.chips = h("div", { class: "js-chips", role: "tablist", "aria-label": "Kisse baat ho rahi hai" }); ui.add = h("div");
     root.append(ui.cons, ui.today, ui.chips, ui.add);
     const study = document.getElementById("padhaiTab") || root;        // Mera Din ka apna tab; ek hi baar banta hai
+    if (window.mmPractice && !study.querySelector(".js-prac")) study.prepend(window.mmPractice.card({ h, btn, toast }));
     if (window.mmDin && !study.querySelector(".js-din")) { const c = window.mmDin.card({ h, btn, toast }); c.open = true; study.append(c);
       if (c.dataset.test && !location.search) setTimeout(() => { const n = document.getElementById("navPadhai"); if (n) n.click(); const t = c.querySelector(".js-testcard"); if (t) t.scrollIntoView({ block: "start" }); toast("📝 Aapka adhoora test wahin se chalu hai."); }, 300); }
     ui.main = h("div"); root.append(ui.main);

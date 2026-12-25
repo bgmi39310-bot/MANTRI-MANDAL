@@ -1,0 +1,24 @@
+const test = require("node:test"), assert = require("node:assert/strict");
+require("../bank.js"); require("../practice.js"); const P = globalThis.mmPractice, B = globalThis.mmBank;
+const q = (s, t, extra = []) => [s, t, ["1", "2", "3", "4"], 0, ...extra];
+
+test("chapter shabdon se; byaj wala % sawal byaj mein", () => {
+  assert.equal(P.chapterOf(q("Maths", "10% वार्षिक ब्याज की दर से")), "ब्याज");
+  assert.equal(P.chapterOf(q("Maths", "500 का 20 प्रतिशत")), "प्रतिशत");
+  assert.equal(P.chapterOf(q("Reasoning", "एक कूट भाषा में")), "कोडिंग-डिकोडिंग");
+});
+test("file mein likha chapter bank se padhne par bana rahta hai", () => {
+  const b = B.parse(JSON.stringify({ bank: 1, exam: "Kitaab", qs: [q("Maths", "सवाल", ["", "प्रतिशत"])] }));
+  assert.equal(b.qs.length, 1); assert.equal(P.chapterOf(b.qs[0]), "प्रतिशत");
+});
+test("explain bank se practice aur test tak pahunchta hai", () => {
+  const b = B.parse(JSON.stringify({ bank: 1, exam: "Kitaab", qs: [q("Maths", "500 का 20 प्रतिशत", ["", "", "100 आता है"])] }));
+  assert.equal(b.qs[0][6], "100 आता है"); assert.equal(P.chapterOf(b.qs[0]), "प्रतिशत");
+  assert.equal(B.choose(b.qs, "Maths", "प्रतिशत", 1, new Set())[0].e, "100 आता है");
+});
+test("index: kram wahi, dohre ek baar; number seema mein", () => {
+  const banks = [{ exam: "a", qs: [q("Maths", "प्रतिशत 1"), q("Maths", "प्रतिशत 2")] }, { exam: "b", qs: [q("Maths", "प्रतिशत 1")] }];
+  assert.deepEqual(P.index(banks).Maths.get("प्रतिशत").map(x => x[1]), ["प्रतिशत 1", "प्रतिशत 2"]);
+  assert.equal(P.index(banks, "b").Maths.get("प्रतिशत").length, 1);
+  assert.equal(P.clamp("51", 40), 40); assert.equal(P.clamp("", 40), 1);
+});
