@@ -421,7 +421,7 @@
     }
     if (/\b(aaj ka plan|mera din|aaj ke task|aaj kya padhna)\b/i.test(t)) return async () => {
       const D = load(); rollover(D, ymd()); if (!D.plan) D.plan = makePlan(D, ymd()); save(D);
-      return D.plan ? "🗓️ Aaj ka plan:\n" + D.plan.tasks.map(q => (q.st === "haan" ? "✅ " : "• ") + q.s + ": " + q.t + " (" + q.min + " min)").join("\n") + "\n\nCheck-in aur test: Saathi tab, Mera Din." : "Pehle Mera Din mein subject chuno.";
+      return D.plan ? "🗓️ Aaj ka plan:\n" + D.plan.tasks.map(q => (q.st === "haan" ? "✅ " : "• ") + q.s + ": " + q.t + " (" + q.min + " min)").join("\n") + "\n\nCheck-in aur test: Padhai tab, Mera Din." : "Pehle Mera Din mein subject chuno.";
     };
     if (/hafte ka|weekly|is hafte|streak/i.test(t)) return async () => weeklyText(weekly(load(), ymd()));
     if (/current affairs|daily gk|aaj ka gk/i.test(t)) return async () => "📰 Aaj ka current affairs:\n\n" + await caBrief();
@@ -1040,6 +1040,9 @@
         h("div", { class: "js-bar" }, h("a", { href: "notes.html", class: "btn", style: "padding:10px 14px;border-radius:12px;background:var(--soft);text-decoration:none;color:inherit", text: "📂 Meri reel notes kholo" }))));
       return w;
     }
+    function notesGroup() {
+      return h("details", { class: "acc" }, h("summary", { text: "📒 Notes (sab ek jagah)" }), h("div", { class: "acc-body" }, window.mmStudy ? window.mmStudy.box(h, btn) : "", notesBox(), sirBox()));
+    }
     function bankBox() {
       const w = h("details", { class: "acc" }, h("summary", { text: "🗂️ Pichhle saal ke sawal (question bank)" })), b = h("div", { class: "acc-body" }), st = h("p", { class: "hint", text: "…" });
       const show = async () => { const l = await window.mmBank.info(); st.textContent = l.length ? "Phone mein save (" + l.length + "):\n" + l.map(x => "✅ " + x.exam + ": " + x.n + " sawal" + (x.file ? "\n     file: " + x.file : "")).join("\n") : "Abhi koi bank nahi. Neeche se .json file chuno."; };
@@ -1097,7 +1100,7 @@
       const was = [...body.querySelectorAll("details.acc")].map(d => d.open);          // kaun sa dibba khula tha, wahi khula rahe
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
-      body.replaceChildren(head(), planBox(), testBox(), caBox(), remBox(), sirBox(), notesBox(), sylBox(), window.mmBank ? bankBox() : "", window.mmStudy ? window.mmStudy.box(h, btn) : "", setBox());
+      body.replaceChildren(head(), planBox(), testBox(), notesGroup(), caBox(), remBox(), sylBox(), window.mmBank ? bankBox() : "", setBox());
       pushWidget();
       body.querySelectorAll("details.acc").forEach((d, i) => { if (was[i]) d.open = true; });
     }
@@ -1106,7 +1109,7 @@
     draw();
     if (D.tg.token && Date.now() - (D.tg.last || 0) > 2 * 3600e3) tgSync().then(() => { D = load(); if (!qz) draw(); }).catch(() => {});   // sir ki nayi PDF chupchap le lo
     const q = new URLSearchParams(location.search), sec = q.get("din");
-    const openSir = () => { const d = [...body.querySelectorAll("details.acc")].find(x => /Sir ki PDF/.test(x.textContent.slice(0, 40))); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } };
+    const openSir = () => { const d = [...body.querySelectorAll("details.acc")].find(x => /Sir ki PDF/.test(x.textContent.slice(0, 40))); if (d) { d.open = true; const up = d.parentElement.closest("details.acc"); if (up) up.open = true; d.scrollIntoView({ block: "start" }); } };
     if (q.get("pdf") && typeof Android !== "undefined" && Android && typeof Android.sharedPdf === "function") {   // Telegram se Share ki hui PDF
       setTimeout(async () => { let b = "", nm = ""; try { b = Android.sharedPdf(); nm = Android.sharedPdfName(); } catch (e) { b = ""; }
         if (!b) { sr.msg = "⚠️ Share ki hui PDF nahi mili."; draw(); return; }
