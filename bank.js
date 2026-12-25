@@ -23,17 +23,33 @@
     let j = null; try { j = JSON.parse(text); } catch (e) { return null; }
     if (!j || j.bank !== 1 || !Array.isArray(j.qs)) return null;
     const qs = j.qs.filter(r => Array.isArray(r) && typeof r[1] === "string" && (r[1] || isImg(r[4])) && (!r[4] || isImg(r[4])) && Array.isArray(r[2]) && r[2].length === 4 && r[2].every(v => typeof v === "string" && v) && Number.isInteger(r[3]) && r[3] >= 0 && r[3] < 4 && subjKey(r[0]));
-    return qs.length ? { exam: String(j.exam || "Exam").slice(0, 40), qs: qs.map(r => [subjKey(r[0]), r[1].slice(0, 900), r[2].map(v => v.slice(0, 200)), r[3]].concat(r[5] || r[6] ? [r[4] || "", String(r[5] || "").slice(0, 60), String(r[6] || "").slice(0, 2500)] : r[4] ? [r[4]] : [])) } : null;   // 6th: chapter, 7th: explain (ho to)
+    return qs.length ? { exam: String(j.exam || "Exam").slice(0, 40), qs: qs.map(r => [subjKey(r[0]), r[1].slice(0, 900), r[2].map(v => v.slice(0, 200)), r[3]].concat(r[5] || r[6] ? [r[4] || "", String(r[5] || "").slice(0, 60), isImg(r[6]) ? r[6] : /^data:/.test(r[6] || "") ? "" : String(r[6] || "").slice(0, 2500)] : r[4] ? [r[4]] : [])) } : null;   // 6th: chapter, 7th: explain (ho to)
   }
   let cache = null;
   const open = () => new Promise((ok, no) => { const r = indexedDB.open("mm-bank", 1); r.onupgradeneeded = () => r.result.createObjectStore("b", { keyPath: "exam" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, no) => { const t = db.transaction("b", mode), r = fn(t.objectStore("b")); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
   async function all() { if (!cache) { try { cache = await tx("readonly", s => s.getAll()); } catch (e) { return []; } } return cache; }
-  async function add(text, file) {
+  async function add(text, file, sha) {
     const b = parse(text); if (!b) throw new Error("Ye question bank file nahi hai.");
     const had = (await all()).some(x => x.exam === b.exam);           // wahi exam dobara: purani ki jagah nayi, dohri nahi judti
     if (file) b.file = String(file).slice(0, 80);
+    if (sha) b.sha = sha;
     await tx("readwrite", s => s.put(b)); cache = null; return { exam: b.exam, n: b.qs.length, had };
+  }
+  // private repo ki saari bank file laata hai; jo pehle se wahi hai use dobara nahi utarta
+  async function fromGithub(api, repo, say) {
+    const t = await api("/repos/" + repo + "/git/trees/main?recursive=1");
+    const files = (t.tree || []).filter(f => f.type === "blob" && /\.json$/i.test(f.path));
+    const out = { added: [], same: 0, bad: [] };
+    for (const f of files) {
+      if ((await all()).some(b => b.sha === f.sha)) { out.same++; continue; }
+      if (say) say(f.path);
+      const d = await api("/repos/" + repo + "/git/blobs/" + f.sha);
+      const text = new TextDecoder().decode(Uint8Array.from(atob(String(d.content || "").replace(/\s/g, "")), c => c.charCodeAt(0)));
+      if (!parse(text)) { out.bad.push(f.path); continue; }
+      out.added.push(await add(text, f.path, f.sha));
+    }
+    return out;
   }
   async function clear() { await tx("readwrite", s => s.clear()); cache = null; }
   const info = async () => (await all()).map(b => ({ exam: b.exam, n: b.qs.length, file: b.file || "" }));
@@ -41,7 +57,8 @@
   async function pool(exam) {
     const bs = await all(), want = /group\s?d|level.?1/i.test(exam) ? /group\s?d/i : /ntpc/i.test(exam) ? /ntpc/i : null;
     const some = want ? bs.filter(b => want.test(b.exam)) : [];
-    return (some.length ? some : bs).flatMap(b => b.qs);
+    // jin file ke naam mein kisi exam ka naam nahi (jaise sir ki PDF), wo har exam mein shamil
+    return (some.length ? some.concat(bs.filter(b => !/group\s?d|level.?1|ntpc/i.test(b.exam))) : bs).flatMap(b => b.qs);
   }
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const store = () => typeof localStorage !== "undefined" ? localStorage : null;
@@ -50,7 +67,7 @@
     const m = match(subject, topic); if (!m) return [];
     const list = qs.filter(q => m(q) && !seen.has(key(q)));
     for (let i = list.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [list[i], list[k]] = [list[k], list[i]]; }
-    return list.slice(0, n).map(q => Object.assign({ mi: -1, t: topic, q: q[1], o: q[2], a: q[3], e: q[6] || "", f: null, bank: 1 }, q[4] ? { q: "📷 Chitra wala sawal #" + key(q), img: q[4], id: key(q) } : null));
+    return list.slice(0, n).map(q => Object.assign({ mi: -1, t: topic, q: q[1], o: q[2], a: q[3], e: isImg(q[6]) ? "💡 इसका explain Practice में इसी सवाल पर देखें।" : q[6] || "", f: null, bank: 1 }, q[4] ? { q: "📷 Chitra wala sawal #" + key(q), img: q[4], id: key(q) } : null));
   }
   const pick = async (exam, subject, topic, n) => choose(await pool(exam), subject, topic, n, new Set(seenList()));
   function markSeen(qs) { try { store().setItem("mm-bank-seen", JSON.stringify(seenList().concat(qs.filter(q => q.bank).map(q => q.id || hash(q.q + q.o.join("|")))).slice(-4000))); } catch (e) { /* jagah nahi */ } }
@@ -70,5 +87,5 @@
     const q = a.slice(1).map((x, i) => x / a[i]);
     return q.every(x => Number.isFinite(x) && Math.abs(x - q[0]) < 1e-9) ? a[a.length - 1] * q[0] : null;
   }
-  root.mmBank = { banks: all, subjKey, match, parse, add, clear, info, pick, choose, samples, markSeen, image, seriesNext };
+  root.mmBank = { banks: all, subjKey, match, parse, add, fromGithub, clear, info, pick, choose, samples, markSeen, image, seriesNext };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -62,10 +62,12 @@
       }
       q[2].forEach((o, i) => {
         const mark = picked === null ? "" : i === q[3] ? "✅ " : i === picked ? "❌ " : "";
-        const b = big(mark + "ABCD"[i] + ". " + o, () => { if (picked !== null) return; picked = i; const t = day(); t.n++; if (i === q[3]) t.ok++; save(); draw(); }, picked !== null && i === q[3] ? "main" : "");
+        const b = big(mark + (o === "abcd"[i] ? "(" + o + ")" : "ABCD"[i] + ". " + o), () => { if (picked !== null) return; picked = i; const t = day(); t.n++; if (i === q[3]) t.ok++; save(); draw(); }, picked !== null && i === q[3] ? "main" : "");
         w.append(b);
       });
-      if (picked !== null && q[6]) w.append(h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
+      if (picked !== null && q[6]) w.append(/^data:image\/jpeg;base64,/.test(q[6])
+        ? h("div", { class: "js-card", style: "margin-top:8px" }, h("p", { text: "💡 Explain:" }), h("img", { src: q[6], alt: "explain", style: "display:block;width:100%;border-radius:8px;background:#fff" }))
+        : h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
       const nav = h("div", { style: "display:flex;gap:8px;margin-top:10px" });
       if (n > 1) nav.append(btn("⬅️ पिछला", "", () => go(n - 1)));
       if (n < qs.length) nav.append(btn("अगला ➡️", "main", () => go(n + 1)));
@@ -74,10 +76,27 @@
       w.append(nav, h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:10px" }, num, btn("इस नंबर पर जाओ", "", () => { if (!num.value) return toast("पहले नंबर लिखो"); go(num.value); })));
       return w;
     }
+    function cloud() {
+      const note = h("p", { class: "hint" });
+      const b = btn("☁️ GitHub से सवाल लाओ", "", async () => {
+        b.disabled = true; note.textContent = "ला रहा हूँ…";
+        try {
+          const me = await root.ghApi("/user");
+          const r = await root.mmBank.fromGithub(root.ghApi, me.login + "/mantri-questions", f => { note.textContent = "उतार रहा हूँ: " + f; });
+          toast(r.added.length ? r.added.map(a => a.exam + " (" + a.n + ")").join(", ") + " आ गए" : r.same ? "सब पहले से मौजूद हैं" : "repo में कोई bank file नहीं मिली");
+          await load();
+        } catch (e) {
+          b.disabled = false;
+          note.textContent = /404/.test(e.message) ? "mantri-questions repo नहीं दिखा। अपने GitHub token को इस private repo की अनुमति दो।" : /401/.test(e.message) ? "GitHub token डालो या नया बनाओ।" : "नहीं ला पाया: " + e.message;
+        }
+      });
+      return h("div", {}, b, note);
+    }
     function draw() {
       body.replaceChildren();
-      if (!banks.length) { body.append(h("p", { class: "hint", text: "अभी कोई सवाल नहीं हैं। \"Mera Din\" में पिछले साल वाली bank file डालो, फिर यहाँ आओ।" })); return; }
+      if (!banks.length) { body.append(h("p", { class: "hint", text: "अभी कोई सवाल नहीं हैं। \"Mera Din\" में पिछले साल वाली bank file डालो, या नीचे वाला button दबाओ।" }), cloud()); return; }
       body.append(sources());
+      if (!S.sub) body.append(cloud());
       const all = index(banks, S.src);
       if (!S.sub || !all[S.sub]) {
         body.append(h("p", { text: "कौन सा subject?" }));
