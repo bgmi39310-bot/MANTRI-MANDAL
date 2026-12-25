@@ -1,5 +1,6 @@
 // Cloud Sync (Supabase)
 let session=null,timer,sending=Promise.resolve();
+let synced=false;                 // cloud ka data aane se pehle upload nahi (warna purana data cloud par chadh jata)
 try{
   $("surl").value=localStorage.getItem("mm-url")||"";
   $("skey").value=localStorage.getItem("mm-key")||"";
@@ -32,8 +33,11 @@ async function upload(){
   $("chatSyncState").textContent="☁️ Synced ("+t+")";
 }
 function push(){
-  if(!session)return;clearTimeout(timer);
-  timer=setTimeout(()=>sending=sending.then(upload).catch(e=>{$("cloud").textContent="⚠️ Cloud save nahi hua: "+e.message;$("chatSyncState").textContent="⚠️ Sync Error"}),1000);
+  if(!session||!synced)return;clearTimeout(timer);
+  timer=setTimeout(sendNow,1000);
+}
+function sendNow(){
+  sending=sending.then(upload).catch(e=>{$("cloud").textContent="⚠️ Cloud save nahi hua: "+e.message;$("chatSyncState").textContent="⚠️ Sync Error"});
 }
 function merge(c){
   const join=(a,b,key)=>[...new Map([...b,...a].map(x=>[key(x),x])).values()];
@@ -74,18 +78,20 @@ async function postLogin(){
       if(!$("repo").value)$("repo").value=rows[0].data.repo||"";
       if(!$("token").value){$("token").value=rows[0].data.gh_token||"";try{if($("token").value)localStorage.setItem("mm-gh-token",$("token").value.trim())}catch(e){}}
     }
+    synced=true;
     store();            // keys is device par pakki karo, phir cloud se purani copy hatao
-    await upload();
+    sendNow();          // upload peeche chalta rahe, app abhi khul jaye
     try{
       localStorage.setItem("mm-url",base());
       localStorage.setItem("mm-key",$("skey").value.trim());
       localStorage.setItem("mm-mail",$("mail").value.trim());
       localStorage.setItem("mm-repo",activeRepo());
     }catch(e){}
-    $("pass").value="";updateRepoBadge();store();list();projects();renderChat();$("project").onchange();
+    $("pass").value="";updateRepoBadge();store();renderChat();
+    if(!busy){list();projects();$("project").onchange()}   // kaam chal raha ho to beech mein kuch reset nahi
 }
 $("login").onclick=()=>work(async()=>{
-  $("cloud").textContent="Jud raha hai...";session=null;
+  $("cloud").textContent="Jud raha hai...";session=null;synced=false;
   try{
     await auth("password",{email:$("mail").value.trim(),password:$("pass").value});
     await postLogin();
@@ -105,8 +111,12 @@ $("skip").onclick=()=>$("lock").hidden=true;
 (async()=>{
   let rt="";try{rt=localStorage.getItem("mm-rt")||""}catch(e){}
   if(!rt||!$("surl").value||!$("skey").value||!$("mail").value)return;
-  $("lmsg").textContent="Khul raha hai...";
-  try{await auth("refresh_token",{refresh_token:rt});await postLogin();$("lock").hidden=true;$("lmsg").textContent=""}
-  catch(e){session=null;$("lmsg").textContent=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?"Internet nahi hai. 'Bina login chalayein' dabao ya net chalao.":"Dobara password daalo."}
+  $("lock").hidden=true;$("chatSyncState").textContent="☁️ Sync ho raha hai...";   // data phone mein hai: app turant kholo, cloud peeche
+  try{await auth("refresh_token",{refresh_token:rt});await postLogin()}
+  catch(e){
+    session=null;
+    if(/Failed to fetch|NetworkError|Load failed/i.test(e.message)){$("chatSyncState").textContent="⚠️ Internet nahi: sync nahi hua"}
+    else{$("chatSyncState").textContent="⚠️ Sync Error";$("lmsg").textContent="Dobara password daalo.";$("lock").hidden=false}
+  }
 })();
 list();projects();renderChat();showCount();
