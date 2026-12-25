@@ -670,6 +670,22 @@
   function card(k) {
     const { h, btn, toast } = k;
     let D = load(), qz = null;                       // qz: chal raha test
+    // test har badlav par phone mein save: app band ho jaye to bhi wahin se shuru. "Chhodo"/"Band karo" par hi hatta hai
+    const QK = "mm-qz";
+    function keepTest() {
+      try {
+        if (!qz) return localStorage.removeItem(QK);
+        if (qz.qs) localStorage.setItem(QK, JSON.stringify(Object.assign({}, qz, { rvBusy: false, rvStep: "", saved: Date.now(), qs: qz.qs.map(q => q.img ? Object.assign({}, q, { img: "data:," }) : q) })));   // chitra bank mein hai, yahan sirf id
+      } catch (e) { /* jagah nahi */ }
+    }
+    try { const s = JSON.parse(localStorage.getItem(QK) || "null"); if (s && Array.isArray(s.qs) && s.qs.length && s.picks && Date.now() - (s.saved || 0) < 3 * 864e5) qz = s; } catch (e) { /* kharab data */ }
+    const unfinished = !!(qz && !qz.res);
+    async function loadPics() {
+      if (!qz || !window.mmBank) return;
+      const need = qz.qs.filter(q => q.img === "data:,"); if (!need.length) return;
+      for (const q of need) { const p = await window.mmBank.image(q.id); if (p) q.img = p; }
+      draw();
+    }
     const box = h("details", { class: "acc js-din" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "🗓️ Mera Din" }), body);
     const today = () => ymd();
@@ -1097,6 +1113,7 @@
     }
 
     function draw() {
+      keepTest();
       const was = [...body.querySelectorAll("details.acc")].map(d => d.open);          // kaun sa dibba khula tha, wahi khula rahe
       ensureDay();
       D.rem = D.rem.filter(r => r.daily || r.at > Date.now() - 864e5);
@@ -1105,6 +1122,8 @@
       body.querySelectorAll("details.acc").forEach((d, i) => { if (was[i]) d.open = true; });
     }
     box.addEventListener("toggle", () => { if (box.open) draw(); });
+    if (unfinished) box.dataset.test = "1";
+    loadPics();
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { D = load(); if (!qz) draw(); } });
     draw();
     if (D.tg.token && Date.now() - (D.tg.last || 0) > 2 * 3600e3) tgSync().then(() => { D = load(); if (!qz) draw(); }).catch(() => {});   // sir ki nayi PDF chupchap le lo
