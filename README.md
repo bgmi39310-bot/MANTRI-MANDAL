@@ -49,7 +49,7 @@ Naya version dena ho to `sw.js` mein `VERSION` badlo.
 | File | Kaam |
 |---|---|
 | `index.html`, `mantri.css` | Main app |
-| `m-*.js`, `app.js`, `pro.js` | Chat, AI, GitHub, sync |
+| `m-*.js`, `app.js` | Chat, AI, GitHub, sync |
 | `jawab.js` | Jawab Saathi ka dimaag (bina DOM ke) |
 | `jawab-ui.js`, `jawab.css` | Saathi ka screen |
 | `manifest.json`, `sw.js`, `pwa.js`, `icons/` | PWA |

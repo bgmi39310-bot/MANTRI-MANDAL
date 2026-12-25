@@ -1,9 +1,9 @@
 // sw.js: app ki files phone mein rakhta hai taaki net na ho tab bhi khule.
 // Naya version dena ho to neeche VERSION badlo, warna purana app dikhta rahega.
-const VERSION = "mm-v49";
+const VERSION = "mm-v50";
 const SHELL = [
   "./", "index.html", "mantri.css", "jawab.css", "manifest.json",
-  "mlog.js", "m-github.js", "m-ai.js", "m-chat.js", "m-build.js", "m-ghui.js", "m-sync.js", "app.js", "pro.js",
+  "mlog.js", "m-github.js", "m-ai.js", "m-chat.js", "m-build.js", "m-ghui.js", "m-sync.js", "app.js",
   "jawab.js", "jawab-din.js", "figlib.js", "indiageo.js", "indiamap.js", "geom.js", "diagram.js", "notes.js", "chapter.js", "bank.js", "study.js", "notes.html", "jawab-tools.js", "jawab-ui.js", "pwa.js", "overlay.html",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
 ];
