@@ -58,6 +58,8 @@
     "SVG के नियम: सीधे <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"> से </svg> तक, बिना ``` के। सफ़ेद background, काली रेखाएँ, font-size 15। पहले हर बिंदु के निर्देशांक सवाल के माप और कोण से गिनो ताकि अनुपात सही रहे। हर दी हुई लंबाई, कोण और निकाला गया उत्तर label करो। label एक-दूसरे पर न चढ़ें और सब viewBox के अंदर रहें।"
   ].join("\n");
   const aiSys = subject => /math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n📌") : AI_SYS;
+  // विद्यार्थी की अपनी trick हो तो पहले उसी से हल; न चले तभी AI का तरीका
+  const withTrick = (sys, trick) => !trick ? sys : sys + "\n\nइस chapter की विद्यार्थी की अपनी trick नीचे <<< >>> में है। ✅ वाले हिस्से में पहले इसी trick से, उसी के steps में हल करो और शीर्षक लिखो: तरीका 1 (आपकी trick)। अगर trick इस सवाल पर लागू न हो या गलत उत्तर दे, तो साफ़ लिखो कि क्यों नहीं चली, फिर अपना तरीका दो, शीर्षक: तरीका 2 (AI का तरीका)। trick चल जाए तो तरीका 2 मत लिखो। trick का नतीजा ज़बरदस्ती सही मत बताओ।\n<<<\n" + trick + "\n>>>";
   // जवाब से चित्र अलग करो; SVG <img> में दिखता है इसलिए उसका कोई script नहीं चलता
   function splitSvg(t) {
     const svgs = [];
@@ -84,7 +86,7 @@
     const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
     let owner = "";
-    const aiPath = async id => { if (!owner) owner = (await root.ghApi("/user")).login; return "/repos/" + owner + "/mantri-questions/contents/ai/" + id.toString(36) + ".txt"; };
+    const aiPath = async name => { if (!owner) owner = (await root.ghApi("/user")).login; return "/repos/" + owner + "/mantri-questions/contents/ai/" + name + ".txt"; };
     const b64 = t => btoa(Array.from(new TextEncoder().encode(t), c => String.fromCharCode(c)).join(""));
     async function fromRepo(id) {
       try { const d = await root.ghApi(await aiPath(id)); return new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\s/g, "")), c => c.charCodeAt(0))); }
@@ -112,6 +114,8 @@
     // jis sawal ki PDF mein explain nahi, uska AI se (ek baar laaya to yaad rehta hai)
     function explain(q) {
       let id = 5381; for (const c of q[4] || q[1] + q[2].join("|")) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;
+      const trick = trickOf();
+      for (const c of trick) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;   // trick बदली तो नया हल
       const box2 = h("div", { style: "margin-top:8px" }), got = A[id];
       if (got) {
         const i = aiAnswer(got);
@@ -131,12 +135,12 @@
       busy[id] = true; draw();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const saved = fresh ? "" : await fromRepo(id);
-        const out = saved ? saved : q[4] ? await root.mmNotes.askImages(aiSys(q[0]), text, [q[4]], true) : await root.ask(aiSys(q[0]), text, true, true);
+        const saved = fresh ? "" : await fromRepo(id.toString(36)), sys = withTrick(aiSys(q[0]), trickOf());
+        const out = saved ? saved : q[4] ? await root.mmNotes.askImages(sys, text, [q[4]], true) : await root.ask(sys, text, true, true);
         A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 12000);
         try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
-        if (!saved && aiAnswer(A[id]) === q[3]) toRepo(id, A[id]);   // key se na mile to pakka save nahi karte
+        if (!saved && aiAnswer(A[id]) === q[3]) toRepo(id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
       } catch (e) { busy[id] = e.message; }
       draw();
     }
@@ -157,7 +161,7 @@
       if (picked !== null && q[6]) w.append(/^data:image\/(jpeg|webp);base64,/.test(q[6])
         ? h("div", { class: "js-card", style: "margin-top:8px" }, h("p", { text: "💡 Explain:" }), h("img", { src: q[6], alt: "explain", style: "display:block;width:100%;border-radius:8px;background:#fff" }))
         : h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
-      if (picked !== null && !q[6]) w.append(explain(q));
+      if (picked !== null && (!q[6] || trickOf())) w.append(explain(q));
       const nav = h("div", { style: "display:flex;gap:8px;margin-top:10px" });
       if (n > 1) nav.append(btn("⬅️ पिछला", "", () => go(n - 1)));
       if (n < qs.length) nav.append(btn("अगला ➡️", "main", () => go(n + 1)));
@@ -165,6 +169,22 @@
       const num = h("input", { type: "number", inputmode: "numeric", placeholder: "नंबर", style: "width:90px;padding:9px;border-radius:12px" });
       w.append(nav, h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:10px" }, num, btn("इस नंबर पर जाओ", "", () => { if (!num.value) return toast("पहले नंबर लिखो"); go(num.value); })));
       return w;
+    }
+    // मेरी tricks: phone में और private repo की ai/tricks.txt में
+    let T = {}; try { T = JSON.parse(localStorage.getItem("mm-tricks") || "{}") || {}; } catch (e) { /* kharab data */ }
+    const keepT = () => { try { localStorage.setItem("mm-tricks", JSON.stringify(T)); } catch (e) { /* jagah nahi */ } };
+    const repoTricks = async () => { try { return JSON.parse(await fromRepo("tricks")) || {}; } catch (e) { return {}; } };
+    let synced = false;
+    async function syncTricks() { if (synced) return; synced = true; const r = await repoTricks(), had = Object.keys(T).length; T = Object.assign(r, T); if (Object.keys(T).length > had) { keepT(); draw(); } }
+    const trickOf = () => T[S.sub + "|" + S.ch] || "";
+    function trickBox() {
+      const k = S.sub + "|" + S.ch, ta = h("textarea", { rows: "4", placeholder: "जैसे: लगातार दो छूट a% और b% = a + b − ab/100", style: "width:100%;padding:9px;border-radius:12px" });
+      ta.value = trickOf();
+      return h("details", { class: "acc" }, h("summary", { text: "✍️ इस chapter की मेरी trick" + (trickOf() ? " ✅" : "") }), h("div", { class: "acc-body" }, ta,
+        btn("💾 Trick save करो", "main", async () => {
+          T[k] = ta.value.trim().slice(0, 3000); keepT(); toast("Trick save हो गई"); draw();
+          await toRepo("tricks", JSON.stringify(Object.assign(await repoTricks(), { [k]: T[k] })));
+        })));
     }
     let files = null;                                   // repo ki file list (khuli ho to)
     function cloud() {
@@ -232,11 +252,11 @@
         }
         return;
       }
-      body.append(h("h3", { text: S.ch }), question(list()));
+      body.append(h("h3", { text: S.ch }), trickBox(), question(list()));
     }
-    const load = async () => { banks = root.mmBank ? await root.mmBank.banks() : []; draw(); };
+    const load = async () => { banks = root.mmBank ? await root.mmBank.banks() : []; draw(); syncTricks(); };
     box.addEventListener("toggle", () => { if (box.open) load(); });
     return box;
   }
-  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, splitSvg, card };
+  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, splitSvg, withTrick, card };
 })(typeof window !== "undefined" ? window : globalThis);

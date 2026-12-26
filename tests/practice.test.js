@@ -35,3 +35,8 @@ test("AI jawab se SVG chitra alag", () => {
   assert.match(r.svgs[0], /xmlns=/);
   assert.equal(r.text, "हल\n\nउत्तर: B");
 });
+
+test("meri trick AI ke nirdesh mein judti hai", () => {
+  assert.equal(P.withTrick("S", ""), "S");
+  assert.match(P.withTrick("S", "a+b-ab/100"), /तरीका 1[\s\S]*तरीका 2[\s\S]*a\+b-ab\/100/);
+});
