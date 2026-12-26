@@ -8,7 +8,32 @@
   "use strict";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = v => typeof v === "number" && Number.isFinite(v);
-  const svg = (w, h, body) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + " " + h + '" font-size="15" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>' + body + "</svg>";
+  const svg = (w, h, body) => {
+    let x0 = 0, y0 = 0, x1 = +w, y1 = +h;
+    for (const m of body.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)</g)) {
+      const x = +m[1], y = +m[2], len = m[4].length * 8.5, left = /middle/.test(m[3]) ? x - len / 2 : x;
+      x0 = Math.min(x0, left - 4); x1 = Math.max(x1, left + len + 4); y0 = Math.min(y0, y - 14); y1 = Math.max(y1, y + 14);
+    }
+    const W = Math.max(x1 - x0, 260);
+    x0 -= (W - (x1 - x0)) / 2;                       // पतली आकृति (ऊँची मीनार) बहुत बड़ी न दिखे
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + [f(x0), f(y0), f(W), f(y1 - y0)].join(" ") + '" font-size="15" font-family="sans-serif"><rect x="' + f(x0) + '" y="' + f(y0) + '" width="' + f(W) + '" height="' + f(y1 - y0) + '" fill="#fff"/>' + body + "</svg>";
+  };
+  // एक-दूसरे पर चढ़े label थोड़ा खिसकाओ
+  function spread(body) {
+    const T = [...body.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)</g)].map(m => ({ i: m.index, raw: m[0], x: +m[1], y: +m[2], w: m[4].length * 8 + 4, more: m[3], t: m[4] }));
+    for (let round = 0; round < 12; round++) {
+      let moved = false;
+      for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) {
+        const p = T[a], q = T[b], dx = q.x - p.x, dy = q.y - p.y, ox = (p.w + q.w) / 2 - Math.abs(dx), oy = 16 - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        if (oy <= ox) { const d = (oy / 2 + 0.5) * (dy < 0 ? -1 : 1); p.y -= d; q.y += d; } else { const d = (ox / 2 + 0.5) * (dx < 0 ? -1 : 1); p.x -= d; q.x += d; }
+      }
+      if (!moved) break;
+    }
+    for (let k = T.length - 1; k >= 0; k--) { const t = T[k]; body = body.slice(0, t.i) + '<text x="' + f(t.x) + '" y="' + f(t.y) + '"' + t.more + ">" + t.t + "<" + body.slice(t.i + t.raw.length); }
+    return body;
+  }
   const f = v => Math.round(v * 10) / 10;
   const text = (x, y, t, more) => '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="middle" dominant-baseline="middle" stroke="#fff" stroke-width="4" paint-order="stroke" ' + (more || "") + ">" + esc(t) + "</text>";
   const line = (a, b, dash) => '<line x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '" stroke="#111" stroke-width="2"' + (dash ? ' stroke-dasharray="6 5"' : "") + "/>";
@@ -106,12 +131,24 @@
       }
       body += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="3"/>' + text(p[0] + 15 * Math.cos(best), p[1] + 15 * Math.sin(best), n, 'font-weight="bold"');
     }
-    return { svg: svg(f(W), f(H), body), errors };
+    return { svg: svg(f(W), f(H), spread(body)), errors };
   }
 
+  function table(s) {
+    const R = s.table || [];
+    if (!R.length || R.length > 25 || !R.every(r => Array.isArray(r) && r.length)) return { svg: "", errors: ["तालिका अधूरी है"] };
+    const cols = Math.max(...R.map(r => r.length));
+    const W = Array.from({ length: cols }, (_, c) => Math.max(50, ...R.map(r => String(r[c] === undefined ? "" : r[c]).length * 9 + 16)));
+    let b = "", y = 5;
+    R.forEach((r, i) => { let x = 5; W.forEach((w, c) => { b += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="28" fill="' + (i ? "#fff" : "#e0e7ff") + '" stroke="#111"/>' + text(x + w / 2, y + 14, r[c] === undefined ? "" : r[c]); x += w; }); y += 28; });
+    return { svg: svg(W.reduce((a, w) => a + w, 10), y + 5, b), errors: [] };
+  }
   function chart(s) {
-    const L = s.labels || [], V = s.values || [], colors = ["#4f46e5", "#f59e0b", "#10b981", "#ef4444", "#06b6d4", "#a855f7", "#84cc16", "#ec4899"];
-    if (!V.length || V.length !== L.length || !V.every(v => num(v) && v >= 0) || !V.some(v => v > 0)) return { svg: "", errors: ["chart के आँकड़े अधूरे हैं"] };
+    const L = s.labels || [], colors = ["#4f46e5", "#f59e0b", "#10b981", "#ef4444", "#06b6d4", "#a855f7", "#84cc16", "#ec4899"];
+    const S = Array.isArray(s.series) && s.series.length ? s.series.slice(0, 6) : [{ values: s.values }];
+    const good = S.every(x => x && Array.isArray(x.values) && x.values.length === L.length && x.values.every(num));
+    if (!L.length || !good || (s.chart === "pie" && (S.length > 1 || S[0].values.some(v => v < 0) || !S[0].values.some(v => v > 0)))) return { svg: "", errors: ["chart के आँकड़े अधूरे हैं"] };
+    const V = S[0].values;
     if (s.chart === "pie") {
       const total = V.reduce((a, v) => a + v, 0); let t = -Math.PI / 2, body = "";
       V.forEach((v, i) => {
@@ -122,16 +159,27 @@
       });
       return { svg: svg(500, Math.max(300, 40 + V.length * 26), body), errors: [] };
     }
-    const max = Math.max(...V), step = 320 / V.length, gap = s.chart === "hist" ? 0 : 0.15;
-    if (s.chart === "line") {
-      const p = V.map((v, i) => [40 + step * (i + 0.5), 250 - v / max * 200]);
-      let b = line([40, 250], [370, 250]) + line([40, 20], [40, 250]);
-      p.forEach((q, i) => { if (i) b += line(p[i - 1], q); b += '<circle cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="4" fill="#4f46e5"/>' + text(q[0], q[1] - 14, V[i]) + text(q[0], 268, L[i]); });
-      return { svg: svg(400, 290, b), errors: [] };
-    }
-    let body = line([40, 250], [370, 250]) + line([40, 20], [40, 250]);
-    V.forEach((v, i) => { const h = v / max * 200, x = 45 + i * step; body += '<rect x="' + f(x + step * gap) + '" y="' + f(250 - h) + '" width="' + f(step * (1 - 2 * gap)) + '" height="' + f(h) + '" fill="' + colors[0] + '" stroke="#fff"/>' + text(x + step / 2, 238 - h, v) + text(x + step / 2, 268, L[i]); });
-    return { svg: svg(400, 290, body), errors: [] };
+    const all = S.flatMap(x => x.values), hi = Math.max(0, ...all), lo = Math.min(0, ...all), span = hi - lo || 1;
+    const step = Math.max(320 / L.length, 34 * S.length), right = 45 + step * L.length, base = 20 + hi / span * 220, Y = v => base - v / span * 220;
+    const long = L.some(l => String(l).length * 8 > step - 4), gap = s.chart === "hist" ? 0 : 0.12, bw = step * (1 - 2 * gap) / S.length;
+    let b = line([40, base], [right, base]) + line([40, 10], [40, 245]);
+    S.forEach((set, k) => {
+      const col = colors[k % colors.length];
+      set.values.forEach((v, i) => {
+        const x = 45 + i * step;
+        if (s.chart === "line") {
+          const p = [x + step / 2, Y(v)];
+          if (i) b += line([x - step / 2, Y(set.values[i - 1])], p).replace('stroke="#111"', 'stroke="' + col + '"');
+          b += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="4" fill="' + col + '"/>' + text(p[0], p[1] - 14, v);
+        } else {
+          const bx = x + step * gap + k * bw;
+          b += '<rect x="' + f(bx) + '" y="' + f(Math.min(base, Y(v))) + '" width="' + f(bw) + '" height="' + f(Math.abs(Y(v) - base)) + '" fill="' + (v < 0 ? "#ef4444" : col) + '" stroke="#fff"/>' + text(bx + bw / 2, v < 0 ? Y(v) + 12 : Y(v) - 12, v);
+        }
+      });
+      if (set.name !== undefined) b += '<rect x="' + (50 + k * 90) + '" y="300" width="12" height="12" fill="' + col + '"/><text x="' + (68 + k * 90) + '" y="311">' + esc(set.name) + "</text>";
+    });
+    L.forEach((l, i) => { b += text(45 + i * step + step / 2, 262 + (long && i % 2 ? 18 : 0), l); });
+    return { svg: svg(right + 15, S.some(x => x.name !== undefined) ? 325 : 295, b), errors: [] };
   }
 
   function clock(s) {
@@ -220,17 +268,77 @@
     return { svg: svg(320, 310, b), errors: [] };
   }
 
-  const draw = s => { try { return !s || typeof s !== "object" ? { svg: "", errors: ["data नहीं"] } : s.chart ? chart(s) : s.clock ? clock(s) : s.venn ? venn(s) : s.alligation ? alligation(s) : s.seat ? seat(s) : s.family ? family(s) : s.solid ? solid(s) : geo(s); } catch (e) { return { svg: "", errors: ["data गलत है"] }; } };
+  // "40*sqrt(3)", "40√3", "120/3" जैसे हिसाब (eval के बिना); न समझे तो NaN
+  function calc(src) {
+    const t = String(src).replace(/\s+/g, "").replace(/Math\./g, "").match(/sqrt|√|\d*\.?\d+|[()+\-*\/×÷]/g);
+    if (!t || t.join("") !== String(src).replace(/\s+/g, "").replace(/Math\./g, "")) return NaN;
+    let i = 0;
+    const atom = () => { const c = t[i++]; if (c === "-") return -atom(); if (c === "+") return atom(); if (c === "(") { const v = sum(); i++; return v; } if (c === "sqrt" || c === "√") return Math.sqrt(atom()); return /\d/.test(c || "") ? +c : NaN; };
+    const prod = () => { let v = atom(); for (;;) { const c = t[i]; if (c === "*" || c === "×") { i++; v *= atom(); } else if (c === "/" || c === "÷") { i++; v /= atom(); } else if (c === "√" || c === "sqrt" || c === "(") v *= atom(); else return v; } };
+    const sum = () => { let v = prod(); while (t[i] === "+" || t[i] === "-") { const c = t[i++], r = prod(); v = c === "+" ? v + r : v - r; } return v; };
+    const v = sum();
+    return i === t.length ? v : NaN;
+  }
+  // comment, फ़ालतू comma और बिना उद्धरण का हिसाब ठीक करके JSON पढ़ो
+  function loose(src) {
+    let out = "", i = 0;
+    const n = src.length;
+    while (i < n) {
+      const c = src[i];
+      if (c === '"') { let j = i + 1; while (j < n && src[j] !== '"') j += src[j] === "\\" ? 2 : 1; out += src.slice(i, j + 1); i = j + 1; }
+      else if (c === "/" && src[i + 1] === "/") { while (i < n && src[i] !== "\n") i++; }
+      else if (c === "/" && src[i + 1] === "*") { const j = src.indexOf("*/", i + 2); i = j < 0 ? n : j + 2; }
+      else if (/[-+\d.(√sM]/.test(c)) { let j = i; while (j < n && /[-+*\/×÷\d.()√sqrtMah \t]/.test(src[j])) j++; const v = calc(src.slice(i, j)); out += Number.isFinite(v) ? String(v) : src.slice(i, j); i = j; }
+      else { out += c; i++; }
+    }
+    return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+  }
+  const KEEP = new Set(["label", "labels", "names", "n", "name", "clock", "table"]);
+  // "129" को 129, {x,y} को [x,y]
+  function tidy(v, key) {
+    if (KEEP.has(key)) return v;
+    if (typeof v === "string") { const x = /\d/.test(v) ? calc(v) : NaN; return Number.isFinite(x) ? x : v; }
+    if (Array.isArray(v)) return v.map(x => tidy(x, key));
+    if (v && typeof v === "object") {
+      if (key === "point" && num(tidy(v.x)) && num(tidy(v.y))) return [tidy(v.x), tidy(v.y)];
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "points" && x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([n, p]) => [n, tidy(p, "point")])) : tidy(x, k)]));
+    }
+    return v;
+  }
+  const draw = raw => {
+    try {
+      if (!raw || typeof raw !== "object") return { svg: "", errors: ["data पढ़ा नहीं गया"] };
+      const s = tidy(raw);
+      return s.table ? table(s) : s.chart ? chart(s) : s.clock ? clock(s) : s.venn ? venn(s) : s.alligation ? alligation(s) : s.seat ? seat(s) : s.family ? family(s) : s.solid ? solid(s) : geo(s);
+    } catch (e) { return { svg: "", errors: ["data गलत है"] }; }
+  };
+  // { से शुरू होने वाले object का अंत; उद्धरण के अंदर के कोष्ठक नहीं गिनते। न मिले तो -1
+  function close(t, j) {
+    for (let i = j, depth = 0, quote = false; i < t.length; i++) {
+      const c = t[i];
+      if (quote) { if (c === "\\") i++; else if (c === '"') quote = false; }
+      else if (c === '"') quote = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && !--depth) return i;
+    }
+    return -1;
+  }
   // जवाब से "FIG: {...}" निकालो (कई हो सकते हैं)
   function split(t) {
-    let text = String(t).replace(/```(?:json)?/g, ""), specs = [], i;
-    while ((i = text.search(/FIG\s*:\s*\{/)) >= 0) {
-      let j = text.indexOf("{", i), depth = 0, end = j;
-      for (; end < text.length; end++) { if (text[end] === "{") depth++; else if (text[end] === "}" && !--depth) break; }
-      try { specs.push(JSON.parse(text.slice(j, end + 1))); } catch (e) { specs.push(null); }
-      text = text.slice(0, i) + text.slice(end + 1);
+    let text = String(t).replace(/```(?:json|svg)?/g, "");
+    const specs = [], mark = /\**FIG\**\s*[:：]\**\s*(?=\{)|(^|\n)[ \t]*(?=\{\s*"(?:points|chart|solid|clock|venn|seat|family|alligation|table)")/;
+    let m;
+    while ((m = mark.exec(text))) {
+      const i = m.index, j = text.indexOf("{", i);
+      let end = close(text, j);
+      if (end < 0) {                                   // अधूरा data: सिर्फ़ उसकी lines हटाओ, बाकी जवाब रहे
+        const cut = text.slice(j).search(/\n\s*(📌|✅|❌|❓|उत्तर)/);
+        specs.push(null); text = text.slice(0, i) + (cut < 0 ? "" : text.slice(j + cut)); continue;
+      }
+      try { specs.push(loose(text.slice(j, end + 1))); } catch (e) { specs.push(null); }
+      text = text.slice(0, i) + (m[1] || "") + text.slice(end + 1);
     }
-    return { text: text.replace(/^[ \t]*चित्र[ \t]*[:：]?[ \t]*$/gm, "").replace(/\n{3,}/g, "\n\n").trim(), specs };
+    return { text: text.replace(/<svg[\s\S]*?<\/svg>/gi, "").replace(/^[ \t]*चित्र[ \t]*[:：]?[ \t]*$/gm, "").replace(/\n{3,}/g, "\n\n").trim(), specs };
   }
   root.mmFig = { draw, split };
 })(typeof window !== "undefined" ? window : globalThis);

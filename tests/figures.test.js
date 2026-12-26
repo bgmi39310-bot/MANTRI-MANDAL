@@ -35,3 +35,10 @@ test("chapter ki sharten aur naye chitra", () => {
   assert.equal(F.draw({ alligation: { cheap: 20, dear: 30, mean: 36 } }).errors.length, 1);
   assert.equal(F.draw({ solid: "cone", r: 7, h: 24, l: 30 }).errors.length, 1);
 });
+
+test("AI ka tedha-medha data bhi padha jata hai, uttar nahi kat-ta", () => {
+  for (const t of ['FIG: {"points":{"A":[0,0],"B":[40√3,0],"C":[0,120/3],},} ', '**FIG:** {"points":{"A":{"x":"0","y":0},"B":[40*sqrt(3),0] // aadhaar\n}}', '```json\n{"chart":"bar","labels":["a","b"],"values":[20,-10]}\n```', 'FIG: {"table":[["x"],["2020"]]}', 'FIG: {"chart":"line","labels":["a"],"series":[{"name":"p","values":[1]},{"name":"q","values":[2]}]}']) {
+    const r = F.split(t); assert.equal(r.specs.length, 1); assert.deepEqual(F.draw(r.specs[0]).errors, [], t);
+  }
+  assert.match(F.split('हल\nFIG: {"points":{"A":[0,0],\n📌 याद\nउत्तर: C').text, /उत्तर: C/);
+});

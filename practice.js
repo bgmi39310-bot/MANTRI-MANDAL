@@ -61,6 +61,7 @@
     'अर्धवृत्त या त्रिज्यखंड: circles में "from" और "to" (डिग्री, दाएँ से घड़ी की उलटी दिशा में)। छायांकित भाग: बहुभुज "fill":[["A","B","C","D"]], वृत्त "fill":"shade", बीच से कटा भाग "fill":"white"।',
     'DI: FIG: {"chart":"bar","labels":["2020","2021"],"values":[40,55]} ("bar", "line", "hist" या "pie", आँकड़े सवाल से हूबहू)',
     '3D: FIG: {"solid":"cylinder","r":7,"h":10} (cylinder, cone, sphere, hemisphere, cuboid, frustum, cone+hemisphere; cone में "l", cuboid में "l","b","h", frustum में "R","r","h")',
+    'तालिका: FIG: {"table":[["वर्ष","बिक्री"],["2020",40]]}  |  दो या ज़्यादा समूह वाला DI: "labels" के साथ "series":[{"name":"A","values":[3,4]}]। JSON में सिर्फ़ संख्याएँ लिखो, हिसाब या √ नहीं।',
     'घड़ी: FIG: {"clock":"3:40"}  |  वेन: FIG: {"venn":["चाय","कॉफ़ी"],"regions":{"A":10,"B":5,"AB":3,"none":2}} (3 समूह में C, AC, BC, ABC भी)'
   ].join("\n");
   const aiSys = (subject, chapter) => (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n📌") : AI_SYS) + (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") && root.mmRules ? "\n" + root.mmRules.rules(chapter) : "");
@@ -87,7 +88,7 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
-    const AIK = "mm-prac-ai7";
+    const AIK = "mm-prac-ai8";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
@@ -145,7 +146,7 @@
       busy[id] = true; draw();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const saved = fresh ? "" : await fromRepo("v5-" + id.toString(36)), sys = withTrick(aiSys(q[0], S.ch + " " + (q[5] || "")), trickOf());
+        const saved = fresh ? "" : await fromRepo("v6-" + id.toString(36)), sys = withTrick(aiSys(q[0], S.ch + " " + (q[5] || "")), trickOf());
         const call = t => q[4] ? root.mmNotes.askImages(sys, t, [q[4]], true) : root.ask(sys, t, true, true);
         let out = saved || await call(text);
         // चित्र का नाप गलत हो तो गलती बताकर एक बार दोबारा माँगो
@@ -156,7 +157,7 @@
         A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 12000);
         try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
-        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v5-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
+        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v6-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
       } catch (e) { busy[id] = e.message; }
       draw();
     }
