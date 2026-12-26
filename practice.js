@@ -54,8 +54,15 @@
   ].join("\n");
   // maths / reasoning में बाकी options समझाने की ज़रूरत नहीं, वह सिर्फ़ GK/GS में
   const DIAGRAM = [
-    "चित्र: अगर सवाल में आकृति, दूरी, ऊँचाई, कोण, दिशा, क्षेत्रफल, आयतन, निर्देशांक या बैठने का क्रम हो, तो हल के बाद और 📌 से पहले एक सही SVG चित्र भी दो। ज़रूरत न हो तो मत बनाओ।",
-    "SVG के नियम: सीधे <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"> से </svg> तक, बिना ``` के। सफ़ेद background, काली रेखाएँ, font-size 15। पहले हर बिंदु के निर्देशांक सवाल के माप और कोण से गिनो ताकि अनुपात सही रहे। हर दी हुई लंबाई, कोण और निकाला गया उत्तर label करो। label एक-दूसरे पर न चढ़ें और सब viewBox के अंदर रहें।"
+    "चित्र: अगर सवाल में आकृति, दूरी, ऊँचाई, कोण, दिशा, क्षेत्रफल, आयतन, निर्देशांक, आँकड़े (DI), वेन आरेख या बैठने का क्रम हो, तो हल के बाद और 📌 से पहले एक सही SVG चित्र भी दो। ज़रूरत न हो तो मत बनाओ।",
+    "SVG के नियम: सीधे <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"> से </svg> तक, बिना ``` के। सफ़ेद background, काली रेखाएँ, font-size 15। पहले हर बिंदु के निर्देशांक सवाल के माप और कोण से गिनो ताकि अनुपात सही रहे। हर दी हुई लंबाई, कोण और निकाला गया उत्तर label करो। label एक-दूसरे पर न चढ़ें और सब viewBox के अंदर रहें।",
+    "सबसे पहले SVG के अंदर <!-- --> comment में हर बिंदु के निर्देशांक का हिसाब लिखो, फिर रेखाएँ उन्हीं से खींचो। जाँचो: जिस रेखा पर θ कोण है उसकी ऊँचाई ÷ चौड़ाई = tan θ होनी चाहिए।",
+    "कोण का label और छोटा चाप उसी बिंदु पर लगाओ जहाँ से वह कोण नापा गया है। उन्नयन कोण देखने वाले बिंदु पर होता है, मीनार या चट्टान के पैर पर नहीं (वहाँ 90° है)।",
+    "त्रिभुज के केंद्र सही जगह रखो: अंतःकेंद्र अंदर; बाह्य कोणों के समद्विभाजक त्रिभुज के बाहर, सामने वाली भुजा के पार मिलते हैं। 'चित्र:' जैसा शीर्षक अलग से मत लिखो।",
+    "2D: सवाल की शर्तें आकृति में सच दिखें: बराबर भुजाएँ बराबर, समकोण पर निशान, स्पर्श रेखा वृत्त को सिर्फ़ एक बिंदु पर छुए और त्रिज्या से 90° बनाए, अंतर्वृत्त हर भुजा को छुए, परिवृत्त हर शीर्ष से गुज़रे, ऊँचाई आधार पर लंब हो, समांतर रेखाएँ समांतर हों।",
+    "3D: बेलन, शंकु, गोले के गोल किनारे ellipse से बनाओ; पीछे छिपी रेखाएँ बिंदीदार; त्रिज्या केंद्र से किनारे तक और ऊँचाई अक्ष पर दिखाओ, तिरछी ऊँचाई को ऊँचाई से अलग रखो; पिघलाने या काटने वाले सवाल में पहले और बाद की आकृति दोनों।",
+    "DI: सवाल की संख्याएँ हूबहू लो। bar की ऊँचाई मान के अनुपात में और अक्ष 0 से शुरू; pie का हर हिस्सा मान ÷ कुल × 360° का, और हिस्सों का जोड़ 360°; कोई आँकड़ा गढ़ो मत, सब label करो।",
+    "निर्देशांक और दिशा: ऊपर y बढ़े (SVG में y उल्टा होता है, ध्यान रखो), ऊपर उत्तर और दाएँ पूर्व। वेन: हर संख्या सही क्षेत्र में। बैठक: गोल घेरे में केंद्र की ओर मुँह हो तो हर व्यक्ति का दायाँ-बायाँ उसी हिसाब से। घड़ी: घंटे की सुई भी मिनट के अनुसार आगे खिसकी हो।"
   ].join("\n");
   const aiSys = subject => /math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n📌") : AI_SYS;
   // विद्यार्थी की अपनी trick हो तो पहले उसी से हल; न चले तभी AI का तरीका
@@ -70,7 +77,7 @@
   function splitSvg(t) {
     const svgs = [];
     const text = String(t).replace(/(?:```[a-z]*\s*)?(<svg[\s\S]*?<\/svg>)(?:\s*```)?/gi, (m, s) => { svgs.push(/\sxmlns=/.test(s) ? s : s.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"')); return ""; });
-    return { text: text.replace(/\n{3,}/g, "\n\n").trim(), svgs };
+    return { text: text.replace(/^[ \t]*चित्र[ \t]*[:：]?[ \t]*$/gm, "").replace(/\n{3,}/g, "\n\n").trim(), svgs };
   }
   function aiAnswer(text) {
     const m = [...String(text).matchAll(/उत्तर\s*[:：]\s*[*(\[]*\s*([ABCD])(?![A-Za-z])/g)].pop();
@@ -87,7 +94,7 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
-    const AIK = "mm-prac-ai3";
+    const AIK = "mm-prac-ai4";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
@@ -141,12 +148,12 @@
       busy[id] = true; draw();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const saved = fresh ? "" : await fromRepo(id.toString(36)), sys = withTrick(aiSys(q[0]), trickOf());
+        const saved = fresh ? "" : await fromRepo("v2-" + id.toString(36)), sys = withTrick(aiSys(q[0]), trickOf());
         const out = saved ? saved : q[4] ? await root.mmNotes.askImages(sys, text, [q[4]], true) : await root.ask(sys, text, true, true);
         A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 12000);
         try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
-        if (!saved && aiAnswer(A[id]) === q[3]) toRepo(id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
+        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v2-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
       } catch (e) { busy[id] = e.message; }
       draw();
     }
@@ -227,6 +234,7 @@
           if (!confirm(name + " phone से हटा दूँ?")) { b.disabled = false; return; }
           await root.mmBank.remove(f.exam); f.state = "new"; await load();
         });
+        b.style.cssText = "flex:0 0 auto;width:auto;margin:0;white-space:nowrap";
         row.append(b); w.append(row);
       }
       const rest = files.filter(f => f.state !== "have");
