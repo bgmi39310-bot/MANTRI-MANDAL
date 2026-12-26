@@ -52,6 +52,8 @@
     "markdown (* या #) मत लगाओ। जिस तथ्य पर पक्के न हो उसे साफ़ कहो, मनगढ़ंत मत लिखो।",
     "आख़िरी line ठीक ऐसे लिखो: उत्तर: A (या B, C, D)। कोई option सही न हो तो लिखो: उत्तर: कोई नहीं"
   ].join("\n");
+  // maths / reasoning में बाकी options समझाने की ज़रूरत नहीं, वह सिर्फ़ GK/GS में
+  const aiSys = subject => /math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "") : AI_SYS;
   function aiAnswer(text) {
     const m = [...String(text).matchAll(/उत्तर\s*[:：]\s*[*(\[]*\s*([ABCD])(?![A-Za-z])/g)].pop();
     return m ? "ABCD".indexOf(m[1]) : -1;
@@ -67,9 +69,24 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
-    const AIK = "mm-prac-ai2";
+    const AIK = "mm-prac-ai3";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
+    // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
+    let owner = "";
+    const aiPath = async id => { if (!owner) owner = (await root.ghApi("/user")).login; return "/repos/" + owner + "/mantri-questions/contents/ai/" + id.toString(36) + ".txt"; };
+    const b64 = t => btoa(Array.from(new TextEncoder().encode(t), c => String.fromCharCode(c)).join(""));
+    async function fromRepo(id) {
+      try { const d = await root.ghApi(await aiPath(id)); return new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\s/g, "")), c => c.charCodeAt(0))); }
+      catch (e) { return ""; }                          // nahi mila / internet ya token nahi
+    }
+    async function toRepo(id, text) {
+      try {
+        const url = await aiPath(id);
+        let sha; try { sha = (await root.ghApi(url)).sha; } catch (e) { /* nayi file */ }
+        await root.ghApi(url, { method: "PUT", body: JSON.stringify({ message: "AI hal", content: b64(text), sha }) });
+      } catch (e) { if (/40[34]/.test(e.message)) toast("हल repo में save नहीं हुआ: token को mantri-questions में लिखने की अनुमति दो"); }
+    }
     const list = () => { const m = index(banks, S.src)[S.sub]; return (m && m.get(S.ch)) || []; };
     const pk = () => (S.src || "*") + "|" + S.sub + "|" + S.ch;
     const big = (text, fn, cls) => { const b = btn(text, cls || "", fn); b.style.cssText = "display:block;width:100%;text-align:left;margin:6px 0;white-space:normal"; return b; };
@@ -90,7 +107,7 @@
         const i = aiAnswer(got);
         box2.append(h("div", { class: "js-card", style: "white-space:pre-wrap", text: "🤖 AI की समझ (गलती हो सकती है):\n" + got }));
         if (i !== q[3]) box2.append(h("p", { style: "font-weight:600", text: "⚠️ AI का जवाब " + (i < 0 ? "साफ़ नहीं है" : "ABCD"[i] + " है") + ", जबकि key में " + "ABCD"[q[3]] + " है। एक बार खुद जाँचो या sir से पूछो।" }));
-        box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id); }));
+        box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id, true); }));
       } else if (busy[id] === true) box2.append(h("p", { class: "hint", text: "🤖 AI हल कर रहा है…" }));
       else {
         if (busy[id]) box2.append(h("p", { class: "hint", text: "AI नहीं चला: " + busy[id] }));
@@ -98,14 +115,16 @@
       }
       return box2;
     }
-    async function ask2(q, id) {
+    async function ask2(q, id, fresh) {
       busy[id] = true; draw();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const out = q[4] ? await root.mmNotes.askImages(AI_SYS, text, [q[4]]) : await root.ask(AI_SYS, text, true, true);
+        const saved = fresh ? "" : await fromRepo(id);
+        const out = saved ? saved : q[4] ? await root.mmNotes.askImages(aiSys(q[0]), text, [q[4]], true) : await root.ask(aiSys(q[0]), text, true, true);
         A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 5000);
-        try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-200)))); } catch (e) { /* jagah nahi */ }
+        try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-500)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
+        if (!saved && aiAnswer(A[id]) === q[3]) toRepo(id, A[id]);   // key se na mile to pakka save nahi karte
       } catch (e) { busy[id] = e.message; }
       draw();
     }
@@ -123,7 +142,7 @@
         const b = big(mark + (o === "abcd"[i] ? "(" + o + ")" : "ABCD"[i] + ". " + o), () => { if (picked !== null) return; picked = i; const t = day(); t.n++; if (i === q[3]) t.ok++; save(); draw(); }, picked !== null && i === q[3] ? "main" : "");
         w.append(b);
       });
-      if (picked !== null && q[6]) w.append(/^data:image\/jpeg;base64,/.test(q[6])
+      if (picked !== null && q[6]) w.append(/^data:image\/(jpeg|webp);base64,/.test(q[6])
         ? h("div", { class: "js-card", style: "margin-top:8px" }, h("p", { text: "💡 Explain:" }), h("img", { src: q[6], alt: "explain", style: "display:block;width:100%;border-radius:8px;background:#fff" }))
         : h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
       if (picked !== null && !q[6]) w.append(explain(q));
@@ -135,21 +154,39 @@
       w.append(nav, h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:10px" }, num, btn("इस नंबर पर जाओ", "", () => { if (!num.value) return toast("पहले नंबर लिखो"); go(num.value); })));
       return w;
     }
+    let files = null;                                   // repo ki file list (khuli ho to)
     function cloud() {
-      const note = h("p", { class: "hint" });
-      const b = btn("☁️ GitHub से सवाल लाओ", "", async () => {
-        b.disabled = true; note.textContent = "ला रहा हूँ…";
-        try {
-          const me = await root.ghApi("/user");
-          const r = await root.mmBank.fromGithub(root.ghApi, me.login + "/mantri-questions", f => { note.textContent = "उतार रहा हूँ: " + f; });
-          toast(r.added.length ? r.added.map(a => a.exam + " (" + a.n + ")").join(", ") + " आ गए" : r.same ? "सब पहले से मौजूद हैं" : "repo में कोई bank file नहीं मिली");
-          await load();
-        } catch (e) {
-          b.disabled = false;
-          note.textContent = /404/.test(e.message) ? "mantri-questions repo नहीं दिखा। अपने GitHub token को इस private repo की अनुमति दो।" : /401/.test(e.message) ? "GitHub token डालो या नया बनाओ।" : "नहीं ला पाया: " + e.message;
-        }
+      const note = h("p", { class: "hint" }), w = h("div", {});
+      const repo = async () => (await root.ghApi("/user")).login + "/mantri-questions";
+      const fail = e => { note.textContent = /404/.test(e.message) ? "mantri-questions repo नहीं दिखा। अपने GitHub token को इस private repo की अनुमति दो।" : /401/.test(e.message) ? "GitHub token डालो या नया बनाओ।" : "नहीं हो पाया: " + e.message; };
+      const act = (b, fn) => async () => { b.disabled = true; try { await fn(); } catch (e) { b.disabled = false; fail(e); } };
+      const open = btn(files ? "✖️ List बंद करो" : "☁️ GitHub से सवाल लाओ / हटाओ", "", () => {});
+      open.onclick = act(open, async () => {
+        if (files) files = null; else { note.textContent = "list ला रहा हूँ…"; files = await root.mmBank.list(root.ghApi, await repo()); if (!files.length) toast("repo में कोई bank file नहीं मिली"); }
+        draw();
       });
-      return h("div", {}, b, note);
+      w.append(open, note);
+      if (!files) return w;
+      note.textContent = "जो download करोगे वह बिना internet चलेगा। हटाया हुआ बाद में फिर ला सकते हो।";
+      const get = async list => {
+        const r = await root.mmBank.fromGithub(root.ghApi, await repo(), f => { note.textContent = "उतार रहा हूँ: " + f; }, list);
+        toast(r.added.length + " file आ गईं" + (r.bad.length ? ", " + r.bad.length + " नहीं पढ़ी गईं" : ""));
+        files = await root.mmBank.list(root.ghApi, await repo()); await load();
+      };
+      for (const f of files) {
+        const name = f.path.replace(/\.json$/i, "").replace(/[-_]+/g, " "), mb = (f.size / 1048576).toFixed(1) + " MB";
+        const row = h("div", { style: "display:flex;gap:8px;align-items:center;margin:4px 0" }, h("span", { style: "flex:1", text: (f.state === "have" ? "✅ " : "") + name + " · " + mb }));
+        const b = btn(f.state === "have" ? "🗑️ हटाओ" : f.state === "update" ? "🔄 नया लाओ" : "⬇️ लाओ", "", () => {});
+        b.onclick = act(b, async () => {
+          if (f.state !== "have") return get([f]);
+          if (!confirm(name + " phone से हटा दूँ?")) { b.disabled = false; return; }
+          await root.mmBank.remove(f.exam); f.state = "new"; await load();
+        });
+        row.append(b); w.append(row);
+      }
+      const rest = files.filter(f => f.state !== "have");
+      if (rest.length) { const b = btn("⬇️ बाकी सब लाओ (" + (rest.reduce((a, f) => a + f.size, 0) / 1048576).toFixed(0) + " MB)", "", () => {}); b.onclick = act(b, () => get(rest)); w.append(b); }
+      return w;
     }
     // index() jo sawal dikhata hai unke alawa baaki (current, dohraye hue) phone se mitane ka button
     function cleanup() {

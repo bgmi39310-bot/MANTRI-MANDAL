@@ -22,7 +22,7 @@
   // purani bank mein kuch GK sawal "Reasoning" mein pade hain (jaise CPI ranking); calendar wale asli reasoning rehte hain
   const NEWS = /सूचकांक|रिपोर्ट|जारी|पुरस्कार|सम्मानित|मंत्री|आयोजित|सरकार|योजना|विश्व कप|चैंपियनशिप|लॉन्च/, CAL = /कैलेंडर|कौन-?सा दिन|सप्ताह|जन्म/;
   const isCurrent = q => { if (q[0] === "Maths") return false; const t = String(q[1]).replace(TAG, ""); return CUR.test(t) && (q[0] === "GK/GS" || (NEWS.test(t) && !CAL.test(t))); };
-  const isImg = v => typeof v === "string" && v.length < 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(v);
+  const isImg = v => typeof v === "string" && v.length < 200000 && /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(v);
   // ek sawal ki pehchan (dobara na aaye): chitra wale mein chitra se, baaki mein sawal + option se
   const key = q => hash(q[4] || q[1] + q[2].join("|"));
   function parse(text) {
@@ -42,21 +42,32 @@
     if (sha) b.sha = sha;
     await tx("readwrite", s => s.put(b)); cache = null; return { exam: b.exam, n: b.qs.length, had };
   }
-  // private repo ki saari bank file laata hai; jo pehle se wahi hai use dobara nahi utarta
-  async function fromGithub(api, repo, say) {
-    const t = await api("/repos/" + repo + "/git/trees/main?recursive=1");
-    const files = (t.tree || []).filter(f => f.type === "blob" && /\.json$/i.test(f.path));
+  // private repo ki bank files ki list (sirf naam aur size, download nahi); ai/ aur tools/ bank nahi hain
+  async function list(api, repo) {
+    const t = await api("/repos/" + repo + "/git/trees/main?recursive=1"), have = await all();
+    return (t.tree || []).filter(f => f.type === "blob" && /\.json$/i.test(f.path) && !/^(ai|tools)\//.test(f.path)).map(f => {
+      const path = f.path.slice(0, 80), old = have.find(b => b.sha === f.sha || b.file === path);
+      return { path: f.path, sha: f.sha, size: f.size || 0, exam: old ? old.exam : "", state: !old ? "new" : old.sha === f.sha ? "have" : "update" };
+    });
+  }
+  // ek bank file utaar kar phone mein rakho (bina internet bhi chalegi)
+  async function download(api, repo, f) {
+    const d = await api("/repos/" + repo + "/git/blobs/" + f.sha);
+    const text = new TextDecoder().decode(Uint8Array.from(atob(String(d.content || "").replace(/\s/g, "")), c => c.charCodeAt(0)));
+    return parse(text) ? add(text, f.path, f.sha) : null;
+  }
+  // jo pehle se wahi hai use dobara nahi utarta
+  async function fromGithub(api, repo, say, files) {
     const out = { added: [], same: 0, bad: [] };
-    for (const f of files) {
-      if ((await all()).some(b => b.sha === f.sha)) { out.same++; continue; }
+    for (const f of files || await list(api, repo)) {
+      if (f.state === "have") { out.same++; continue; }
       if (say) say(f.path);
-      const d = await api("/repos/" + repo + "/git/blobs/" + f.sha);
-      const text = new TextDecoder().decode(Uint8Array.from(atob(String(d.content || "").replace(/\s/g, "")), c => c.charCodeAt(0)));
-      if (!parse(text)) { out.bad.push(f.path); continue; }
-      out.added.push(await add(text, f.path, f.sha));
+      const r = await download(api, repo, f);
+      if (r) out.added.push(r); else out.bad.push(f.path);
     }
     return out;
   }
+  async function remove(exam) { await tx("readwrite", s => s.delete(exam)); cache = null; }
   // phone ke bank se wo sawal hamesha ke liye hatao jo keep mein nahi; sha rehta hai taaki dobara na utre
   const trim = (banks, keep) => banks.map(b => Object.assign({}, b, { qs: b.qs.filter(q => keep.has(q)) })).filter((b, i) => b.qs.length !== banks[i].qs.length);
   async function prune(keep) {
@@ -100,5 +111,5 @@
     const q = a.slice(1).map((x, i) => x / a[i]);
     return q.every(x => Number.isFinite(x) && Math.abs(x - q[0]) < 1e-9) ? a[a.length - 1] * q[0] : null;
   }
-  root.mmBank = { isCurrent, trim, prune, banks: all, subjKey, match, parse, add, fromGithub, clear, info, pick, choose, samples, markSeen, image, seriesNext };
+  root.mmBank = { isCurrent, trim, prune, banks: all, list, download, remove, subjKey, match, parse, add, fromGithub, clear, info, pick, choose, samples, markSeen, image, seriesNext };
 })(typeof window !== "undefined" ? window : globalThis);

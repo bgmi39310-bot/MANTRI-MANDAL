@@ -246,15 +246,15 @@
 
   // ---------- AI: sab screenshot ek hi call mein (Gemini)
   function keys(t) { try { return (JSON.parse(localStorage.getItem("mm-keys") || "{}")[t] || []).map(k => String(k || "").trim()).filter(Boolean); } catch (e) { return []; } }
-  async function askImages(system, text, imgs) {
+  async function askImages(system, text, imgs, plain) {   // plain: सादा लिखा जवाब, JSON नहीं
     const ks = keys("gemini"); if (!ks.length) throw new Error("Gemini key nahi mili. App ki Settings mein daalo.");
-    const parts = []; imgs.forEach((d, i) => { parts.push({ text: "Screenshot " + i + ":" }, { inline_data: { mime_type: "image/jpeg", data: String(d).replace(/^data:[^,]*,/, "") } }); }); parts.push({ text });
+    const parts = []; imgs.forEach((d, i) => { parts.push({ text: "Screenshot " + i + ":" }, { inline_data: { mime_type: (/^data:([^;,]+)/.exec(d) || [0, "image/jpeg"])[1], data: String(d).replace(/^data:[^,]*,/, "") } }); }); parts.push({ text });
     let last = "AI nahi chala";
     for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) for (const key of ks) for (const wait of [2000, 6000, 0]) {
       let r, d;
       try {
         const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
-        try { r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, signal: ctl.signal, body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json" } }) }); d = await r.json().catch(() => ({})); } finally { clearTimeout(t); }
+        try { r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, signal: ctl.signal, body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: plain ? {} : { responseMimeType: "application/json" } }) }); d = await r.json().catch(() => ({})); } finally { clearTimeout(t); }
       } catch (e) { last = e.name === "AbortError" ? "AI ko der lag gayi" : "Internet dikkat"; break; }
       const out = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
       if (r.ok && out) return out;
