@@ -67,11 +67,39 @@
       return { svg: svg(500, Math.max(300, 40 + V.length * 26), body), errors: [] };
     }
     const max = Math.max(...V), step = 320 / V.length;
+    if (s.chart === "line") {
+      const p = V.map((v, i) => [40 + step * (i + 0.5), 250 - v / max * 200]);
+      let b = line([40, 250], [370, 250]) + line([40, 20], [40, 250]);
+      p.forEach((q, i) => { if (i) b += line(p[i - 1], q); b += '<circle cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="4" fill="#4f46e5"/>' + text(q[0], q[1] - 14, V[i]) + text(q[0], 268, L[i]); });
+      return { svg: svg(400, 290, b), errors: [] };
+    }
     let body = line([40, 250], [370, 250]) + line([40, 20], [40, 250]);
     V.forEach((v, i) => { const h = v / max * 200, x = 45 + i * step; body += '<rect x="' + f(x + step * 0.15) + '" y="' + f(250 - h) + '" width="' + f(step * 0.7) + '" height="' + f(h) + '" fill="' + colors[0] + '"/>' + text(x + step / 2, 238 - h, v) + text(x + step / 2, 268, L[i]); });
     return { svg: svg(400, 290, body), errors: [] };
   }
 
+  function clock(s) {
+    const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(s.clock).trim());
+    if (!m || +m[1] > 23 || +m[2] > 59 || +(m[3] || 0) > 59) return { svg: "", errors: ["घड़ी का समय गलत है"] };
+    const min = +m[2] + (+m[3] || 0) / 60, hr = (+m[1] % 12) + min / 60, pt = (deg, r) => [160 + r * Math.sin(deg * Math.PI / 180), 160 - r * Math.cos(deg * Math.PI / 180)];
+    let b = '<circle cx="160" cy="160" r="130" fill="none" stroke="#111" stroke-width="3"/>';
+    for (let i = 1; i <= 12; i++) b += text(...pt(i * 30, 110), i);
+    b += line([160, 160], pt(hr * 30, 65)).replace('width="2"', 'width="6"') + line([160, 160], pt(min * 6, 98)).replace('width="2"', 'width="3"') + '<circle cx="160" cy="160" r="5"/>';
+    const a = Math.abs(hr * 30 - min * 6) % 360;
+    return { svg: svg(320, 340, b + text(160, 318, s.clock + "  ·  कोण " + Math.round(Math.min(a, 360 - a) * 100) / 100 + "°")), errors: [] };
+  }
+  // वेन: "sets":["चाय","कॉफ़ी"], "regions":{"A":10,"B":5,"AB":3,"none":2}
+  function venn(s) {
+    const S = s.venn || [], R = s.regions || {}, n = S.length;
+    if (n !== 2 && n !== 3) return { svg: "", errors: ["वेन में 2 या 3 समूह चाहिए"] };
+    const C = n === 2 ? [[140, 150], [240, 150]] : [[145, 130], [235, 130], [190, 205]], cols = ["#4f46e5", "#f59e0b", "#10b981"];
+    const spot = n === 2 ? { A: [105, 150], B: [275, 150], AB: [190, 150] } : { A: [110, 110], B: [270, 110], C: [190, 255], AB: [190, 100], AC: [140, 190], BC: [240, 190], ABC: [190, 155] };
+    let b = '<rect x="10" y="10" width="360" height="300" fill="none" stroke="#111"/>';
+    C.forEach((c, i) => { b += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="85" fill="' + cols[i] + '" fill-opacity="0.15" stroke="' + cols[i] + '" stroke-width="2"/>' + text(n === 3 && i === 2 ? 290 : c[0] + (i ? 45 : -45), n === 3 && i === 2 ? 260 : 35, S[i], 'font-weight="bold"'); });
+    for (const [k, p] of Object.entries(spot)) if (R[k] !== undefined) b += text(p[0], p[1], R[k]);
+    if (R.none !== undefined) b += text(50, 295, "बाहर: " + R.none);
+    return { svg: svg(380, 320, b), errors: [] };
+  }
   function solid(s) {
     const kind = s.solid, lab = (v, n) => n + (v === undefined ? "" : " = " + v);
     const el = (cy, rx, ry) => '<ellipse cx="160" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="#111" stroke-width="2"/>';
@@ -89,11 +117,16 @@
       F.forEach((p, i) => { b += line(p, F[(i + 1) % 4]); });
       b += line(F[0], o(F[0])) + line(F[1], o(F[1])) + line(F[2], o(F[2])) + line(o(F[0]), o(F[1])) + line(o(F[1]), o(F[2])) + line(F[3], o(F[3]), 1) + line(o(F[3]), o(F[0]), 1) + line(o(F[3]), o(F[2]), 1);
       b += text(140, 268, lab(s.l, "l")) + text(32, 190, lab(s.h, "h")) + text(272, 238, lab(s.b, "b"));
+    } else if (kind === "frustum") {
+      const big = 100, small = num(s.r) && num(s.R) && s.R > 0 ? Math.max(25, Math.min(85, 100 * s.r / s.R)) : 55;
+      b = el(90, small, small / 3) + half(250, big, big / 3) + line([160 - small, 90], [160 - big, 250]) + line([160 + small, 90], [160 + big, 250]) + line([160, 90], [160, 250], 1) + line([160, 90], [160 + small, 90], 1) + line([160, 250], [160 + big, 250], 1) + text(135, 170, lab(s.h, "h")) + text(160 + small / 2, 80 - small / 3, lab(s.r, "r")) + text(210, 238, lab(s.R, "R"));
+    } else if (kind === "cone+hemisphere") {
+      b = half(170, 80, 26) + line([80, 170], [160, 40]) + line([240, 170], [160, 40]) + '<path d="M80 170 A80 80 0 0 0 240 170" fill="none" stroke="#111" stroke-width="2"/>' + line([160, 40], [160, 170], 1) + line([160, 170], [240, 170], 1) + text(132, 115, lab(s.h, "h")) + text(200, 160, lab(s.r, "r"));
     } else return { svg: "", errors: ["यह आकृति नहीं बनती"] };
     return { svg: svg(320, 310, b), errors: [] };
   }
 
-  const draw = s => { try { return !s || typeof s !== "object" ? { svg: "", errors: ["data नहीं"] } : s.chart ? chart(s) : s.solid ? solid(s) : geo(s); } catch (e) { return { svg: "", errors: ["data गलत है"] }; } };
+  const draw = s => { try { return !s || typeof s !== "object" ? { svg: "", errors: ["data नहीं"] } : s.chart ? chart(s) : s.clock ? clock(s) : s.venn ? venn(s) : s.solid ? solid(s) : geo(s); } catch (e) { return { svg: "", errors: ["data गलत है"] }; } };
   // जवाब से "FIG: {...}" निकालो (कई हो सकते हैं)
   function split(t) {
     let text = String(t).replace(/```(?:json)?/g, ""), specs = [], i;

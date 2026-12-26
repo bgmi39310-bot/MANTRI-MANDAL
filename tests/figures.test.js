@@ -12,3 +12,10 @@ test("FIG line jawab se alag", () => {
   assert.match(F.draw(r.specs[0]).svg, /90°/);
 });
 test("thos aakritiyan", () => { for (const s of ["cylinder", "cone", "sphere", "hemisphere", "cuboid"]) assert.match(F.draw({ solid: s, r: 7, h: 10 }).svg, /<svg/); });
+
+test("ghadi, venn, line graph, chhinnak", () => {
+  assert.match(F.draw({ clock: "3:40" }).svg, /कोण 130°/);
+  assert.equal(F.draw({ clock: "3:75" }).errors.length, 1);
+  assert.match(F.draw({ venn: ["a", "b"], regions: { AB: 3 } }).svg, />3</);
+  for (const s of [{ chart: "line", labels: ["x", "y"], values: [1, 2] }, { solid: "frustum", R: 14, r: 7, h: 10 }, { solid: "cone+hemisphere", r: 7, h: 10 }]) assert.match(F.draw(s).svg, /<svg/);
+});

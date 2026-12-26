@@ -281,7 +281,7 @@ test("sir ki PDF seedhi file se: judti hai, wahi file dobara nahi, galat file ma
   localStorage.setItem("mm-din", JSON.stringify(base())); global.getKeys = () => ["k"];
   let gem = 0, body = null;
   global.fetch = async (url, o) => { gem++; body = JSON.parse(o.body);
-    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ date: "2026-12-19", style: "Revision", items: [{ c: "Revision", t: "WHO-IRCH", s: "Jaipur, 14-17 Sept; 2025 mein Ghaziabad" }] }) }] } }] }) }; };
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ date: new Date(Date.now() - 864e5).toLocaleDateString("en-CA"), style: "Revision", items: [{ c: "Revision", t: "WHO-IRCH", s: "Jaipur, 14-17 Sept; 2025 mein Ghaziabad" }] }) }] } }] }) }; };
   const file = { name: "ca.pdf", type: "application/pdf", size: 100, arrayBuffer: async () => new TextEncoder().encode("%PDF-1.4 hi").buffer };
   let r = await M.sirFile(file); assert.equal(r.added, 1); assert.equal(gem, 1);
   assert.equal(body.contents[0].parts[0].inline_data.mime_type, "application/pdf");
