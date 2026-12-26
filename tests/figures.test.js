@@ -19,3 +19,9 @@ test("ghadi, venn, line graph, chhinnak", () => {
   assert.match(F.draw({ venn: ["a", "b"], regions: { AB: 3 } }).svg, />3</);
   for (const s of [{ chart: "line", labels: ["x", "y"], values: [1, 2] }, { solid: "frustum", R: 14, r: 7, h: 10 }, { solid: "cone+hemisphere", r: 7, h: 10 }]) assert.match(F.draw(s).svg, /<svg/);
 });
+
+test("sharten jaanchi jaati hain: sparsh, vritt par bindu, samantar, barabar", () => {
+  const p = { O: [0, 0], A: [0, 5], B: [8, 5], C: [0, 9], D: [8, 9] };
+  assert.deepEqual(F.draw({ points: p, circles: [{ c: "O", r: 5, on: ["A"], touch: [["A", "B"]] }], parallel: [[["A", "B"], ["C", "D"]]], equal: [[["A", "B"], ["C", "D"]]] }).errors, []);
+  assert.equal(F.draw({ points: p, circles: [{ c: "O", r: 3, on: ["A"], touch: [["A", "B"]] }], perp: [[["A", "B"], ["C", "D"]]] }).errors.length, 3);
+});

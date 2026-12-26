@@ -1,6 +1,7 @@
 /* figures.js: AI सिर्फ़ नाप देता है (JSON), चित्र app खुद बनाता है और कोण/लंबाई जाँचता है।
    {"points":{"A":[0,0],..},"lines":[["A","B"],["A","C","dash"]],"circles":[{"c":"O","r":5}],
     "angles":[{"at":"A","from":"B","to":"C","deg":60}],"lengths":[{"a":"A","b":"B","len":120,"label":"120 m"}]}
+    "circles" में "from","to" (चाप), "fill", "on":["A"], "touch":[["A","B"]]; "fill":[[बहुभुज]], "parallel"/"equal":[[["A","B"],["C","D"]]], "perp":[[["A","D"],["B","C"]]], "mid":[["M","A","B"]]
    {"chart":"bar"|"pie","labels":[..],"values":[..]}
    {"solid":"cylinder"|"cone"|"sphere"|"hemisphere"|"cuboid","r":7,"h":10,"l":..,"b":..} */
 (function (root) {
@@ -16,6 +17,7 @@
     const P = s.points || {}, names = Object.keys(P), errors = [];
     if (names.length < 2 || !names.every(n => Array.isArray(P[n]) && num(P[n][0]) && num(P[n][1]))) return { svg: "", errors: ["points अधूरे हैं"] };
     const has = (...n) => n.every(x => P[x]), dist = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+    const cross = (a, b, c) => (P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[b][1] - P[a][1]) * (P[c][0] - P[a][0]);
     const circles = (s.circles || []).filter(c => has(c.c) && num(c.r) && c.r > 0);
     const xs = names.map(n => P[n][0]).concat(...circles.map(c => [P[c.c][0] - c.r, P[c.c][0] + c.r]));
     const ys = names.map(n => P[n][1]).concat(...circles.map(c => [P[c.c][1] - c.r, P[c.c][1] + c.r]));
@@ -24,19 +26,56 @@
     const W = (x1 - x0) * k + 80, H = (y1 - y0) * k + 80;
     const at = n => [40 + (P[n][0] - x0) * k, H - 40 - (P[n][1] - y0) * k];
     const mid = [names.reduce((a, n) => a + at(n)[0], 0) / names.length, names.reduce((a, n) => a + at(n)[1], 0) / names.length];
-    let body = "";
-    for (const c of circles) { const o = at(c.c); body += '<circle cx="' + f(o[0]) + '" cy="' + f(o[1]) + '" r="' + f(c.r * k) + '" fill="none" stroke="#111" stroke-width="2"/>'; }
+    let body = "", marks = "";
+    const P2 = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
+    // छायांकित भाग सबसे नीचे: बहुभुज, फिर वृत्त / त्रिज्यखंड ("fill":"shade" या "white")
+    const paint = v => v === "white" ? "#fff" : "#c7d2fe";
+    for (const poly of s.fill || []) if (Array.isArray(poly) && has(...poly)) body += '<polygon points="' + poly.map(n => at(n).map(f).join(",")).join(" ") + '" fill="#c7d2fe"/>';
+    for (const c of circles) {
+      const o = at(c.c), r = c.r * k, arc = num(c.from) && num(c.to), sweep = arc ? ((c.to - c.from) % 360 + 360) % 360 : 360;
+      const paintIt = c.fill ? paint(c.fill) : "none";
+      if (!arc) body += '<circle cx="' + f(o[0]) + '" cy="' + f(o[1]) + '" r="' + f(r) + '" fill="' + paintIt + '" stroke="#111" stroke-width="2"/>';
+      else {                                          // from से to तक घड़ी की उलटी दिशा में चाप
+        const p = P2(o[0], o[1], r, c.from).map(f), q = P2(o[0], o[1], r, c.to).map(f), path = " A" + f(r) + " " + f(r) + " 0 " + (sweep > 180 ? 1 : 0) + " 0 " + q;
+        if (c.fill) body += '<path d="M' + o.map(f) + " L" + p + path + 'Z" fill="' + paintIt + '"/>';
+        body += '<path d="M' + p + path + '" fill="none" stroke="#111" stroke-width="2"/>';
+      }
+      // शर्तें जाँचो: बिंदु वृत्त पर हों, रेखाएँ वृत्त को छुएँ
+      for (const n of c.on || []) if (has(n) && Math.abs(dist(c.c, n) - c.r) > 0.02 * c.r) errors.push("बिंदु " + n + " वृत्त " + c.c + " पर नहीं है");
+      for (const [a, b] of c.touch || []) if (has(a, b) && Math.abs(Math.abs(cross(a, b, c.c)) / (dist(a, b) || 1) - c.r) > 0.02 * c.r) errors.push("रेखा " + a + b + " वृत्त " + c.c + " को स्पर्श नहीं करती");
+    }
     for (const l of s.lines || []) if (Array.isArray(l) && has(l[0], l[1])) body += line(at(l[0]), at(l[1]), l[2] === "dash");
+    // समांतर, लंब, बराबर, मध्य-बिंदु: जाँच भी और निशान भी
+    const dir = ([a, b]) => Math.atan2(P[b][1] - P[a][1], P[b][0] - P[a][0]), ok = l => Array.isArray(l) && l.length === 2 && has(...l);
+    const tick = ([a, b], count, arrow) => {
+      const p = at(a), q = at(b), n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = [(q[0] - p[0]) / n, (q[1] - p[1]) / n], v = [-u[1], u[0]];
+      if (arrow && (u[0] < -0.001 || (Math.abs(u[0]) <= 0.001 && u[1] > 0))) { u[0] = -u[0]; u[1] = -u[1]; v[0] = -v[0]; v[1] = -v[1]; }
+      let out = "";
+      for (let i = 0; i < count; i++) {
+        const t = (arrow ? 0.66 : 0.5) * n + (i - (count - 1) / 2) * 6, m = [p[0] + (q[0] - p[0]) / n * t, p[1] + (q[1] - p[1]) / n * t];
+        out += arrow ? '<path d="M' + [m[0] - u[0] * 6 + v[0] * 5, m[1] - u[1] * 6 + v[1] * 5].map(f) + " L" + m.map(f) + " L" + [m[0] - u[0] * 6 - v[0] * 5, m[1] - u[1] * 6 - v[1] * 5].map(f) + '" fill="none" stroke="#111" stroke-width="1.5"/>'
+          : line([m[0] + v[0] * 6, m[1] + v[1] * 6], [m[0] - v[0] * 6, m[1] - v[1] * 6]);
+      }
+      return out;
+    };
+    (s.parallel || []).forEach((g, gi) => { const L = (g || []).filter(ok); L.forEach(l => { let d = Math.abs(dir(l) - dir(L[0])) % Math.PI; d = Math.min(d, Math.PI - d); if (d > 0.035) errors.push(l.join("") + " और " + L[0].join("") + " समांतर नहीं बने"); marks += tick(l, gi + 1, true); }); });
+    (s.equal || []).forEach((g, gi) => { const L = (g || []).filter(ok); L.forEach(l => { if (Math.abs(dist(...l) - dist(...L[0])) > 0.03 * dist(...L[0])) errors.push(l.join("") + " और " + L[0].join("") + " बराबर नहीं बने"); marks += tick(l, gi + 1); }); });
+    for (const g of s.perp || []) { const L = (g || []).filter(ok); if (L.length === 2 && Math.abs(Math.cos(dir(L[0]) - dir(L[1]))) > 0.035) errors.push(L[0].join("") + " और " + L[1].join("") + " लंब नहीं बने"); }
+    for (const [m, a, b] of s.mid || []) if (has(m, a, b) && Math.hypot(P[m][0] - (P[a][0] + P[b][0]) / 2, P[m][1] - (P[a][1] + P[b][1]) / 2) > 0.02 * dist(a, b)) errors.push(m + " " + a + b + " का मध्य-बिंदु नहीं बना");
+    body += marks;
+    const used = {};                                  // एक ही शीर्ष पर कई कोण: चाप अलग-अलग दूरी पर
     for (const a of s.angles || []) {
       if (!has(a.at, a.from, a.to) || !num(a.deg)) continue;
       const o = at(a.at), t1 = Math.atan2(at(a.from)[1] - o[1], at(a.from)[0] - o[0]), t2 = Math.atan2(at(a.to)[1] - o[1], at(a.to)[0] - o[0]);
       let d = t2 - t1; while (d > Math.PI) d -= 2 * Math.PI; while (d <= -Math.PI) d += 2 * Math.PI;
       const real = Math.abs(d) * 180 / Math.PI;
       if (Math.abs(real - a.deg) > 2 && Math.abs(360 - real - a.deg) > 2) errors.push("कोण " + a.from + a.at + a.to + " = " + a.deg + "° बताया, points से " + Math.round(real) + "° बनता है");
-      const r = 24, m = t1 + d / 2, p = t => [o[0] + r * Math.cos(t), o[1] + r * Math.sin(t)];
+      const r = 22 + 9 * (used[a.at] || 0), m = t1 + d / 2, p = t => [o[0] + r * Math.cos(t), o[1] + r * Math.sin(t)];
       if (Math.abs(a.deg - 90) < 0.5) { const u = [14 * Math.cos(t1), 14 * Math.sin(t1)], v = [14 * Math.cos(t2), 14 * Math.sin(t2)]; body += '<path d="M' + f(o[0] + u[0]) + " " + f(o[1] + u[1]) + "l" + f(v[0]) + " " + f(v[1]) + "l" + f(-u[0]) + " " + f(-u[1]) + '" fill="none" stroke="#c00"/>'; }
       else body += '<path d="M' + p(t1).map(f) + " A" + r + " " + r + " 0 0 " + (d > 0 ? 1 : 0) + " " + p(t2).map(f) + '" fill="none" stroke="#c00" stroke-width="1.5"/>';
-      body += text(o[0] + 42 * Math.cos(m), o[1] + 42 * Math.sin(m), a.label || a.deg + "°", 'fill="#c00"');
+      used[a.at] = (used[a.at] || 0) + 1;
+      const far = r + (real < 25 ? 46 : 18);
+      if (Math.abs(a.deg - 90) >= 0.5 || a.label) body += text(o[0] + far * Math.cos(m), o[1] + far * Math.sin(m), a.label || a.deg + "°", 'fill="#c00"');
     }
     for (const l of s.lengths || []) {
       if (!has(l.a, l.b)) continue;
@@ -47,8 +86,25 @@
     }
     for (const n of names) {
       if (n[0] === "_") continue;                     // "_" वाले बिंदु का नाम नहीं लिखते
-      const p = at(n), d = Math.hypot(p[0] - mid[0], p[1] - mid[1]) || 1;
-      body += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="3"/>' + text(p[0] + (p[0] - mid[0]) / d * 14, p[1] + (p[1] - mid[1]) / d * 14, n, 'font-weight="bold"');
+      const p = at(n), busy = [], ang = q => Math.atan2(q[1] - p[1], q[0] - p[0]);
+      // label वहाँ रखो जहाँ रेखाओं के बीच सबसे खुली जगह हो
+      for (const l of s.lines || []) {
+        if (!Array.isArray(l) || !has(l[0], l[1])) continue;
+        if (l[0] === n) busy.push(ang(at(l[1]))); else if (l[1] === n) busy.push(ang(at(l[0])));
+        else if (Math.abs(cross(l[0], l[1], n)) / (dist(l[0], l[1]) || 1) < 0.01 * dist(l[0], l[1]) && dist(l[0], n) + dist(n, l[1]) < 1.01 * dist(l[0], l[1])) busy.push(ang(at(l[0])), ang(at(l[1])));
+      }
+      for (const c of circles) if (c.c !== n && Math.abs(dist(c.c, n) - c.r) <= 0.02 * c.r) busy.push(ang(at(c.c)));
+      let best = Math.atan2(p[1] - mid[1], p[0] - mid[0]);
+      if (busy.length) {
+        const t = busy.map(x => (x + 2 * Math.PI) % (2 * Math.PI)).sort((x, y) => x - y), out = (best + 2 * Math.PI) % (2 * Math.PI);
+        let score = -1;
+        t.forEach((x, i) => {
+          const gap = (i + 1 < t.length ? t[i + 1] : t[0] + 2 * Math.PI) - x, m = x + gap / 2;
+          const sc = gap + 0.3 * Math.cos(m - out);
+          if (sc > score) { score = sc; best = m; }
+        });
+      }
+      body += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="3"/>' + text(p[0] + 15 * Math.cos(best), p[1] + 15 * Math.sin(best), n, 'font-weight="bold"');
     }
     return { svg: svg(f(W), f(H), body), errors };
   }

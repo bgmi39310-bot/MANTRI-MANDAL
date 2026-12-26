@@ -57,6 +57,8 @@
     "चित्र: अगर सवाल में आकृति, ऊँचाई-दूरी, कोण, क्षेत्रफल, आयतन, निर्देशांक, DI के आँकड़े, घड़ी, वेन आरेख या दिशा हो तो 📌 से पहले एक अलग line में चित्र का data दो। तुम चित्र मत बनाओ, app खुद बनाएगा। line 'FIG: ' से शुरू हो और उसके बाद सिर्फ़ सही JSON। ज़रूरत न हो तो मत दो।",
     'आकृति (2D, ऊँचाई-दूरी, दिशा, निर्देशांक): FIG: {"points":{"A":[0,0],"B":[129,0],"C":[0,74.5]},"lines":[["A","B"],["B","C"],["A","C"]],"circles":[],"angles":[{"at":"B","from":"A","to":"C","deg":30}],"lengths":[{"a":"A","b":"B","len":129,"label":"129 m"}]}',
     "points असली माप वाले निर्देशांक हैं (x दाएँ, y ऊपर), हल से निकालो, दशमलव में। हर दिया या निकला कोण angles में और लंबाई lengths में लिखो; app इन्हें points से जाँचता है। कोण उसी बिंदु (at) पर रखो जहाँ वह नापा गया है। अंतर्वृत्त/परिवृत्त के लिए circles में {\"c\":\"O\",\"r\":5}। छिपी या सहायक रेखा में तीसरा मान \"dash\"। बिना नाम वाले बिंदु का नाम _ से शुरू करो।",
+    'सवाल की हर शर्त data में लिखो, app उसी से जाँचता है: समांतर "parallel":[[["D","E"],["B","C"]]]; बराबर भुजाएँ "equal":[[["A","B"],["A","C"]]]; लंब "perp":[[["A","D"],["B","C"]]]; मध्य-बिंदु "mid":[["D","B","C"]]; वृत्त पर बिंदु "circles":[{"c":"O","r":5,"on":["A","B","C"]}]; स्पर्श रेखा या अंतर्वृत्त "touch":[["A","B"]]।',
+    'अर्धवृत्त या त्रिज्यखंड: circles में "from" और "to" (डिग्री, दाएँ से घड़ी की उलटी दिशा में)। छायांकित भाग: बहुभुज "fill":[["A","B","C","D"]], वृत्त "fill":"shade", बीच से कटा भाग "fill":"white"।',
     'DI: FIG: {"chart":"bar","labels":["2020","2021"],"values":[40,55]} ("bar", "line" या "pie", आँकड़े सवाल से हूबहू)',
     '3D: FIG: {"solid":"cylinder","r":7,"h":10} (cylinder, cone, sphere, hemisphere, cuboid, frustum, cone+hemisphere; cone में "l", cuboid में "l","b","h", frustum में "R","r","h")',
     'घड़ी: FIG: {"clock":"3:40"}  |  वेन: FIG: {"venn":["चाय","कॉफ़ी"],"regions":{"A":10,"B":5,"AB":3,"none":2}} (3 समूह में C, AC, BC, ABC भी)'
@@ -85,7 +87,7 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
-    const AIK = "mm-prac-ai5";
+    const AIK = "mm-prac-ai6";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
@@ -143,7 +145,7 @@
       busy[id] = true; draw();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const saved = fresh ? "" : await fromRepo("v3-" + id.toString(36)), sys = withTrick(aiSys(q[0]), trickOf());
+        const saved = fresh ? "" : await fromRepo("v4-" + id.toString(36)), sys = withTrick(aiSys(q[0]), trickOf());
         const call = t => q[4] ? root.mmNotes.askImages(sys, t, [q[4]], true) : root.ask(sys, t, true, true);
         let out = saved || await call(text);
         // चित्र का नाप गलत हो तो गलती बताकर एक बार दोबारा माँगो
@@ -154,7 +156,7 @@
         A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 12000);
         try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
-        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v3-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
+        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v4-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
       } catch (e) { busy[id] = e.message; }
       draw();
     }
