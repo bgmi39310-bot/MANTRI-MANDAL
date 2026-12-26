@@ -31,3 +31,9 @@ test("ranking: ek hi tareeke ke 2 sawal, alag tareeka bacha rehta hai", () => {
   assert.ok(B.isCurrent(q("2025 में जारी भ्रष्टाचार सूचकांक में भारत की रैंकिंग क्या है?")));
   assert.ok(!B.isCurrent(q("15 अगस्त 2020 को कौन-सा दिन था?")));
 });
+
+test("trim: sirf badle hue bank, aur sha bana rehta hai", () => {
+  const a = ["GK/GS", "a"], b = ["GK/GS", "b"], c = ["GK/GS", "c"];
+  const out = B.trim([{ exam: "x", sha: "1", qs: [a, b] }, { exam: "y", qs: [c] }], new Set([a, c]));
+  assert.deepEqual(out, [{ exam: "x", sha: "1", qs: [a] }]);
+});

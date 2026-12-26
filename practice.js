@@ -151,11 +151,22 @@
       });
       return h("div", {}, b, note);
     }
+    // index() jo sawal dikhata hai unke alawa baaki (current, dohraye hue) phone se mitane ka button
+    function cleanup() {
+      const keep = new Set(Object.values(index(banks)).flatMap(m => [...m.values()].flat()));
+      const n = banks.reduce((a, b) => a + b.qs.length, 0) - keep.size;
+      if (!n) return "";
+      return btn("🗑️ " + n + " बेकार सवाल (current और दोहराए हुए) हमेशा के लिए हटाओ", "", async () => {
+        if (!confirm(n + " सवाल phone से मिट जाएँगे। हटा दूँ?")) return;
+        try { await root.mmBank.prune(keep); toast(n + " सवाल हटा दिए"); await load(); }
+        catch (e) { toast("नहीं हटा पाया: " + e.message); }
+      });
+    }
     function draw() {
       body.replaceChildren();
       if (!banks.length) { body.append(h("p", { class: "hint", text: "अभी कोई सवाल नहीं हैं। \"Mera Din\" में पिछले साल वाली bank file डालो, या नीचे वाला button दबाओ।" }), cloud()); return; }
       body.append(sources());
-      if (!S.sub) body.append(cloud());
+      if (!S.sub) body.append(cloud(), cleanup());
       const all = index(banks, S.src);
       if (!S.sub || !all[S.sub]) {
         body.append(h("p", { text: "कौन सा subject?" }));

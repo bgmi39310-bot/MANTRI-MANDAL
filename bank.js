@@ -57,6 +57,13 @@
     }
     return out;
   }
+  // phone ke bank se wo sawal hamesha ke liye hatao jo keep mein nahi; sha rehta hai taaki dobara na utre
+  const trim = (banks, keep) => banks.map(b => Object.assign({}, b, { qs: b.qs.filter(q => keep.has(q)) })).filter((b, i) => b.qs.length !== banks[i].qs.length);
+  async function prune(keep) {
+    const changed = trim(await all(), keep);
+    for (const b of changed) await tx("readwrite", s => s.put(b));
+    cache = null;
+  }
   async function clear() { await tx("readwrite", s => s.clear()); cache = null; }
   const info = async () => (await all()).map(b => ({ exam: b.exam, n: b.qs.length, file: b.file || "" }));
   // jis exam ki taiyari hai uske paper pehle; naam na mile to sab
@@ -93,5 +100,5 @@
     const q = a.slice(1).map((x, i) => x / a[i]);
     return q.every(x => Number.isFinite(x) && Math.abs(x - q[0]) < 1e-9) ? a[a.length - 1] * q[0] : null;
   }
-  root.mmBank = { isCurrent, banks: all, subjKey, match, parse, add, fromGithub, clear, info, pick, choose, samples, markSeen, image, seriesNext };
+  root.mmBank = { isCurrent, trim, prune, banks: all, subjKey, match, parse, add, fromGithub, clear, info, pick, choose, samples, markSeen, image, seriesNext };
 })(typeof window !== "undefined" ? window : globalThis);
