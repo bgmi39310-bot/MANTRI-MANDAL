@@ -122,7 +122,7 @@
       });
       return { svg: svg(500, Math.max(300, 40 + V.length * 26), body), errors: [] };
     }
-    const max = Math.max(...V), step = 320 / V.length;
+    const max = Math.max(...V), step = 320 / V.length, gap = s.chart === "hist" ? 0 : 0.15;
     if (s.chart === "line") {
       const p = V.map((v, i) => [40 + step * (i + 0.5), 250 - v / max * 200]);
       let b = line([40, 250], [370, 250]) + line([40, 20], [40, 250]);
@@ -130,7 +130,7 @@
       return { svg: svg(400, 290, b), errors: [] };
     }
     let body = line([40, 250], [370, 250]) + line([40, 20], [40, 250]);
-    V.forEach((v, i) => { const h = v / max * 200, x = 45 + i * step; body += '<rect x="' + f(x + step * 0.15) + '" y="' + f(250 - h) + '" width="' + f(step * 0.7) + '" height="' + f(h) + '" fill="' + colors[0] + '"/>' + text(x + step / 2, 238 - h, v) + text(x + step / 2, 268, L[i]); });
+    V.forEach((v, i) => { const h = v / max * 200, x = 45 + i * step; body += '<rect x="' + f(x + step * gap) + '" y="' + f(250 - h) + '" width="' + f(step * (1 - 2 * gap)) + '" height="' + f(h) + '" fill="' + colors[0] + '" stroke="#fff"/>' + text(x + step / 2, 238 - h, v) + text(x + step / 2, 268, L[i]); });
     return { svg: svg(400, 290, body), errors: [] };
   }
 
@@ -156,8 +156,46 @@
     if (R.none !== undefined) b += text(50, 295, "बाहर: " + R.none);
     return { svg: svg(380, 320, b), errors: [] };
   }
+  // मिश्रण का क्रॉस
+  function alligation(s) {
+    const a = s.alligation || {}, { cheap: c, dear: d, mean: m } = a;
+    if (![c, d, m].every(num) || !(c < m && m < d)) return { svg: "", errors: ["औसत भाव दोनों भावों के बीच होना चाहिए"] };
+    const r = v => Math.round(v * 100) / 100;
+    return { svg: svg(360, 220, line([80, 50], [280, 170]) + line([280, 50], [80, 170]) + text(80, 30, "सस्ता " + c) + text(280, 30, "महँगा " + d) + text(180, 110, m, 'font-weight="bold" font-size="18"') + text(80, 195, r(d - m)) + text(280, 195, r(m - c)) + text(180, 195, ":")), errors: [] };
+  }
+  // बैठक: गोल घेरा या पंक्ति
+  function seat(s) {
+    const N = s.names || [], n = N.length, out = s.facing === "out";
+    if (n < 2 || n > 16) return { svg: "", errors: ["बैठने वालों के नाम अधूरे हैं"] };
+    const box = (x, y, t) => '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="18" fill="#eef" stroke="#111"/>' + text(x, y, t);
+    if (s.seat === "row") return { svg: svg(n * 60 + 20, 100, N.map((t, i) => box(40 + i * 60, 40, t)).join("") + text(n * 30 + 10, 85, s.facing === "south" ? "मुँह दक्षिण ↓" : "मुँह उत्तर ↑")), errors: [] };
+    let b = '<circle cx="160" cy="160" r="85" fill="none" stroke="#111"/>';
+    N.forEach((t, i) => { const a = i / n * 2 * Math.PI - Math.PI / 2; b += box(160 + 115 * Math.cos(a), 160 + 115 * Math.sin(a), t); });
+    return { svg: svg(320, 320, b + text(160, 160, out ? "मुँह बाहर" : "मुँह केंद्र की ओर")), errors: [] };
+  }
+  // रक्त संबंध का वृक्ष
+  function family(s) {
+    const P = s.family || [];
+    if (!P.length || !P.every(p => p && p.n && num(p.row) && num(p.col))) return { svg: "", errors: ["परिवार का data अधूरा है"] };
+    const by = new Map(P.map(p => [p.n, [60 + p.col * 100, 40 + p.row * 90]]));
+    if (by.size !== P.length) return { svg: "", errors: ["एक ही नाम दो बार"] };
+    let b = "";
+    for (const [x, y, kind] of s.links || []) {
+      const p = by.get(x), q = by.get(y); if (!p || !q) continue;
+      b += kind === "couple" ? line([p[0], p[1] - 3], [q[0], q[1] - 3]) + line([p[0], p[1] + 3], [q[0], q[1] + 3]) : line(p, q, kind === "sibling");
+    }
+    for (const p of P) {
+      const [x, y] = by.get(p.n);
+      b += p.g === "f" ? '<circle cx="' + x + '" cy="' + y + '" r="22" fill="#fce7f3" stroke="#111"/>' : '<rect x="' + (x - 22) + '" y="' + (y - 22) + '" width="44" height="44" rx="' + (p.g === "m" ? 0 : 12) + '" fill="' + (p.g === "m" ? "#dbeafe" : "#eee") + '" stroke="#111"/>';
+      b += text(x, y, p.n);
+    }
+    const W = Math.max(...P.map(p => p.col)) * 100 + 120, H = Math.max(...P.map(p => p.row)) * 90 + 110;
+    return { svg: svg(W, H, b + text(W / 2, H - 14, "▢ पुरुष   ◯ महिला")), errors: [] };
+  }
   function solid(s) {
     const kind = s.solid, lab = (v, n) => n + (v === undefined ? "" : " = " + v);
+    const slant = kind === "cone" ? [s.r, s.h] : kind === "frustum" ? [s.R - s.r, s.h] : null;
+    if (slant && slant.every(num) && num(s.l) && Math.abs(Math.hypot(...slant) - s.l) > 0.02 * s.l) return { svg: "", errors: ["तिरछी ऊँचाई l, r और h से मेल नहीं खाती"] };
     const el = (cy, rx, ry) => '<ellipse cx="160" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="#111" stroke-width="2"/>';
     const half = (cy, rx, ry) => '<path d="M' + (160 - rx) + " " + cy + " A" + rx + " " + ry + " 0 0 0 " + (160 + rx) + " " + cy + '" fill="none" stroke="#111" stroke-width="2"/><path d="M' + (160 - rx) + " " + cy + " A" + rx + " " + ry + " 0 0 1 " + (160 + rx) + " " + cy + '" fill="none" stroke="#111" stroke-dasharray="6 5"/>';
     const ratio = num(s.h) && num(s.r) && s.r > 0 && s.h > 0 ? Math.min(2.4, Math.max(0.4, s.h / s.r)) : 1.6;
@@ -182,7 +220,7 @@
     return { svg: svg(320, 310, b), errors: [] };
   }
 
-  const draw = s => { try { return !s || typeof s !== "object" ? { svg: "", errors: ["data नहीं"] } : s.chart ? chart(s) : s.clock ? clock(s) : s.venn ? venn(s) : s.solid ? solid(s) : geo(s); } catch (e) { return { svg: "", errors: ["data गलत है"] }; } };
+  const draw = s => { try { return !s || typeof s !== "object" ? { svg: "", errors: ["data नहीं"] } : s.chart ? chart(s) : s.clock ? clock(s) : s.venn ? venn(s) : s.alligation ? alligation(s) : s.seat ? seat(s) : s.family ? family(s) : s.solid ? solid(s) : geo(s); } catch (e) { return { svg: "", errors: ["data गलत है"] }; } };
   // जवाब से "FIG: {...}" निकालो (कई हो सकते हैं)
   function split(t) {
     let text = String(t).replace(/```(?:json)?/g, ""), specs = [], i;

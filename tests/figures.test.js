@@ -25,3 +25,13 @@ test("sharten jaanchi jaati hain: sparsh, vritt par bindu, samantar, barabar", (
   assert.deepEqual(F.draw({ points: p, circles: [{ c: "O", r: 5, on: ["A"], touch: [["A", "B"]] }], parallel: [[["A", "B"], ["C", "D"]]], equal: [[["A", "B"], ["C", "D"]]] }).errors, []);
   assert.equal(F.draw({ points: p, circles: [{ c: "O", r: 3, on: ["A"], touch: [["A", "B"]] }], perp: [[["A", "B"], ["C", "D"]]] }).errors.length, 3);
 });
+
+require("../chaprules.js");
+test("chapter ki sharten aur naye chitra", () => {
+  assert.match(globalThis.mmRules.rules("Height Distance"), /उन्नयन/);
+  assert.match(globalThis.mmRules.rules("कैलेंडर (Calendar)"), /400/);
+  assert.doesNotMatch(globalThis.mmRules.rules("Average"), /400/);
+  for (const s of [{ alligation: { cheap: 20, dear: 30, mean: 26 } }, { seat: "circle", names: ["A", "B", "C"] }, { seat: "row", names: ["A", "B"] }, { family: [{ n: "A", g: "m", row: 0, col: 0 }, { n: "B", row: 1, col: 0 }], links: [["A", "B", "child"]] }, { chart: "hist", labels: ["0-10"], values: [4] }]) assert.deepEqual(F.draw(s).errors, []);
+  assert.equal(F.draw({ alligation: { cheap: 20, dear: 30, mean: 36 } }).errors.length, 1);
+  assert.equal(F.draw({ solid: "cone", r: 7, h: 24, l: 30 }).errors.length, 1);
+});
