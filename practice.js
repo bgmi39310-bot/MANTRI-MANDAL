@@ -53,7 +53,17 @@
     "आख़िरी line ठीक ऐसे लिखो: उत्तर: A (या B, C, D)। कोई option सही न हो तो लिखो: उत्तर: कोई नहीं"
   ].join("\n");
   // maths / reasoning में बाकी options समझाने की ज़रूरत नहीं, वह सिर्फ़ GK/GS में
-  const aiSys = subject => /math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "") : AI_SYS;
+  const DIAGRAM = [
+    "चित्र: अगर सवाल में आकृति, दूरी, ऊँचाई, कोण, दिशा, क्षेत्रफल, आयतन, निर्देशांक या बैठने का क्रम हो, तो हल के बाद और 📌 से पहले एक सही SVG चित्र भी दो। ज़रूरत न हो तो मत बनाओ।",
+    "SVG के नियम: सीधे <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"> से </svg> तक, बिना ``` के। सफ़ेद background, काली रेखाएँ, font-size 15। पहले हर बिंदु के निर्देशांक सवाल के माप और कोण से गिनो ताकि अनुपात सही रहे। हर दी हुई लंबाई, कोण और निकाला गया उत्तर label करो। label एक-दूसरे पर न चढ़ें और सब viewBox के अंदर रहें।"
+  ].join("\n");
+  const aiSys = subject => /math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n📌") : AI_SYS;
+  // जवाब से चित्र अलग करो; SVG <img> में दिखता है इसलिए उसका कोई script नहीं चलता
+  function splitSvg(t) {
+    const svgs = [];
+    const text = String(t).replace(/(?:```[a-z]*\s*)?(<svg[\s\S]*?<\/svg>)(?:\s*```)?/gi, (m, s) => { svgs.push(/\sxmlns=/.test(s) ? s : s.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"')); return ""; });
+    return { text: text.replace(/\n{3,}/g, "\n\n").trim(), svgs };
+  }
   function aiAnswer(text) {
     const m = [...String(text).matchAll(/उत्तर\s*[:：]\s*[*(\[]*\s*([ABCD])(?![A-Za-z])/g)].pop();
     return m ? "ABCD".indexOf(m[1]) : -1;
@@ -105,7 +115,9 @@
       const box2 = h("div", { style: "margin-top:8px" }), got = A[id];
       if (got) {
         const i = aiAnswer(got);
-        box2.append(h("div", { class: "js-card", style: "white-space:pre-wrap", text: "🤖 AI की समझ (गलती हो सकती है):\n" + got }));
+        const parts = splitSvg(got);
+        box2.append(h("div", { class: "js-card", style: "white-space:pre-wrap", text: "🤖 AI की समझ (गलती हो सकती है):\n" + parts.text }));
+        for (const s of parts.svgs) box2.append(h("img", { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s), alt: "हल का चित्र", style: "display:block;width:100%;border-radius:8px;background:#fff;margin-top:8px" }));
         if (i !== q[3]) box2.append(h("p", { style: "font-weight:600", text: "⚠️ AI का जवाब " + (i < 0 ? "साफ़ नहीं है" : "ABCD"[i] + " है") + ", जबकि key में " + "ABCD"[q[3]] + " है। एक बार खुद जाँचो या sir से पूछो।" }));
         box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id, true); }));
       } else if (busy[id] === true) box2.append(h("p", { class: "hint", text: "🤖 AI हल कर रहा है…" }));
@@ -121,8 +133,8 @@
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
         const saved = fresh ? "" : await fromRepo(id);
         const out = saved ? saved : q[4] ? await root.mmNotes.askImages(aiSys(q[0]), text, [q[4]], true) : await root.ask(aiSys(q[0]), text, true, true);
-        A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 5000);
-        try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-500)))); } catch (e) { /* jagah nahi */ }
+        A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 12000);
+        try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
         if (!saved && aiAnswer(A[id]) === q[3]) toRepo(id, A[id]);   // key se na mile to pakka save nahi karte
       } catch (e) { busy[id] = e.message; }
@@ -226,5 +238,5 @@
     box.addEventListener("toggle", () => { if (box.open) load(); });
     return box;
   }
-  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, card };
+  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, splitSvg, card };
 })(typeof window !== "undefined" ? window : globalThis);

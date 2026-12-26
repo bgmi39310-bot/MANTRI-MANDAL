@@ -28,3 +28,10 @@ test("AI jawab: aakhri 'उत्तर:' wala option", () => {
   assert.equal(P.aiAnswer("step 1\nउत्तर: B\nफिर से\nउत्तर: (C) 63 लीटर"), 2);
   assert.equal(P.aiAnswer("उत्तर: कोई नहीं"), -1);
 });
+
+test("AI jawab se SVG chitra alag", () => {
+  const r = P.splitSvg("हल\n```svg\n<svg viewBox=\"0 0 4 3\"><line/></svg>\n```\nउत्तर: B");
+  assert.equal(r.svgs.length, 1);
+  assert.match(r.svgs[0], /xmlns=/);
+  assert.equal(r.text, "हल\n\nउत्तर: B");
+});
