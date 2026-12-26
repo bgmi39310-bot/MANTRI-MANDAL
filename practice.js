@@ -20,17 +20,38 @@
     for (const b of banks) {
       if (source && b.exam !== source) continue;
       for (const q of b.qs) {
+        if (root.mmBank && root.mmBank.isCurrent(q)) continue;
         const id = q[4] || q[1] + q[2].join("|"); if (seen.has(id)) continue; seen.add(id);
         const m = out[q[0]] || (out[q[0]] = new Map()), c = chapterOf(q);
         if (!m.has(c)) m.set(c, []); m.get(c).push(q);
       }
     }
+    for (const m of Object.values(out)) for (const [c, v] of m) if (/रैंक|rank/i.test(c)) m.set(c, thin(v));
     return out;
+  }
+  // ranking chapter: sirf sankhya/naam badle hue ek hi tareeke ke sawal; har tareeke ke 2 hi rakho
+  function thin(list, keep = 2) {
+    const groups = [];
+    return list.filter(q => {
+      const w = new Set(String(q[1]).replace(/\([^\n]*(RRB|RPF|SSC|Shift|CBT)[^\n]*$/, "").split(/[^A-Za-z\u0900-\u0963]+/).filter(x => x.length > 1));
+      const g = groups.find(o => { let n = 0; for (const x of w) if (o.w.has(x)) n++; return n / (w.size + o.w.size - n || 1) >= 0.6; });
+      if (!g) { groups.push({ w, n: 1 }); return true; }
+      return ++g.n <= keep;
+    });
   }
   const clamp = (n, total) => Math.min(Math.max(1, Math.floor(+n) || 1), total);
 
   // AI ko key wala jawab nahi batate: wo khud hal kare, phir milaan karein
-  const AI_SYS = "तुम competitive exam के शिक्षक हो। सवाल खुद हल करो। सरल हिंदी (देवनागरी) में छोटे-छोटे step में समझाओ, बिना markdown के। आख़िरी line ठीक ऐसे लिखो: उत्तर: A (या B, C, D)। कोई option सही न हो तो लिखो: उत्तर: कोई नहीं";
+  const AI_SYS = [
+    "तुम railway और police भर्ती परीक्षा के अनुभवी शिक्षक हो। सवाल खुद हल करो और कमज़ोर विद्यार्थी को सरल हिंदी (देवनागरी) में अच्छे से पढ़ाओ।",
+    "ठीक इसी क्रम और इन्हीं शीर्षकों में लिखो:",
+    "❓ सवाल को समझो: सवाल क्या पूछ रहा है, कठिन शब्दों का मतलब और उसके पीछे की बुनियादी बात, आसान उदाहरण के साथ।",
+    "✅ सही उत्तर क्यों: सही option क्या है और किस कारण से सही है। गणित या reasoning हो तो हर step पूरा हल करके दिखाओ।",
+    "❌ बाकी options: हर एक को अलग line में लो, वह क्या है और इस सवाल का उत्तर क्यों नहीं है।",
+    "📌 याद रखो: एक line की पक्की बात या trick।",
+    "markdown (* या #) मत लगाओ। जिस तथ्य पर पक्के न हो उसे साफ़ कहो, मनगढ़ंत मत लिखो।",
+    "आख़िरी line ठीक ऐसे लिखो: उत्तर: A (या B, C, D)। कोई option सही न हो तो लिखो: उत्तर: कोई नहीं"
+  ].join("\n");
   function aiAnswer(text) {
     const m = [...String(text).matchAll(/उत्तर\s*[:：]\s*[*(\[]*\s*([ABCD])(?![A-Za-z])/g)].pop();
     return m ? "ABCD".indexOf(m[1]) : -1;
@@ -46,7 +67,7 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
-    const AIK = "mm-prac-ai";
+    const AIK = "mm-prac-ai2";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
     const list = () => { const m = index(banks, S.src)[S.sub]; return (m && m.get(S.ch)) || []; };
@@ -81,8 +102,8 @@
       busy[id] = true; draw();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const out = q[4] ? await root.mmNotes.askImages(AI_SYS, text, [q[4]]) : await root.ask(AI_SYS, text, true);
-        A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 3000);
+        const out = q[4] ? await root.mmNotes.askImages(AI_SYS, text, [q[4]]) : await root.ask(AI_SYS, text, true, true);
+        A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 5000);
         try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-200)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
       } catch (e) { busy[id] = e.message; }
@@ -157,5 +178,5 @@
     box.addEventListener("toggle", () => { if (box.open) load(); });
     return box;
   }
-  root.mmPractice = { chapterOf, index, clamp, aiAnswer, card };
+  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, card };
 })(typeof window !== "undefined" ? window : globalThis);

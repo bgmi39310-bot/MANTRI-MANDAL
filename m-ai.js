@@ -360,11 +360,11 @@ function moveKey(type,key,toFront){
   store();renderKeyInputs();
 }
 
-async function ask(system,text,silent=false){
+async function ask(system,text,silent=false,best=false){
   // Model website khud chunti hai
   const hard=!silent&&($("big").checked||/chess|excel|game|3d|chatbot|tracker|database|supabase/i.test(task));
   const gem=["gemini-3.8-flash","gemini-3.5-flash-lite"];
-  if(!hard)gem.reverse();
+  if(!hard&&!best)gem.reverse();
   const plan=[
     ...gem.map(m=>["gemini",m]),
     ["glm","glm-4.5-flash","https://open.bigmodel.cn/api/paas/v4/chat/completions"],

@@ -16,6 +16,12 @@
     if (hit) return q => q[0] === s && hit[1].test(q[1]);
     return /static|mixed|सभी|general knowledge|^gk/i.test(topic) ? q => q[0] === s : null;
   }
+  // current affairs wale sawal (saal ke saath purane pad jaate hain): practice aur test dono se bahar
+  const TAG = /\([^()]*(?:\([^()]*\))?[^()]*(?:RRB|RPF|SSC|Shift|CBT)[^\n]*\)\s*$/;
+  const CUR = /(?<![\d.,])20(1[6-9]|2\d)(?!\d|,\d)|हाल ही|हालही|नवीनतम|(वर्तमान|मौजूदा) (प्रधान ?मंत्री|राष्ट्रपति|उप ?राष्ट्रपति|मुख्य ?मंत्री|राज्यपाल|अध्यक्ष|गवर्नर|मुख्य न्यायाधीश|महासचिव|सचिव)/;
+  // purani bank mein kuch GK sawal "Reasoning" mein pade hain (jaise CPI ranking); calendar wale asli reasoning rehte hain
+  const NEWS = /सूचकांक|रिपोर्ट|जारी|पुरस्कार|सम्मानित|मंत्री|आयोजित|सरकार|योजना|विश्व कप|चैंपियनशिप|लॉन्च/, CAL = /कैलेंडर|कौन-?सा दिन|सप्ताह|जन्म/;
+  const isCurrent = q => { if (q[0] === "Maths") return false; const t = String(q[1]).replace(TAG, ""); return CUR.test(t) && (q[0] === "GK/GS" || (NEWS.test(t) && !CAL.test(t))); };
   const isImg = v => typeof v === "string" && v.length < 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(v);
   // ek sawal ki pehchan (dobara na aaye): chitra wale mein chitra se, baaki mein sawal + option se
   const key = q => hash(q[4] || q[1] + q[2].join("|"));
@@ -58,7 +64,7 @@
     const bs = await all(), want = /group\s?d|level.?1/i.test(exam) ? /group\s?d/i : /ntpc/i.test(exam) ? /ntpc/i : null;
     const some = want ? bs.filter(b => want.test(b.exam)) : [];
     // jin file ke naam mein kisi exam ka naam nahi (jaise sir ki PDF), wo har exam mein shamil
-    return (some.length ? some.concat(bs.filter(b => !/group\s?d|level.?1|ntpc/i.test(b.exam))) : bs).flatMap(b => b.qs);
+    return (some.length ? some.concat(bs.filter(b => !/group\s?d|level.?1|ntpc/i.test(b.exam))) : bs).flatMap(b => b.qs).filter(q => !isCurrent(q));
   }
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const store = () => typeof localStorage !== "undefined" ? localStorage : null;
@@ -87,5 +93,5 @@
     const q = a.slice(1).map((x, i) => x / a[i]);
     return q.every(x => Number.isFinite(x) && Math.abs(x - q[0]) < 1e-9) ? a[a.length - 1] * q[0] : null;
   }
-  root.mmBank = { banks: all, subjKey, match, parse, add, fromGithub, clear, info, pick, choose, samples, markSeen, image, seriesNext };
+  root.mmBank = { isCurrent, banks: all, subjKey, match, parse, add, fromGithub, clear, info, pick, choose, samples, markSeen, image, seriesNext };
 })(typeof window !== "undefined" ? window : globalThis);
