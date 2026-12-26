@@ -54,15 +54,11 @@
   ].join("\n");
   // maths / reasoning में बाकी options समझाने की ज़रूरत नहीं, वह सिर्फ़ GK/GS में
   const DIAGRAM = [
-    "चित्र: अगर सवाल में आकृति, दूरी, ऊँचाई, कोण, दिशा, क्षेत्रफल, आयतन, निर्देशांक, आँकड़े (DI), वेन आरेख या बैठने का क्रम हो, तो हल के बाद और 📌 से पहले एक सही SVG चित्र भी दो। ज़रूरत न हो तो मत बनाओ।",
-    "SVG के नियम: सीधे <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"> से </svg> तक, बिना ``` के। सफ़ेद background, काली रेखाएँ, font-size 15। पहले हर बिंदु के निर्देशांक सवाल के माप और कोण से गिनो ताकि अनुपात सही रहे। हर दी हुई लंबाई, कोण और निकाला गया उत्तर label करो। label एक-दूसरे पर न चढ़ें और सब viewBox के अंदर रहें।",
-    "सबसे पहले SVG के अंदर <!-- --> comment में हर बिंदु के निर्देशांक का हिसाब लिखो, फिर रेखाएँ उन्हीं से खींचो। जाँचो: जिस रेखा पर θ कोण है उसकी ऊँचाई ÷ चौड़ाई = tan θ होनी चाहिए।",
-    "कोण का label और छोटा चाप उसी बिंदु पर लगाओ जहाँ से वह कोण नापा गया है। उन्नयन कोण देखने वाले बिंदु पर होता है, मीनार या चट्टान के पैर पर नहीं (वहाँ 90° है)।",
-    "त्रिभुज के केंद्र सही जगह रखो: अंतःकेंद्र अंदर; बाह्य कोणों के समद्विभाजक त्रिभुज के बाहर, सामने वाली भुजा के पार मिलते हैं। 'चित्र:' जैसा शीर्षक अलग से मत लिखो।",
-    "2D: सवाल की शर्तें आकृति में सच दिखें: बराबर भुजाएँ बराबर, समकोण पर निशान, स्पर्श रेखा वृत्त को सिर्फ़ एक बिंदु पर छुए और त्रिज्या से 90° बनाए, अंतर्वृत्त हर भुजा को छुए, परिवृत्त हर शीर्ष से गुज़रे, ऊँचाई आधार पर लंब हो, समांतर रेखाएँ समांतर हों।",
-    "3D: बेलन, शंकु, गोले के गोल किनारे ellipse से बनाओ; पीछे छिपी रेखाएँ बिंदीदार; त्रिज्या केंद्र से किनारे तक और ऊँचाई अक्ष पर दिखाओ, तिरछी ऊँचाई को ऊँचाई से अलग रखो; पिघलाने या काटने वाले सवाल में पहले और बाद की आकृति दोनों।",
-    "DI: सवाल की संख्याएँ हूबहू लो। bar की ऊँचाई मान के अनुपात में और अक्ष 0 से शुरू; pie का हर हिस्सा मान ÷ कुल × 360° का, और हिस्सों का जोड़ 360°; कोई आँकड़ा गढ़ो मत, सब label करो।",
-    "निर्देशांक और दिशा: ऊपर y बढ़े (SVG में y उल्टा होता है, ध्यान रखो), ऊपर उत्तर और दाएँ पूर्व। वेन: हर संख्या सही क्षेत्र में। बैठक: गोल घेरे में केंद्र की ओर मुँह हो तो हर व्यक्ति का दायाँ-बायाँ उसी हिसाब से। घड़ी: घंटे की सुई भी मिनट के अनुसार आगे खिसकी हो।"
+    "चित्र: अगर सवाल में आकृति, ऊँचाई-दूरी, कोण, क्षेत्रफल, आयतन, निर्देशांक, DI के आँकड़े या दिशा हो तो 📌 से पहले एक अलग line में चित्र का data दो। तुम चित्र मत बनाओ, app खुद बनाएगा। line 'FIG: ' से शुरू हो और उसके बाद सिर्फ़ सही JSON। ज़रूरत न हो तो मत दो।",
+    'आकृति (2D, ऊँचाई-दूरी, दिशा, निर्देशांक): FIG: {"points":{"A":[0,0],"B":[129,0],"C":[0,74.5]},"lines":[["A","B"],["B","C"],["A","C"]],"circles":[],"angles":[{"at":"B","from":"A","to":"C","deg":30}],"lengths":[{"a":"A","b":"B","len":129,"label":"129 m"}]}',
+    "points असली माप वाले निर्देशांक हैं (x दाएँ, y ऊपर), हल से निकालो, दशमलव में। हर दिया या निकला कोण angles में और लंबाई lengths में लिखो; app इन्हें points से जाँचता है। कोण उसी बिंदु (at) पर रखो जहाँ वह नापा गया है। अंतर्वृत्त/परिवृत्त के लिए circles में {\"c\":\"O\",\"r\":5}। छिपी या सहायक रेखा में तीसरा मान \"dash\"। बिना नाम वाले बिंदु का नाम _ से शुरू करो।",
+    'DI: FIG: {"chart":"bar","labels":["2020","2021"],"values":[40,55]} ("bar" या "pie", आँकड़े सवाल से हूबहू)',
+    '3D: FIG: {"solid":"cylinder","r":7,"h":10} (cylinder, cone, sphere, hemisphere, cuboid; cone में "l", cuboid में "l","b","h")'
   ].join("\n");
   const aiSys = subject => /math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n📌") : AI_SYS;
   // विद्यार्थी की अपनी trick हो तो पहले उसी से हल; न चले तभी AI का तरीका
@@ -72,12 +68,6 @@
     const out = Object.assign({}, local);
     for (const [k, v] of Object.entries(repo)) if (!(k in out) || v !== seen[k]) out[k] = v;
     return out;
-  }
-  // जवाब से चित्र अलग करो; SVG <img> में दिखता है इसलिए उसका कोई script नहीं चलता
-  function splitSvg(t) {
-    const svgs = [];
-    const text = String(t).replace(/(?:```[a-z]*\s*)?(<svg[\s\S]*?<\/svg>)(?:\s*```)?/gi, (m, s) => { svgs.push(/\sxmlns=/.test(s) ? s : s.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"')); return ""; });
-    return { text: text.replace(/^[ \t]*चित्र[ \t]*[:：]?[ \t]*$/gm, "").replace(/\n{3,}/g, "\n\n").trim(), svgs };
   }
   function aiAnswer(text) {
     const m = [...String(text).matchAll(/उत्तर\s*[:：]\s*[*(\[]*\s*([ABCD])(?![A-Za-z])/g)].pop();
@@ -94,7 +84,7 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
-    const AIK = "mm-prac-ai4";
+    const AIK = "mm-prac-ai5";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
@@ -132,9 +122,13 @@
       const box2 = h("div", { style: "margin-top:8px" }), got = A[id];
       if (got) {
         const i = aiAnswer(got);
-        const parts = splitSvg(got);
+        const parts = root.mmFig.split(got);
         box2.append(h("div", { class: "js-card", style: "white-space:pre-wrap", text: "🤖 AI की समझ (गलती हो सकती है):\n" + parts.text }));
-        for (const s of parts.svgs) box2.append(h("img", { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s), alt: "हल का चित्र", style: "display:block;width:100%;border-radius:8px;background:#fff;margin-top:8px" }));
+        for (const spec of parts.specs) {
+          const d = root.mmFig.draw(spec);
+          if (d.svg && !d.errors.length) box2.append(h("img", { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(d.svg), alt: "हल का चित्र", style: "display:block;width:100%;border-radius:8px;background:#fff;margin-top:8px" }));
+          else box2.append(h("p", { class: "hint", text: "चित्र का नाप जाँच में गलत निकला, इसलिए नहीं दिखाया (" + d.errors[0] + ")। \"दोबारा पूछो\" दबाओ।" }));
+        }
         if (i !== q[3]) box2.append(h("p", { style: "font-weight:600", text: "⚠️ AI का जवाब " + (i < 0 ? "साफ़ नहीं है" : "ABCD"[i] + " है") + ", जबकि key में " + "ABCD"[q[3]] + " है। एक बार खुद जाँचो या sir से पूछो।" }));
         box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id, true); }));
       } else if (busy[id] === true) box2.append(h("p", { class: "hint", text: "🤖 AI हल कर रहा है…" }));
@@ -148,12 +142,18 @@
       busy[id] = true; draw();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const saved = fresh ? "" : await fromRepo("v2-" + id.toString(36)), sys = withTrick(aiSys(q[0]), trickOf());
-        const out = saved ? saved : q[4] ? await root.mmNotes.askImages(sys, text, [q[4]], true) : await root.ask(sys, text, true, true);
+        const saved = fresh ? "" : await fromRepo("v3-" + id.toString(36)), sys = withTrick(aiSys(q[0]), trickOf());
+        const call = t => q[4] ? root.mmNotes.askImages(sys, t, [q[4]], true) : root.ask(sys, t, true, true);
+        let out = saved || await call(text);
+        // चित्र का नाप गलत हो तो गलती बताकर एक बार दोबारा माँगो
+        const wrong = o => root.mmFig.split(o).specs.flatMap(x => root.mmFig.draw(x).errors);
+        if (!saved && wrong(out).length) {
+          try { const again = await call(text + "\n\nपिछली बार चित्र के data में ये गलतियाँ थीं, points दोबारा ठीक से निकालो: " + wrong(out).join("; ")); if (wrong(again).length < wrong(out).length) out = again; } catch (e) { /* पहला जवाब ही रहे */ }
+        }
         A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 12000);
         try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ }
         delete busy[id];
-        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v2-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
+        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v3-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
       } catch (e) { busy[id] = e.message; }
       draw();
     }
@@ -279,5 +279,5 @@
     box.addEventListener("toggle", () => { if (box.open) load(); });
     return box;
   }
-  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, splitSvg, withTrick, mergeTricks, card };
+  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, withTrick, mergeTricks, card };
 })(typeof window !== "undefined" ? window : globalThis);

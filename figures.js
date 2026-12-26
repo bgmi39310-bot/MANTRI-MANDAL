@@ -1,0 +1,109 @@
+/* figures.js: AI सिर्फ़ नाप देता है (JSON), चित्र app खुद बनाता है और कोण/लंबाई जाँचता है।
+   {"points":{"A":[0,0],..},"lines":[["A","B"],["A","C","dash"]],"circles":[{"c":"O","r":5}],
+    "angles":[{"at":"A","from":"B","to":"C","deg":60}],"lengths":[{"a":"A","b":"B","len":120,"label":"120 m"}]}
+   {"chart":"bar"|"pie","labels":[..],"values":[..]}
+   {"solid":"cylinder"|"cone"|"sphere"|"hemisphere"|"cuboid","r":7,"h":10,"l":..,"b":..} */
+(function (root) {
+  "use strict";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const num = v => typeof v === "number" && Number.isFinite(v);
+  const svg = (w, h, body) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + " " + h + '" font-size="15" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>' + body + "</svg>";
+  const f = v => Math.round(v * 10) / 10;
+  const text = (x, y, t, more) => '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="middle" dominant-baseline="middle" stroke="#fff" stroke-width="4" paint-order="stroke" ' + (more || "") + ">" + esc(t) + "</text>";
+  const line = (a, b, dash) => '<line x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '" stroke="#111" stroke-width="2"' + (dash ? ' stroke-dasharray="6 5"' : "") + "/>";
+
+  function geo(s) {
+    const P = s.points || {}, names = Object.keys(P), errors = [];
+    if (names.length < 2 || !names.every(n => Array.isArray(P[n]) && num(P[n][0]) && num(P[n][1]))) return { svg: "", errors: ["points अधूरे हैं"] };
+    const has = (...n) => n.every(x => P[x]), dist = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+    const circles = (s.circles || []).filter(c => has(c.c) && num(c.r) && c.r > 0);
+    const xs = names.map(n => P[n][0]).concat(...circles.map(c => [P[c.c][0] - c.r, P[c.c][0] + c.r]));
+    const ys = names.map(n => P[n][1]).concat(...circles.map(c => [P[c.c][1] - c.r, P[c.c][1] + c.r]));
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const k = Math.min(320 / ((x1 - x0) || 1), 240 / ((y1 - y0) || 1));
+    const W = (x1 - x0) * k + 80, H = (y1 - y0) * k + 80;
+    const at = n => [40 + (P[n][0] - x0) * k, H - 40 - (P[n][1] - y0) * k];
+    const mid = [names.reduce((a, n) => a + at(n)[0], 0) / names.length, names.reduce((a, n) => a + at(n)[1], 0) / names.length];
+    let body = "";
+    for (const c of circles) { const o = at(c.c); body += '<circle cx="' + f(o[0]) + '" cy="' + f(o[1]) + '" r="' + f(c.r * k) + '" fill="none" stroke="#111" stroke-width="2"/>'; }
+    for (const l of s.lines || []) if (Array.isArray(l) && has(l[0], l[1])) body += line(at(l[0]), at(l[1]), l[2] === "dash");
+    for (const a of s.angles || []) {
+      if (!has(a.at, a.from, a.to) || !num(a.deg)) continue;
+      const o = at(a.at), t1 = Math.atan2(at(a.from)[1] - o[1], at(a.from)[0] - o[0]), t2 = Math.atan2(at(a.to)[1] - o[1], at(a.to)[0] - o[0]);
+      let d = t2 - t1; while (d > Math.PI) d -= 2 * Math.PI; while (d <= -Math.PI) d += 2 * Math.PI;
+      const real = Math.abs(d) * 180 / Math.PI;
+      if (Math.abs(real - a.deg) > 2 && Math.abs(360 - real - a.deg) > 2) errors.push("कोण " + a.from + a.at + a.to + " = " + a.deg + "° बताया, points से " + Math.round(real) + "° बनता है");
+      const r = 24, m = t1 + d / 2, p = t => [o[0] + r * Math.cos(t), o[1] + r * Math.sin(t)];
+      if (Math.abs(a.deg - 90) < 0.5) { const u = [14 * Math.cos(t1), 14 * Math.sin(t1)], v = [14 * Math.cos(t2), 14 * Math.sin(t2)]; body += '<path d="M' + f(o[0] + u[0]) + " " + f(o[1] + u[1]) + "l" + f(v[0]) + " " + f(v[1]) + "l" + f(-u[0]) + " " + f(-u[1]) + '" fill="none" stroke="#c00"/>'; }
+      else body += '<path d="M' + p(t1).map(f) + " A" + r + " " + r + " 0 0 " + (d > 0 ? 1 : 0) + " " + p(t2).map(f) + '" fill="none" stroke="#c00" stroke-width="1.5"/>';
+      body += text(o[0] + 42 * Math.cos(m), o[1] + 42 * Math.sin(m), a.label || a.deg + "°", 'fill="#c00"');
+    }
+    for (const l of s.lengths || []) {
+      if (!has(l.a, l.b)) continue;
+      const p = at(l.a), q = at(l.b), c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      let u = [-(q[1] - p[1]) / n, (q[0] - p[0]) / n]; if ((c[0] - mid[0]) * u[0] + (c[1] - mid[1]) * u[1] < 0) u = [-u[0], -u[1]];
+      if (num(l.len) && Math.abs(dist(l.a, l.b) - l.len) > 0.03 * l.len + 0.05) errors.push("लंबाई " + l.a + l.b + " = " + l.len + " बताई, points से " + f(dist(l.a, l.b)) + " बनती है");
+      body += text(c[0] + u[0] * 18, c[1] + u[1] * 14, l.label || l.len, 'fill="#04c"');
+    }
+    for (const n of names) {
+      if (n[0] === "_") continue;                     // "_" वाले बिंदु का नाम नहीं लिखते
+      const p = at(n), d = Math.hypot(p[0] - mid[0], p[1] - mid[1]) || 1;
+      body += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="3"/>' + text(p[0] + (p[0] - mid[0]) / d * 14, p[1] + (p[1] - mid[1]) / d * 14, n, 'font-weight="bold"');
+    }
+    return { svg: svg(f(W), f(H), body), errors };
+  }
+
+  function chart(s) {
+    const L = s.labels || [], V = s.values || [], colors = ["#4f46e5", "#f59e0b", "#10b981", "#ef4444", "#06b6d4", "#a855f7", "#84cc16", "#ec4899"];
+    if (!V.length || V.length !== L.length || !V.every(v => num(v) && v >= 0) || !V.some(v => v > 0)) return { svg: "", errors: ["chart के आँकड़े अधूरे हैं"] };
+    if (s.chart === "pie") {
+      const total = V.reduce((a, v) => a + v, 0); let t = -Math.PI / 2, body = "";
+      V.forEach((v, i) => {
+        const d = v / total * 2 * Math.PI, p = a => f(150 + 120 * Math.cos(a)) + " " + f(150 + 120 * Math.sin(a)), c = colors[i % colors.length];
+        body += v === total ? '<circle cx="150" cy="150" r="120" fill="' + c + '"/>' : '<path d="M150 150 L' + p(t) + " A120 120 0 " + (d > Math.PI ? 1 : 0) + " 1 " + p(t + d) + ' Z" fill="' + c + '" stroke="#fff"/>';
+        body += '<rect x="290" y="' + (20 + i * 26) + '" width="14" height="14" fill="' + c + '"/><text x="310" y="' + (32 + i * 26) + '">' + esc(L[i] + ": " + v + " (" + f(v / total * 360) + "°)") + "</text>";
+        t += d;
+      });
+      return { svg: svg(500, Math.max(300, 40 + V.length * 26), body), errors: [] };
+    }
+    const max = Math.max(...V), step = 320 / V.length;
+    let body = line([40, 250], [370, 250]) + line([40, 20], [40, 250]);
+    V.forEach((v, i) => { const h = v / max * 200, x = 45 + i * step; body += '<rect x="' + f(x + step * 0.15) + '" y="' + f(250 - h) + '" width="' + f(step * 0.7) + '" height="' + f(h) + '" fill="' + colors[0] + '"/>' + text(x + step / 2, 238 - h, v) + text(x + step / 2, 268, L[i]); });
+    return { svg: svg(400, 290, body), errors: [] };
+  }
+
+  function solid(s) {
+    const kind = s.solid, lab = (v, n) => n + (v === undefined ? "" : " = " + v);
+    const el = (cy, rx, ry) => '<ellipse cx="160" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="#111" stroke-width="2"/>';
+    const half = (cy, rx, ry) => '<path d="M' + (160 - rx) + " " + cy + " A" + rx + " " + ry + " 0 0 0 " + (160 + rx) + " " + cy + '" fill="none" stroke="#111" stroke-width="2"/><path d="M' + (160 - rx) + " " + cy + " A" + rx + " " + ry + " 0 0 1 " + (160 + rx) + " " + cy + '" fill="none" stroke="#111" stroke-dasharray="6 5"/>';
+    const ratio = num(s.h) && num(s.r) && s.r > 0 && s.h > 0 ? Math.min(2.4, Math.max(0.4, s.h / s.r)) : 1.6;
+    const R = Math.min(90, 220 / ratio), H = R * ratio, base = 270, top = base - H;
+    let b = "";
+    if (kind === "cylinder") b = el(top, R, R / 3) + half(base, R, R / 3) + line([160 - R, top], [160 - R, base]) + line([160 + R, top], [160 + R, base]) + line([160, top], [160, base], 1) + line([160, base], [160 + R, base], 1) + text(160 - 26, (top + base) / 2, lab(s.h, "h")) + text(160 + R / 2, base - 10, lab(s.r, "r"));
+    else if (kind === "cone") b = half(base, R, R / 3) + line([160 - R, base], [160, top]) + line([160 + R, base], [160, top]) + line([160, top], [160, base], 1) + line([160, base], [160 + R, base], 1) + text(160 - 26, (top + base) / 2 + 20, lab(s.h, "h")) + text(160 + R / 2, base - 10, lab(s.r, "r")) + text(160 + R / 2 + 30, (top + base) / 2, lab(s.l, "l"));
+    else if (kind === "sphere") b = '<circle cx="160" cy="160" r="100" fill="none" stroke="#111" stroke-width="2"/>' + half(160, 100, 33) + line([160, 160], [260, 160], 1) + '<circle cx="160" cy="160" r="3"/>' + text(210, 148, lab(s.r, "r"));
+    else if (kind === "hemisphere") b = el(150, 100, 33) + '<path d="M60 150 A100 100 0 0 0 260 150" fill="none" stroke="#111" stroke-width="2"/>' + line([160, 150], [260, 150], 1) + text(210, 140, lab(s.r, "r"));
+    else if (kind === "cuboid") {
+      const A = [60, 130], w = 160, h = 120, d = [60, -50], q = (x, y) => [A[0] + x, A[1] + y], o = p => [p[0] + d[0], p[1] + d[1]];
+      const F = [q(0, 0), q(w, 0), q(w, h), q(0, h)];
+      F.forEach((p, i) => { b += line(p, F[(i + 1) % 4]); });
+      b += line(F[0], o(F[0])) + line(F[1], o(F[1])) + line(F[2], o(F[2])) + line(o(F[0]), o(F[1])) + line(o(F[1]), o(F[2])) + line(F[3], o(F[3]), 1) + line(o(F[3]), o(F[0]), 1) + line(o(F[3]), o(F[2]), 1);
+      b += text(140, 268, lab(s.l, "l")) + text(32, 190, lab(s.h, "h")) + text(272, 238, lab(s.b, "b"));
+    } else return { svg: "", errors: ["यह आकृति नहीं बनती"] };
+    return { svg: svg(320, 310, b), errors: [] };
+  }
+
+  const draw = s => { try { return !s || typeof s !== "object" ? { svg: "", errors: ["data नहीं"] } : s.chart ? chart(s) : s.solid ? solid(s) : geo(s); } catch (e) { return { svg: "", errors: ["data गलत है"] }; } };
+  // जवाब से "FIG: {...}" निकालो (कई हो सकते हैं)
+  function split(t) {
+    let text = String(t).replace(/```(?:json)?/g, ""), specs = [], i;
+    while ((i = text.search(/FIG\s*:\s*\{/)) >= 0) {
+      let j = text.indexOf("{", i), depth = 0, end = j;
+      for (; end < text.length; end++) { if (text[end] === "{") depth++; else if (text[end] === "}" && !--depth) break; }
+      try { specs.push(JSON.parse(text.slice(j, end + 1))); } catch (e) { specs.push(null); }
+      text = text.slice(0, i) + text.slice(end + 1);
+    }
+    return { text: text.replace(/^[ \t]*चित्र[ \t]*[:：]?[ \t]*$/gm, "").replace(/\n{3,}/g, "\n\n").trim(), specs };
+  }
+  root.mmFig = { draw, split };
+})(typeof window !== "undefined" ? window : globalThis);

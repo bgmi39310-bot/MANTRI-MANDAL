@@ -29,13 +29,6 @@ test("AI jawab: aakhri 'उत्तर:' wala option", () => {
   assert.equal(P.aiAnswer("उत्तर: कोई नहीं"), -1);
 });
 
-test("AI jawab se SVG chitra alag", () => {
-  const r = P.splitSvg("हल\n```svg\n<svg viewBox=\"0 0 4 3\"><line/></svg>\n```\nउत्तर: B");
-  assert.equal(r.svgs.length, 1);
-  assert.match(r.svgs[0], /xmlns=/);
-  assert.equal(r.text, "हल\n\nउत्तर: B");
-});
-
 test("meri trick AI ke nirdesh mein judti hai", () => {
   assert.equal(P.withTrick("S", ""), "S");
   assert.match(P.withTrick("S", "a+b-ab/100"), /तरीका 1[\s\S]*तरीका 2[\s\S]*a\+b-ab\/100/);
