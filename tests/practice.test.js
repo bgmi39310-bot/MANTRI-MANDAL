@@ -40,3 +40,9 @@ test("meri trick AI ke nirdesh mein judti hai", () => {
   assert.equal(P.withTrick("S", ""), "S");
   assert.match(P.withTrick("S", "a+b-ab/100"), /तरीका 1[\s\S]*तरीका 2[\s\S]*a\+b-ab\/100/);
 });
+
+test("repo mein badli trick phone par aati hai, warna phone wali rehti hai", () => {
+  assert.equal(P.mergeTricks({ a: "old" }, { a: "new" }, { a: "old" }).a, "new");
+  assert.equal(P.mergeTricks({ a: "mine" }, { a: "old" }, { a: "old" }).a, "mine");
+  assert.equal(P.mergeTricks({}, { b: "x" }, {}).b, "x");
+});

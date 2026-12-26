@@ -60,6 +60,12 @@
   const aiSys = subject => /math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n📌") : AI_SYS;
   // विद्यार्थी की अपनी trick हो तो पहले उसी से हल; न चले तभी AI का तरीका
   const withTrick = (sys, trick) => !trick ? sys : sys + "\n\nइस chapter की विद्यार्थी की अपनी trick नीचे <<< >>> में है। ✅ वाले हिस्से में पहले इसी trick से, उसी के steps में हल करो और शीर्षक लिखो: तरीका 1 (आपकी trick)। अगर trick इस सवाल पर लागू न हो या गलत उत्तर दे, तो साफ़ लिखो कि क्यों नहीं चली, फिर अपना तरीका दो, शीर्षक: तरीका 2 (AI का तरीका)। trick चल जाए तो तरीका 2 मत लिखो। trick का नतीजा ज़बरदस्ती सही मत बताओ।\n<<<\n" + trick + "\n>>>";
+  // repo mein pichhli baar ke baad badli trick repo se lo; warna phone wali hi rakho
+  function mergeTricks(local, repo, seen) {
+    const out = Object.assign({}, local);
+    for (const [k, v] of Object.entries(repo)) if (!(k in out) || v !== seen[k]) out[k] = v;
+    return out;
+  }
   // जवाब से चित्र अलग करो; SVG <img> में दिखता है इसलिए उसका कोई script नहीं चलता
   function splitSvg(t) {
     const svgs = [];
@@ -175,7 +181,14 @@
     const keepT = () => { try { localStorage.setItem("mm-tricks", JSON.stringify(T)); } catch (e) { /* jagah nahi */ } };
     const repoTricks = async () => { try { return JSON.parse(await fromRepo("tricks")) || {}; } catch (e) { return {}; } };
     let synced = false;
-    async function syncTricks() { if (synced) return; synced = true; const r = await repoTricks(), had = Object.keys(T).length; T = Object.assign(r, T); if (Object.keys(T).length > had) { keepT(); draw(); } }
+    async function syncTricks() {
+      if (synced) return; synced = true;
+      let seen = {}; try { seen = JSON.parse(localStorage.getItem("mm-tricks-seen") || "{}") || {}; } catch (e) { /* kharab data */ }
+      const r = await repoTricks(), m = mergeTricks(T, r, seen);
+      if (!Object.keys(r).length) return;
+      try { localStorage.setItem("mm-tricks-seen", JSON.stringify(r)); } catch (e) { /* jagah nahi */ }
+      if (JSON.stringify(m) !== JSON.stringify(T)) { T = m; keepT(); draw(); }
+    }
     const trickOf = () => T[S.sub + "|" + S.ch] || "";
     function trickBox() {
       const k = S.sub + "|" + S.ch, ta = h("textarea", { rows: "4", placeholder: "जैसे: लगातार दो छूट a% और b% = a + b − ab/100", style: "width:100%;padding:9px;border-radius:12px" });
@@ -258,5 +271,5 @@
     box.addEventListener("toggle", () => { if (box.open) load(); });
     return box;
   }
-  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, splitSvg, withTrick, card };
+  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, splitSvg, withTrick, mergeTricks, card };
 })(typeof window !== "undefined" ? window : globalThis);
