@@ -65,10 +65,17 @@
     'तालिका: FIG: {"table":[["वर्ष","बिक्री"],["2020",40]]}  |  दो या ज़्यादा समूह वाला DI: "labels" के साथ "series":[{"name":"A","values":[3,4]}]। JSON में सिर्फ़ संख्याएँ लिखो, हिसाब या √ नहीं।',
     'घड़ी: FIG: {"clock":"3:40"}  |  वेन: FIG: {"venn":["चाय","कॉफ़ी"],"regions":{"A":10,"B":5,"AB":3,"none":2}} (3 समूह में C, AC, BC, ABC भी)'
   ].join("\n");
-  const SHORT = "⚡ शॉर्ट ट्रिक: इसी सवाल को परीक्षा में जल्दी हल करने की एक या दो short trick, इसी सवाल के अंकों पर लगाकर 2-3 line में। trick तभी लिखो जब उससे वही उत्तर आए; पक्की trick न हो तो साफ़ लिखो कि इसमें पूरा तरीका ही ठीक है।";
+  const SHORT = "⚡ शॉर्ट ट्रिक: इसी सवाल को परीक्षा में जल्दी हल करने की एक या दो short trick। पहली line 'कब:' से शुरू करो और बिना इस सवाल के अंकों के लिखो कि ऐसी trick किस तरह के सवाल में लगती है, फिर सूत्र, फिर इसी सवाल के अंकों पर, कुल 3-4 line में। trick तभी लिखो जब उससे वही उत्तर आए; पक्की trick न हो तो साफ़ लिखो कि इसमें पूरा तरीका ही ठीक है।";
   const aiSys = (subject, chapter) => (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n" + SHORT + "\n📌") : AI_SYS) + (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") && root.mmRules ? "\n" + root.mmRules.rules(chapter) : "");
+  // जवाब से short trick का हिस्सा निकालो (पक्की trick न बताई हो तो कुछ नहीं)
+  const SAVED = "⭐ Save की हुई tricks";
+  function shortTrick(text) {
+    const m = /⚡[^\n:：]*[:：]\s*([\s\S]*?)(?=\n\s*(?:📌|❌|FIG|उत्तर)|$)/.exec(String(text)), t = m ? m[1].trim() : "";
+    return /पूरा तरीका ही/.test(t) ? "" : t;
+  }
+  const addTrick = (old, t) => (old.includes(SAVED) ? old : (old ? old + "\n\n" : "") + SAVED) + "\n\n⭐ " + t;
   // विद्यार्थी की अपनी trick हो तो पहले उसी से हल; न चले तभी AI का तरीका
-  const withTrick = (sys, trick) => !trick ? sys : sys + "\n\nइस chapter की विद्यार्थी की अपनी trick नीचे <<< >>> में है। ✅ वाले हिस्से में पहले इसी trick से, उसी के steps में हल करो और शीर्षक लिखो: तरीका 1 (आपकी trick)। अगर trick इस सवाल पर लागू न हो या गलत उत्तर दे, तो साफ़ लिखो कि क्यों नहीं चली, फिर अपना तरीका दो, शीर्षक: तरीका 2 (AI का तरीका)। trick चल जाए तो तरीका 2 मत लिखो। trick का नतीजा ज़बरदस्ती सही मत बताओ।\n<<<\n" + trick + "\n>>>";
+  const withTrick = (sys, trick) => !trick ? sys : sys + "\n\nइस chapter की विद्यार्थी की अपनी trick नीचे <<< >>> में है। ✅ वाले हिस्से में पहले इसी trick से (कई tricks हों तो जिसकी 'कब' वाली शर्त इस सवाल से मिले वही), उसी के steps में हल करो और शीर्षक लिखो: तरीका 1 (आपकी trick)। अगर trick इस सवाल पर लागू न हो या गलत उत्तर दे, तो साफ़ लिखो कि क्यों नहीं चली, फिर अपना तरीका दो, शीर्षक: तरीका 2 (AI का तरीका)। trick चल जाए तो तरीका 2 मत लिखो। trick का नतीजा ज़बरदस्ती सही मत बताओ।\n<<<\n" + trick + "\n>>>";
   // repo mein pichhli baar ke baad badli trick repo se lo; warna phone wali hi rakho
   function mergeTricks(local, repo, seen) {
     const out = Object.assign({}, local);
@@ -125,7 +132,7 @@
     // jis sawal ki PDF mein explain nahi, uska AI se (ek baar laaya to yaad rehta hai)
     function keyOf(q) {
       let id = 5381; for (const c of q[4] || q[1] + q[2].join("|")) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;
-      for (const c of trickOf()) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;   // trick बदली तो नया हल
+      for (const c of trickOf().split(SAVED)[0].trim()) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;   // trick बदली तो नया हल
       return id;
     }
     const wantsAI = q => !q[6] || !!trickOf() || /math|गणित|reason|तर्क|रीज़|रीज/i.test(q[0] || "");   // गणित/reasoning में short trick के लिए हमेशा
@@ -143,6 +150,11 @@
           else box2.append(h("p", { class: "hint", text: "चित्र का नाप जाँच में गलत निकला, इसलिए नहीं दिखाया (" + d.errors[0] + ")। \"दोबारा पूछो\" दबाओ।" }));
         }
         if (i !== q[3]) box2.append(h("p", { style: "font-weight:600", text: "⚠️ AI का जवाब " + (i < 0 ? "साफ़ नहीं है" : "ABCD"[i] + " है") + ", जबकि key में " + "ABCD"[q[3]] + " है। एक बार खुद जाँचो या sir से पूछो।" }));
+        const st = shortTrick(got);
+        if (st && i === q[3]) {
+          if (trickOf().includes(st)) box2.append(h("p", { class: "hint", text: "⭐ यह trick इस chapter में save है" }));
+          else box2.append(btn("⭐ यह trick save करो", "", () => saveTrick(S.sub + "|" + S.ch, addTrick(trickOf(), st))));
+        }
         box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id, true); }));
       } else if (busy[id] === true) {
         const p = h("p", { class: "hint" }), tick = () => { p.textContent = "🤖 AI हल कर रहा है… " + Math.round((Date.now() - since[id]) / 1000) + " सेकंड"; };
@@ -235,14 +247,16 @@
       if (JSON.stringify(m) !== JSON.stringify(T)) { T = m; keepT(); draw(); }
     }
     const trickOf = () => T[S.sub + "|" + S.ch] || "";
+    async function saveTrick(k, text) {
+      if (text.length > 6000) return toast("इस chapter की trick की जगह भर गई: box में से कुछ हटाओ");
+      T[k] = text; keepT(); toast("Trick save हो गई"); draw();
+      await toRepo("tricks", JSON.stringify(Object.assign(await repoTricks(), { [k]: text })));
+    }
     function trickBox() {
       const k = S.sub + "|" + S.ch, ta = h("textarea", { rows: "4", placeholder: "जैसे: लगातार दो छूट a% और b% = a + b − ab/100", style: "width:100%;padding:9px;border-radius:12px" });
       ta.value = trickOf();
       return h("details", { class: "acc" }, h("summary", { text: "✍️ इस chapter की मेरी trick" + (trickOf() ? " ✅" : "") }), h("div", { class: "acc-body" }, ta,
-        btn("💾 Trick save करो", "main", async () => {
-          T[k] = ta.value.trim().slice(0, 3000); keepT(); toast("Trick save हो गई"); draw();
-          await toRepo("tricks", JSON.stringify(Object.assign(await repoTricks(), { [k]: T[k] })));
-        })));
+        btn("💾 Trick save करो", "main", () => saveTrick(k, ta.value.trim().slice(0, 6000)))));
     }
     let files = null;                                   // repo ki file list (khuli ho to)
     function cloud() {
@@ -317,5 +331,5 @@
     box.addEventListener("toggle", () => { if (box.open) load(); });
     return box;
   }
-  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, withTrick, mergeTricks, card };
+  root.mmPractice = { chapterOf, index, thin, clamp, aiAnswer, withTrick, mergeTricks, shortTrick, addTrick, card };
 })(typeof window !== "undefined" ? window : globalThis);
