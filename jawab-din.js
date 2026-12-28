@@ -771,7 +771,15 @@
       const w = h("div", { class: "js-card js-testcard" }, h("h3", { text: "📝 Test (jitne chaho utne)" }));
       if (qz && qz.res) {
         const r = qz.res;
-        w.append(h("p", { class: "ban", text: "Test #" + qz.n + " · Number: " + r.c + "/" + r.total + " (" + Math.round(100 * r.c / Math.max(1, r.total)) + "%) · Mushkil: " + qz.diff }));
+        const pct = Math.round(100 * r.c / Math.max(1, r.total)), miss = qz.qs.filter((_, i) => qz.picks[i] === undefined).length;
+        const cell = (n, l, c) => h("div", { style: "flex:1;text-align:center" }, h("div", { style: "font-size:22px;font-weight:700;color:" + c, text: String(n) }), h("div", { class: "hint", text: l }));
+        const sc = h("div", { class: "mm-score", style: "border:2px solid #4f46e5;border-radius:14px;padding:12px;margin:8px 0;scroll-margin-top:90px" },
+          h("div", { style: "text-align:center;font-weight:700", text: "🏆 Score Card · Test #" + qz.n }),
+          h("div", { style: "text-align:center;font-size:40px;font-weight:800", text: r.c + " / " + r.total }),
+          h("div", { style: "text-align:center", text: pct + "% · " + (pct >= 80 ? "💪 बहुत बढ़िया" : pct >= 50 ? "🙂 ठीक है" : "⚠️ और मेहनत चाहिए") }),
+          h("div", { style: "display:flex;gap:8px;margin-top:8px" }, cell(r.c, "सही", "#15803d"), cell(r.total - r.c - miss, "गलत", "#c00"), cell(miss, "छोड़े", "#b45309")));
+        w.append(sc);
+        if (qz.showScore) { qz.showScore = false; setTimeout(() => { if (sc.scrollIntoView) sc.scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); }   // जमा करते ही card सामने
         for (const [t, b] of Object.entries(r.by)) w.append(h("div", { class: "hint", text: (b.c / b.t >= 0.8 ? "💪 " : b.c / b.t < 0.5 ? "⚠️ " : "🙂 ") + t + ": " + b.c + "/" + b.t + " · ab level " + LV[lvl(D, t)] }));
         for (const u of (r.up || [])) w.append(h("p", { class: "hint", text: (u.to > u.from ? "📈 " : "📉 ") + u.t + ": " + LV[u.from] + " → " + LV[u.to] + " (agla test " + (u.to > u.from ? "thoda kathin" : "thoda aasaan") + ")" }));
         for (const f of r.flags) w.append(h("p", { class: f.k === "kam" ? "ban danger" : "hint", text: (f.k === "kam" ? "🔎 " : f.k === "ok" ? "👍 " : "✅ ") + f.m }));
@@ -835,7 +843,7 @@
         const left = qz.qs.filter((_, i) => qz.picks[i] === undefined).length;
         w.append(h("div", { class: "js-bar" }, btn(left ? "Baaki " + left + " sawal" : "✅ Jama karo", "main", () => {
           if (left && !confirm(left + " sawal chhoote hain, ye galat ginenge. Jama karein?")) return;
-          qz.res = grade(D, qz.qs, qz.picks, D.plan); D.tn = (D.tn || 0) + 1; qz.n = D.tn;
+          qz.res = grade(D, qz.qs, qz.picks, D.plan); D.tn = (D.tn || 0) + 1; qz.n = D.tn; qz.showScore = true;
           D.tests.push({ n: qz.n, date: today(), c: qz.res.c, total: qz.res.total, by: qz.res.by, dl: qz.diff }); save(D); draw();
         }), btn("✖️ Chhodo", "ghost", () => { qz = null; draw(); })));
         return w;
