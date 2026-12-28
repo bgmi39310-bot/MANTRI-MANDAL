@@ -42,3 +42,11 @@ test("AI ka tedha-medha data bhi padha jata hai, uttar nahi kat-ta", () => {
   }
   assert.match(F.split('हल\nFIG: {"points":{"A":[0,0],\n📌 याद\nउत्तर: C').text, /उत्तर: C/);
 });
+
+test("ऊँचाई-दूरी: कोण और दूरी से app खुद चित्र निकालता है", () => {
+  const F = globalThis.mmFig;
+  const a = F.draw({ elevation: { points: [{ name: "C", angle: 45 }, { name: "D", angle: 30 }], gap: { a: "C", b: "D", len: 8.4 }, unit: "m" } });
+  assert.deepEqual(a.errors, []); assert.match(a.svg, /11\.47 m/);
+  const b = F.draw({ elevation: { points: [{ name: "M", angle: 53.13, dist: 72 }, { name: "N", angle: 36.87, dist: 128 }] } });
+  assert.deepEqual(b.errors, []); assert.match(b.svg, /stroke="#04c"/);
+});

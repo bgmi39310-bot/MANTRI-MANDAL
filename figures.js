@@ -38,6 +38,34 @@
   const text = (x, y, t, more) => '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="middle" dominant-baseline="middle" stroke="#fff" stroke-width="4" paint-order="stroke" ' + (more || "") + ">" + esc(t) + "</text>";
   const line = (a, b, dash) => '<line x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '" stroke="#111" stroke-width="2"' + (dash ? ' stroke-dasharray="6 5"' : "") + "/>";
 
+  // ऊँचाई-दूरी: AI सिर्फ़ कोण और दी हुई दूरी बताता है, निर्देशांक app खुद निकालता है
+  function elevation(e) {
+    const bad = m => ({ svg: "", errors: [m] }), pts = (e && e.points || []).slice(0, 3), unit = e && e.unit ? " " + e.unit : "";
+    const cot = d => 1 / Math.tan(d * Math.PI / 180), acute = d => num(d) && d > 0 && d < 90, round = v => Math.round(v * 100) / 100;
+    if (!pts.length || !pts.every(p => p && p.name && (acute(p.angle) || num(p.dist) && p.dist > 0))) return bad("कोण या दूरी अधूरी है");
+    const top = e.top || "A", base = e.base || "O", side = p => p.side === "opposite" ? -1 : 1;
+    let h = num(e.height) && e.height > 0 ? e.height : 0;
+    const one = pts.find(p => acute(p.angle) && num(p.dist)), g = e.gap;
+    if (!h && one) h = one.dist / cot(one.angle);
+    if (!h && g && num(g.len)) {
+      const a = pts.find(p => p.name === g.a), b = pts.find(p => p.name === g.b);
+      if (a && b && acute(a.angle) && acute(b.angle)) h = g.len / Math.abs(side(a) * cot(a.angle) - side(b) * cot(b.angle));
+    }
+    if (!h || !isFinite(h)) return bad("ऊँचाई निकालने लायक data नहीं");
+    const P = { [base]: [0, 0], [top]: [0, h] }, lines = [[base, top]], angles = [], lengths = [{ a: base, b: top, label: (num(e.height) ? "" : "h = ") + round(h) + unit }];
+    for (const p of pts) {
+      const d = num(p.dist) ? p.dist : h * cot(p.angle), deg = acute(p.angle) ? p.angle : round(Math.atan(h / d) * 180 / Math.PI);
+      if (Math.abs(Math.atan(h / d) * 180 / Math.PI - deg) > 1) return bad(p.name + " का कोण और दूरी आपस में मेल नहीं खाते");
+      P[p.name] = [-side(p) * d, 0];
+      lines.push([base, p.name], [top, p.name]); angles.push({ at: p.name, from: base, to: top, deg }); lengths.push({ a: base, b: p.name, label: round(d) + unit });
+    }
+    if (g && num(g.len) && P[g.a] && P[g.b]) {
+      if (Math.abs(Math.abs(P[g.a][0] - P[g.b][0]) - g.len) > 0.02 * g.len) return bad("दो बिंदुओं की दूरी कोणों से मेल नहीं खाती");
+      lengths.push({ a: g.a, b: g.b, label: round(g.len) + unit });
+    }
+    // पूरी दूरी के अंदर बीच की दूरी दिखानी हो तो आधार से बाहर वाली लंबाई ऊपर की माप-रेखा पर चली जाती है
+    return geo({ points: P, lines, angles, lengths, perp: [[[base, top], [base, pts[0].name]]] });
+  }
   function geo(s) {
     const P = s.points || {}, names = Object.keys(P), errors = [];
     if (names.length < 2 || !names.every(n => Array.isArray(P[n]) && num(P[n][0]) && num(P[n][1]))) return { svg: "", errors: ["points अधूरे हैं"] };
@@ -102,12 +130,21 @@
       const far = r + (real < 25 ? 46 : 18);
       if (Math.abs(a.deg - 90) >= 0.5 || a.label) body += text(o[0] + far * Math.cos(m), o[1] + far * Math.sin(m), a.label || a.deg + "°", 'fill="#c00"');
     }
+    // एक ही रेखा पर लंबी दूरी के अंदर छोटी दूरी हो (जैसे OM और ON), तो लंबी वाली को नीचे अलग माप-रेखा से दिखाओ
+    const onSeg = (n, a, b) => Math.abs(cross(a, b, n)) < 0.01 * dist(a, b) * dist(a, b) && dist(a, n) + dist(n, b) < dist(a, b) * 1.01;
+    const L = (s.lengths || []).filter(l => has(l.a, l.b));
+    const level = l => Math.max(0, ...L.filter(m => m !== l && dist(m.a, m.b) < dist(l.a, l.b) * 0.99 && onSeg(m.a, l.a, l.b) && onSeg(m.b, l.a, l.b)).map(m => level(m) + 1));
     for (const l of s.lengths || []) {
       if (!has(l.a, l.b)) continue;
       const p = at(l.a), q = at(l.b), c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
       let u = [-(q[1] - p[1]) / n, (q[0] - p[0]) / n]; if ((c[0] - mid[0]) * u[0] + (c[1] - mid[1]) * u[1] < 0) u = [-u[0], -u[1]];
       if (num(l.len) && Math.abs(dist(l.a, l.b) - l.len) > 0.03 * l.len + 0.05) errors.push("लंबाई " + l.a + l.b + " = " + l.len + " बताई, points से " + f(dist(l.a, l.b)) + " बनती है");
-      body += text(c[0] + u[0] * 18, c[1] + u[1] * 14, l.label || l.len, 'fill="#04c"');
+      const off = 34 * level(l);
+      if (off) {
+        const a = [p[0] + u[0] * off, p[1] + u[1] * off], b = [q[0] + u[0] * off, q[1] + u[1] * off];
+        body += '<path d="M' + a.map(f) + " L" + b.map(f) + [a, b].map(e => " M" + [e[0] - u[0] * 6, e[1] - u[1] * 6].map(f) + " L" + [e[0] + u[0] * 6, e[1] + u[1] * 6].map(f)).join("") + '" fill="none" stroke="#04c" stroke-width="1"/>';
+      }
+      body += text(c[0] + u[0] * (off + 18), c[1] + u[1] * (off + 14), l.label || l.len, 'fill="#04c"');
     }
     for (const n of names) {
       if (n[0] === "_") continue;                     // "_" वाले बिंदु का नाम नहीं लिखते
@@ -301,7 +338,7 @@
     if (Array.isArray(v)) return v.map(x => tidy(x, key));
     if (v && typeof v === "object") {
       if (key === "point" && num(tidy(v.x)) && num(tidy(v.y))) return [tidy(v.x), tidy(v.y)];
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "points" && x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([n, p]) => [n, tidy(p, "point")])) : tidy(x, k)]));
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "points" && x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).map(([n, p]) => [n, tidy(p, "point")])) : tidy(x, k)]));
     }
     return v;
   }
@@ -309,7 +346,7 @@
     try {
       if (!raw || typeof raw !== "object") return { svg: "", errors: ["data पढ़ा नहीं गया"] };
       const s = tidy(raw);
-      return s.table ? table(s) : s.chart ? chart(s) : s.clock ? clock(s) : s.venn ? venn(s) : s.alligation ? alligation(s) : s.seat ? seat(s) : s.family ? family(s) : s.solid ? solid(s) : geo(s);
+      return s.table ? table(s) : s.chart ? chart(s) : s.clock ? clock(s) : s.venn ? venn(s) : s.alligation ? alligation(s) : s.seat ? seat(s) : s.family ? family(s) : s.solid ? solid(s) : s.elevation ? elevation(s.elevation) : geo(s);
     } catch (e) { return { svg: "", errors: ["data गलत है"] }; }
   };
   // { से शुरू होने वाले object का अंत; उद्धरण के अंदर के कोष्ठक नहीं गिनते। न मिले तो -1
@@ -326,7 +363,7 @@
   // जवाब से "FIG: {...}" निकालो (कई हो सकते हैं)
   function split(t) {
     let text = String(t).replace(/```(?:json|svg)?/g, "");
-    const specs = [], mark = /\**FIG\**\s*[:：]\**\s*(?=\{)|(^|\n)[ \t]*(?=\{\s*"(?:points|chart|solid|clock|venn|seat|family|alligation|table)")/;
+    const specs = [], mark = /\**FIG\**\s*[:：]\**\s*(?=\{)|(^|\n)[ \t]*(?=\{\s*"(?:points|elevation|chart|solid|clock|venn|seat|family|alligation|table)")/;
     let m;
     while ((m = mark.exec(text))) {
       const i = m.index, j = text.indexOf("{", i);
@@ -338,6 +375,7 @@
       try { specs.push(loose(text.slice(j, end + 1))); } catch (e) { specs.push(null); }
       text = text.slice(0, i) + (m[1] || "") + text.slice(end + 1);
     }
+    text = text.replace(/^[ \t]*["']?(?:parallel|equal|perp|mid|circles|touch|angles|lengths|points|lines|fill|on)["']?[ \t]*:[ \t]*[\[{].*$/gm, "");   // FIG के बाहर छूटी data lines
     return { text: text.replace(/<svg[\s\S]*?<\/svg>/gi, "").replace(/^[ \t]*चित्र[ \t]*[:：]?[ \t]*$/gm, "").replace(/\n{3,}/g, "\n\n").trim(), specs };
   }
   root.mmFig = { draw, split };

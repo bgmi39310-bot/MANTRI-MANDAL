@@ -313,3 +313,11 @@ test("web jaanch: jawab ka faisla, tathya-wise nishaan, kharab entry chhodna", (
   const t = M.chkText(qs, { 0: { c: "अवधारणा", f: ["तथ्य क", "तथ्य ख"] } }, { 0: [{ title: "T", url: "https://x.gov.in/a", text: "पाठ" }] }, [0]);
   assert.match(t, /Diya gaya sahi jawab: 2/); assert.match(t, /1\. तथ्य ख/); assert.match(t, /1\. T \(https:\/\/x\.gov\.in\/a\)/);
 });
+
+test("gol mez: code khud hal karke galat key pakadta hai", () => {
+  const g = { p: ["A", "B", "C", "X", "Y", "Z"], face: "in", r: [["R", "Z", "X", 2], ["R", "X", "B", 2], ["R", "A", "B", 1], ["L", "C", "Y", 2]], ask: ["between", "C", "B", "L"] };
+  const q = a => ({ q: "गोल मेज पर बैठे हैं", o: ["एक", "दो", "तीन", "चार"], a, g });
+  assert.equal(M.seatOk(q(1)), true);
+  assert.equal(M.seatOk(q(0)), false);
+  assert.equal(M.seatOk({ ...q(1), g: { ...g, r: g.r.slice(0, 2) } }), false);   // ek se zyada jawab
+});

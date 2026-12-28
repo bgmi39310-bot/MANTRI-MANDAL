@@ -445,7 +445,7 @@
   // Test HINDI (Devanagari) mein. Har topic ke saath uska level aur pichhla number jaata hai, taaki sawal ka star usi hisaab se ho.
   const QSYS = "Tum competitive exam ke teacher ho. Agar 'galti ke concept' diye hon: har ek ke liye ek NAYA sawal banao, wahi concept par naye aankde/naam/sthiti ke saath (purana sawal ya uske options dohrana mat), uske JSON mein \"m\": us concept ka number (0 se shuru) do; baaki sawalon mein \"m\" mat do. Test ke sawal, options aur vyakhya (\"e\") shuddh HINDI mein, DEVANAGARI lipi mein likho (Roman/Hinglish bilkul nahi) — Maths, Reasoning, Science sab ke sawal bhi: jaise 'एक वर्ग का क्षेत्रफल 576 वर्ग सेमी है। उसका परिमाप कितना होगा?', ye nahi 'ek varg ka kshetrafal...'. Formula mein √, ², ³, ×, ÷, π, ≤ jaise asli chinh likho (vargmul(), ^, * nahi); variable x, y, a, b theek hain. Sirf 'English' subject ke sawal English mein likho (kyunki wahan bhasha ki jaanch hai), unki vyakhya Hindi mein. Har sawal ke 4 options, sirf ek sahi. Tareekh, aankde, naam pakke hon; pakka na ho to wo sawal mat likho.\n" +
     "Har topic ke saath uska level aur pichhle test ka number diya hai. Level 'Shuru': aasaan, buniyadi concept ya formula ke seedhe sawal. 'Theek': exam ke madhyam star ke. 'Mazboot': kathin, ulajhe, kai step wale. Pichhle test mein kam number aaye hon to us topic ke aasaan/buniyadi hisse poochho; zyada aaye hon to ek star upar.\n" +
-    "REASONING/MATHS/LOGIC ke sawal: sirf wahi jinka EK hi pakka sahi jawab ho (series, coding-decoding, blood relation, direction, ranking, odd-one-out, analogy, saaf syllogism, poori jaankari wala seating). Aise sawal bilkul mat likho jinke ek se zyada jawab ban sakte hon, jinka jawab nikalna mushkil ho, jaankari adhuri ya aapas mein virodhi ho, ya jinka sahi jawab options mein na ho. Har sawal likhne se pehle khud hal karke jawab pakka karo; shak ho to wo sawal chhod do aur doosra likho. Sawal ginti poori karne ke liye galat/shaky sawal kabhi mat do.\n" +
+    "REASONING/MATHS/LOGIC ke sawal: sirf wahi jinka EK hi pakka sahi jawab ho (series, coding-decoding, blood relation, direction, ranking, odd-one-out, analogy, saaf syllogism, poori jaankari wala seating). Gol mez seating ke har sawal mein \"g\" zaroor do (code isi se jawab jaanchta hai, bina iske sawal hata diya jayega): {\"p\":[\"sab vyaktiyon ke naam\"],\"face\":\"in\" ya \"out\",\"r\":[[\"R\",\"Z\",\"X\",2] (Z, X ke dayen doosra), [\"L\",\"C\",\"Y\",2], [\"opp\",\"A\",\"B\"], [\"adj\",\"A\",\"D\"]],\"ask\":[\"at\",\"X\",\"R\",2] (X ke dayen doosra kaun) ya [\"between\",\"C\",\"B\",\"L\"] (C ke bayen ginne par C aur B ke beech kitne)}. Sirf inhi prakar ki sharton wale seating sawal banao. Aise sawal bilkul mat likho jinke ek se zyada jawab ban sakte hon, jinka jawab nikalna mushkil ho, jaankari adhuri ya aapas mein virodhi ho, ya jinka sahi jawab options mein na ho. Har sawal likhne se pehle khud hal karke jawab pakka karo; shak ho to wo sawal chhod do aur doosra likho. Sawal ginti poori karne ke liye galat/shaky sawal kabhi mat do.\n" +
     "AAKRITI: jin sawalon ko samajhne ke liye chart ya aakriti zaroori ho (Data interpretation, Venn, triangle wala Geometry), unke saath \"f\" do, sirf in prakaron mein:\n" +
     "{\"k\":\"pie\",\"title\":\"\",\"u\":\"%\",\"items\":[{\"l\":\"नाम\",\"v\":25}]} (2 se 8 hisse)\n" +
     "{\"k\":\"bar\" ya \"line\",\"title\":\"\",\"u\":\"\",\"cats\":[\"2019\",\"2020\"],\"series\":[{\"n\":\"नाम\",\"v\":[10,20]}]} (zyada se zyada 3 series, kul bars/points 18 se kam)\n" +
@@ -557,7 +557,7 @@
   function parseQs(raw, topics, nm) {
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = [];
     if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = []; } }
-    return (Array.isArray(arr) ? arr : []).map(x => ({ mi: Number.isInteger(x && x.m) && x.m >= 0 && x.m < (nm || 0) ? x.m : -1, t: topics.includes(x && x.t) ? x.t : topics[0], q: String((x && x.q) || "").slice(0, 500), o: Array.isArray(x && x.o) ? x.o.map(v => String(v).slice(0, 160)).slice(0, 4) : [], a: Number.isInteger(x && x.a) ? x.a : -1, e: String((x && x.e) || "").slice(0, 300), f: cleanFig(x && x.f), x: String((x && x.x) || "").slice(0, 120) }))
+    return (Array.isArray(arr) ? arr : []).map(x => ({ mi: Number.isInteger(x && x.m) && x.m >= 0 && x.m < (nm || 0) ? x.m : -1, t: topics.includes(x && x.t) ? x.t : topics[0], q: String((x && x.q) || "").slice(0, 500), o: Array.isArray(x && x.o) ? x.o.map(v => String(v).slice(0, 160)).slice(0, 4) : [], a: Number.isInteger(x && x.a) ? x.a : -1, e: String((x && x.e) || "").slice(0, 300), f: cleanFig(x && x.f), ...(x && x.g && typeof x.g === "object" ? { g: x.g } : {}), x: String((x && x.x) || "").slice(0, 120) }))
       .filter(x => x.q && x.o.length === 4 && x.a >= 0 && x.a < 4 && (x.f || !FIG_WORD.test(x.q))).slice(0, 32);
   }
   // test ke baad: kamzor topic badhao, mazboot ghatao (6); "haan" bola par test mein kamzor = shayad padha nahi (5)
@@ -613,7 +613,7 @@
   }
   // Hindi (Devanagari) sawal? Roman (Hinglish) mein likha ho to Latin akshar zyada honge. English subject ko chhoot.
   // 360° revision: ek sawal ke bahane poora topic. Kam API call: galat sawal ek saath, ya ek sawal alag se
-  const RSYS = "Tum competitive exam ke senior teacher ho. Neeche test ke sawal hain (sahi jawab aur vidyarthi ne jo chuna wo diya hai). Har sawal ka 360° revision likho taaki is topic par aage koi bhi sawal aaye to vidyarthi kar sake. Sab shuddh Hindi (Devanagari) mein; English naam/formula/aankde jaise ke taise. Har sawal ke liye JSON object: {\"n\":sawal ka number,\"c\":\"concept: ye topic kya hai, 3-4 line mein saaf samjhao\",\"w\":[\"option 1 par 1 line: sahi kyun/galat kyun\",\"option 2…\",\"option 3…\",\"option 4…\"],\"f\":[\"isi topic ke 3-5 judne wale zaroori tathya jo exam mein aa sakte hain\"],\"t\":\"yaad rakhne ki ek chhoti trick ya sutra\",\"g\":\"vidyarthi ne galat chuna to uski galti ki wajah ek line mein (sahi chuna to khaali)\",\"v\":[\"isi concept par exam mein aane wale 2 alag tarah ke sawal (sirf sawal, jawab ke saath ek line mein)\"]}. Sirf pakki, sahi jaankari likho; kisi tathya par bharosa na ho to use mat likho. Sirf ek JSON array do, har n ke liye ek.";
+  const RSYS = "Tum competitive exam ke senior teacher ho. GOL MEZ: kendr ki or muh ho to DAYAAN = ghadi ki ulti disha, BAYAAN = ghadi ki disha; bahar muh ho to ulta. Neeche test ke sawal hain (sahi jawab aur vidyarthi ne jo chuna wo diya hai). Har sawal ka 360° revision likho taaki is topic par aage koi bhi sawal aaye to vidyarthi kar sake. Sab shuddh Hindi (Devanagari) mein; English naam/formula/aankde jaise ke taise. Har sawal ke liye JSON object: {\"n\":sawal ka number,\"c\":\"concept: ye topic kya hai, 3-4 line mein saaf samjhao\",\"w\":[\"option 1 par 1 line: sahi kyun/galat kyun\",\"option 2…\",\"option 3…\",\"option 4…\"],\"f\":[\"isi topic ke 3-5 judne wale zaroori tathya jo exam mein aa sakte hain\"],\"t\":\"yaad rakhne ki ek chhoti trick ya sutra\",\"g\":\"vidyarthi ne galat chuna to uski galti ki wajah ek line mein (sahi chuna to khaali)\",\"v\":[\"isi concept par exam mein aane wale 2 alag tarah ke sawal (sirf sawal, jawab ke saath ek line mein)\"]}. Sirf pakki, sahi jaankari likho; kisi tathya par bharosa na ho to use mat likho. Sirf ek JSON array do, har n ke liye ek.";
   function parseRev(raw, nmax) {
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = [];
     if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = []; } }
@@ -644,7 +644,7 @@
   const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
   const isHi = q => { const t = String(q && q.q || ""), dv = (t.match(/[\u0900-\u097F]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return dv >= 8 && dv >= la * 1.2; };
   const HSYS = "Neeche JSON mein sawal Hinglish/Roman ya English mein hain. Har sawal ko shuddh Hindi (Devanagari) mein likho: sawal (q), options (o), vyakhya (e). Jawab ka number (a), aankde, aur sawal ka matlab bilkul wahi rahe. Formula mein √, ², ×, ÷, π likho. Wahi JSON array wapas do, wahi keys.";
-  const VSYS = "Tum sawal jaanchne wale ho. Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Pehle \"s\" mein charan-dar-charan chhota hal likho (series/pattern mein HAR pad par niyam lagakar dikhao), uske BAAD jawab tay karo. Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"s\":\"hal\",\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
+  const VSYS = "Tum sawal jaanchne wale ho." + " GOL MEZ: kendr ki or muh ho to kisi ka DAYAAN = ghadi ki ULTI disha, BAYAAN = ghadi ki disha; bahar ki or muh ho to iska ulta. " + "Har sawal ko khud hal karo (tumhe sahi jawab nahi diya gaya). Pehle \"s\" mein charan-dar-charan chhota hal likho (series/pattern mein HAR pad par niyam lagakar dikhao), uske BAAD jawab tay karo. Har sawal ke liye batao: a = tumhare hisaab se sahi option (0 se 3), ok = true sirf tab jab sawal poora aur saaf ho aur options mein EK hi option pakka sahi ho. ok = false jab: ek se zyada option sahi ban sakte hain, jawab nikalna mushkil/sambhav nahi, jaankari adhuri ya virodhi hai, ya sahi jawab options mein hai hi nahi. Sirf ek JSON array do: [{\"n\":0,\"s\":\"hal\",\"a\":2,\"ok\":true}]. Har n ke liye ek entry.";
   function parseVerdict(raw) {
     const s = String(raw || ""), a = s.indexOf("["), b = s.lastIndexOf("]"); let arr = null;
     if (a >= 0 && b > a) { try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { arr = null; } }
@@ -656,8 +656,33 @@
   function applyVerdict(qs, v) { if (!v) return { keep: qs, drop: 0, checked: 0 }; const keep = qs.filter((q, i) => !v[i] || (v[i].ok && v[i].a === q.a)); return { keep, drop: qs.length - keep.length, checked: qs.filter((_, i) => v[i]).length }; }
   const verifyText = qs => qs.map((q, i) => i + ". " + q.q + (q.f ? " [Aakriti ka data: " + JSON.stringify(q.f) + "]" : "") + "\n" + q.o.map((o, j) => "   (" + j + ") " + o).join("\n")).join("\n");
 
+  // gol mez wali seating: code khud saari baithakein aazmata hai. Har sahi baithak mein ek hi jawab aaye aur wahi key ho, tabhi sawal sahi
+  const HIN = ["शून्य", "एक", "दो", "तीन", "चार", "पांच", "छह", "सात"];
+  function seatOk(q) {
+    const g = q.g || {}, P = Array.isArray(g.p) ? g.p.map(String) : [], n = P.length, rules = Array.isArray(g.r) ? g.r : [], ask = Array.isArray(g.ask) ? g.ask : [];
+    if (n < 4 || n > 8 || new Set(P).size !== n || !rules.length) return false;
+    const dir = d => (d === "R" ? 1 : -1) * (g.face === "out" ? -1 : 1), mod = v => ((v % n) + n) % n, at = {};
+    const holds = ([t, a, b, k]) => { const d = mod(at[a] - at[b]); return t === "R" || t === "L" ? d === mod(dir(t) * k) : t === "opp" ? 2 * d === n : t === "adj" ? d === 1 || d === n - 1 : false; };
+    if (!rules.every(r => Array.isArray(r) && ["R", "L", "opp", "adj"].includes(r[0]) && P.includes(r[1]) && P.includes(r[2]) && (!/^[RL]$/.test(r[0]) || Number.isInteger(r[3])))) return false;
+    const answers = new Set(), seat = i => P.find(x => at[x] === mod(i));
+    const answer = () => {
+      const [t, a, b, c] = ask;
+      if (t === "at" && P.includes(a) && /^[RL]$/.test(b) && Number.isInteger(c)) return seat(at[a] + dir(b) * c);
+      if (t === "between" && P.includes(a) && P.includes(b) && /^[RL]$/.test(c)) return String(mod((at[b] - at[a]) * dir(c)) - 1);
+      return null;
+    };
+    const place = (i, free) => {
+      if (i === n) { if (rules.every(holds)) answers.add(answer()); return; }
+      for (const s of free) { at[P[i]] = s; place(i + 1, free.filter(x => x !== s)); }
+    };
+    at[P[0]] = 0; place(1, Array.from({ length: n - 1 }, (_, i) => i + 1));
+    const [got] = answers, opt = String(q.o[q.a]).trim();
+    if (answers.size !== 1 || got === null) return false;
+    return ask[0] === "between" ? opt === got || opt === HIN[+got] || opt === HIN[+got].replace("पांच", "पाँच") || new RegExp("^" + got + "\\s").test(opt) : opt === got;
+  }
   // code se jaanch: series ka niyam, aur maths ka sutra "x". Saaf mel na khaye to sawal hatao
   function codeOk(q) {
+    if (q.g || (/गोल|वृत्ताकार|circular|round table/i.test(q.q) && /बैठ|sit/i.test(q.q))) return seatOk(q);
     const num = v => { const m = String(v).replace(/,/g, "").match(/-?\d+(\.\d+)?/g); return m && m.length === 1 ? +m[0] : null; }, got = num(q.o[q.a]);
     if (got === null) return true;
     const B = window.mmBank, C = window.mmChapter, s = B ? B.seriesNext(q.q) : null;
@@ -849,7 +874,7 @@
         const bad = all.filter(q => !isHi(q));
         if (bad.length) {
           roman = bad.length; let fixed = [];
-          try { fixed = parseQs(await ask(HSYS, JSON.stringify(bad.map(q => ({ q: q.q, o: q.o, a: q.a, e: q.e || "", t: q.t || p.t, m: q.mi >= 0 ? q.mi : undefined, f: q.f || undefined }))), true), topics, mist.length).filter(isHi); } catch (e) { /* hindi na bane to hata denge */ }
+          try { fixed = parseQs(await ask(HSYS, JSON.stringify(bad.map(q => ({ q: q.q, o: q.o, a: q.a, e: q.e || "", g: q.g, t: q.t || p.t, m: q.mi >= 0 ? q.mi : undefined, f: q.f || undefined }))), true), topics, mist.length).filter(isHi); } catch (e) { /* hindi na bane to hata denge */ }
           all = all.filter(isHi).concat(fixed);
         }
       }
@@ -1150,5 +1175,5 @@
   }
 
   window.mmDin = { card, chatIntent, remindNow, examNow, lookupExam, caBrief, retire, weekly, weeklyText, parseDate, parseExam, parseWhen, makePlan, rollover, grade, parseQs, mode, TOPICS, _fresh: fresh,
-    testCfg, isHi, parseRev, revText, RSYS, parseChk, chkText, CSYS, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
+    testCfg, isHi, parseRev, revText, RSYS, parseChk, chkText, CSYS, sirFile, sirPdf, pickTopics, parseVerdict, applyVerdict, seatOk, testLvl, VSYS, parseSir, addSir, sirFacts, sirProfile, tgSync, toB64, LV, lvl, activeSyl, sylStats, subjectsOf, TEMPLATES, cleanSyl, parseSyl, parseManual, saveSyl, lookupSyllabus, cleanFig, figNode, figStr, QSYS };
 })();

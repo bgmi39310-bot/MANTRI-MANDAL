@@ -55,16 +55,18 @@
   // maths / reasoning में बाकी options समझाने की ज़रूरत नहीं, वह सिर्फ़ GK/GS में
   const DIAGRAM = [
     "चित्र: अगर सवाल में आकृति, ऊँचाई-दूरी, कोण, क्षेत्रफल, आयतन, निर्देशांक, DI के आँकड़े, घड़ी, वेन आरेख या दिशा हो तो 📌 से पहले एक अलग line में चित्र का data दो। तुम चित्र मत बनाओ, app खुद बनाएगा। line 'FIG: ' से शुरू हो और उसके बाद सिर्फ़ सही JSON। ज़रूरत न हो तो मत दो।",
-    'आकृति (2D, ऊँचाई-दूरी, दिशा, निर्देशांक): FIG: {"points":{"A":[0,0],"B":[129,0],"C":[0,74.5]},"lines":[["A","B"],["B","C"],["A","C"]],"circles":[],"angles":[{"at":"B","from":"A","to":"C","deg":30}],"lengths":[{"a":"A","b":"B","len":129,"label":"129 m"}]}',
+    'ऊँचाई-दूरी (एक खड़ी मीनार/इमारत/पेड़ और ज़मीन पर बिंदु) में points मत दो, सिर्फ़ यह दो, निर्देशांक app निकालेगा: FIG: {"elevation":{"points":[{"name":"C","angle":45},{"name":"D","angle":30}],"gap":{"a":"C","b":"D","len":8.4},"unit":"m"}} (बिंदु पर दूरी दी हो तो "dist":72; ऊँचाई दी हो तो "height":80; दूसरी तरफ़ का बिंदु हो तो "side":"opposite")।',
+    'बाकी आकृति (2D, दिशा, निर्देशांक): FIG: {"points":{"A":[0,0],"B":[129,0],"C":[0,74.5]},"lines":[["A","B"],["B","C"],["A","C"]],"circles":[],"angles":[{"at":"B","from":"A","to":"C","deg":30}],"lengths":[{"a":"A","b":"B","len":129,"label":"129 m"}]}',
     "points असली माप वाले निर्देशांक हैं (x दाएँ, y ऊपर), हल से निकालो, दशमलव में। हर दिया या निकला कोण angles में और लंबाई lengths में लिखो; app इन्हें points से जाँचता है। कोण उसी बिंदु (at) पर रखो जहाँ वह नापा गया है। अंतर्वृत्त/परिवृत्त के लिए circles में {\"c\":\"O\",\"r\":5}। छिपी या सहायक रेखा में तीसरा मान \"dash\"। बिना नाम वाले बिंदु का नाम _ से शुरू करो।",
-    'सवाल की हर शर्त data में लिखो, app उसी से जाँचता है: समांतर "parallel":[[["D","E"],["B","C"]]]; बराबर भुजाएँ "equal":[[["A","B"],["A","C"]]]; लंब "perp":[[["A","D"],["B","C"]]]; मध्य-बिंदु "mid":[["D","B","C"]]; वृत्त पर बिंदु "circles":[{"c":"O","r":5,"on":["A","B","C"]}]; स्पर्श रेखा या अंतर्वृत्त "touch":[["A","B"]]।',
+    'सवाल की हर शर्त data में लिखो (ये keys सिर्फ़ FIG की JSON के अंदर, जवाब के text में कभी नहीं), app उसी से जाँचता है: समांतर "parallel":[[["D","E"],["B","C"]]]; बराबर भुजाएँ "equal":[[["A","B"],["A","C"]]]; लंब "perp":[[["A","D"],["B","C"]]]; मध्य-बिंदु "mid":[["D","B","C"]]; वृत्त पर बिंदु "circles":[{"c":"O","r":5,"on":["A","B","C"]}]; स्पर्श रेखा या अंतर्वृत्त "touch":[["A","B"]]।',
     'अर्धवृत्त या त्रिज्यखंड: circles में "from" और "to" (डिग्री, दाएँ से घड़ी की उलटी दिशा में)। छायांकित भाग: बहुभुज "fill":[["A","B","C","D"]], वृत्त "fill":"shade", बीच से कटा भाग "fill":"white"।',
     'DI: FIG: {"chart":"bar","labels":["2020","2021"],"values":[40,55]} ("bar", "line", "hist" या "pie", आँकड़े सवाल से हूबहू)',
     '3D: FIG: {"solid":"cylinder","r":7,"h":10} (cylinder, cone, sphere, hemisphere, cuboid, frustum, cone+hemisphere; cone में "l", cuboid में "l","b","h", frustum में "R","r","h")',
     'तालिका: FIG: {"table":[["वर्ष","बिक्री"],["2020",40]]}  |  दो या ज़्यादा समूह वाला DI: "labels" के साथ "series":[{"name":"A","values":[3,4]}]। JSON में सिर्फ़ संख्याएँ लिखो, हिसाब या √ नहीं।',
     'घड़ी: FIG: {"clock":"3:40"}  |  वेन: FIG: {"venn":["चाय","कॉफ़ी"],"regions":{"A":10,"B":5,"AB":3,"none":2}} (3 समूह में C, AC, BC, ABC भी)'
   ].join("\n");
-  const aiSys = (subject, chapter) => (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n📌") : AI_SYS) + (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") && root.mmRules ? "\n" + root.mmRules.rules(chapter) : "");
+  const SHORT = "⚡ शॉर्ट ट्रिक: इसी सवाल को परीक्षा में जल्दी हल करने की एक या दो short trick, इसी सवाल के अंकों पर लगाकर 2-3 line में। trick तभी लिखो जब उससे वही उत्तर आए; पक्की trick न हो तो साफ़ लिखो कि इसमें पूरा तरीका ही ठीक है।";
+  const aiSys = (subject, chapter) => (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") ? AI_SYS.replace(/❌ बाकी options:[^\n]*\n/, "").replace("📌", DIAGRAM + "\n" + SHORT + "\n📌") : AI_SYS) + (/math|गणित|reason|तर्क|रीज़|रीज/i.test(subject || "") && root.mmRules ? "\n" + root.mmRules.rules(chapter) : "");
   // विद्यार्थी की अपनी trick हो तो पहले उसी से हल; न चले तभी AI का तरीका
   const withTrick = (sys, trick) => !trick ? sys : sys + "\n\nइस chapter की विद्यार्थी की अपनी trick नीचे <<< >>> में है। ✅ वाले हिस्से में पहले इसी trick से, उसी के steps में हल करो और शीर्षक लिखो: तरीका 1 (आपकी trick)। अगर trick इस सवाल पर लागू न हो या गलत उत्तर दे, तो साफ़ लिखो कि क्यों नहीं चली, फिर अपना तरीका दो, शीर्षक: तरीका 2 (AI का तरीका)। trick चल जाए तो तरीका 2 मत लिखो। trick का नतीजा ज़बरदस्ती सही मत बताओ।\n<<<\n" + trick + "\n>>>";
   // repo mein pichhli baar ke baad badli trick repo se lo; warna phone wali hi rakho
@@ -90,7 +92,8 @@
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
     const AIK = "mm-prac-ai8";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
-    const busy = {};                                    // jin sawalon par AI abhi soch raha hai / fail hua
+    const busy = {}, since = {}, fixing = {}, run = {}, tried = {};
+    let shown = "", auto = "", queue = Promise.resolve();   // shown: स्क्रीन वाला हल; auto: जिस chapter में अगला हल पहले से बनाना है                                    // jin sawalon par AI abhi soch raha hai / fail hua
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
     let owner = "";
     const aiPath = async name => { if (!owner) owner = (await root.ghApi("/user")).login; return "/repos/" + owner + "/mantri-questions/contents/ai/" + name + ".txt"; };
@@ -99,7 +102,8 @@
       try { const d = await root.ghApi(await aiPath(id)); return new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\s/g, "")), c => c.charCodeAt(0))); }
       catch (e) { return ""; }                          // nahi mila / internet ya token nahi
     }
-    async function toRepo(id, text) {
+    function toRepo(id, text) { return (queue = queue.then(() => putRepo(id, text))); }   // एक साथ दो commit न टकराएँ
+    async function putRepo(id, text) {
       try {
         const url = await aiPath(id);
         let sha; try { sha = (await root.ghApi(url)).sha; } catch (e) { /* nayi file */ }
@@ -119,10 +123,14 @@
       return s;
     }
     // jis sawal ki PDF mein explain nahi, uska AI se (ek baar laaya to yaad rehta hai)
-    function explain(q) {
+    function keyOf(q) {
       let id = 5381; for (const c of q[4] || q[1] + q[2].join("|")) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;
-      const trick = trickOf();
-      for (const c of trick) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;   // trick बदली तो नया हल
+      for (const c of trickOf()) id = (id * 33 ^ c.charCodeAt(0)) >>> 0;   // trick बदली तो नया हल
+      return id;
+    }
+    const wantsAI = q => !q[6] || !!trickOf() || /math|गणित|reason|तर्क|रीज़|रीज/i.test(q[0] || "");   // गणित/reasoning में short trick के लिए हमेशा
+    function explain(q) {
+      const id = keyOf(q); shown = id;
       const box2 = h("div", { style: "margin-top:8px" }), got = A[id];
       if (got) {
         const i = aiAnswer(got);
@@ -131,35 +139,60 @@
         for (const spec of parts.specs) {
           const d = root.mmFig.draw(spec);
           if (d.svg && !d.errors.length) box2.append(h("img", { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(d.svg), alt: "हल का चित्र", style: "display:block;width:100%;border-radius:8px;background:#fff;margin-top:8px" }));
+          else if (fixing[id]) box2.append(h("p", { class: "hint", text: "चित्र ठीक किया जा रहा है…" }));
           else box2.append(h("p", { class: "hint", text: "चित्र का नाप जाँच में गलत निकला, इसलिए नहीं दिखाया (" + d.errors[0] + ")। \"दोबारा पूछो\" दबाओ।" }));
         }
         if (i !== q[3]) box2.append(h("p", { style: "font-weight:600", text: "⚠️ AI का जवाब " + (i < 0 ? "साफ़ नहीं है" : "ABCD"[i] + " है") + ", जबकि key में " + "ABCD"[q[3]] + " है। एक बार खुद जाँचो या sir से पूछो।" }));
         box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id, true); }));
-      } else if (busy[id] === true) box2.append(h("p", { class: "hint", text: "🤖 AI हल कर रहा है…" }));
+      } else if (busy[id] === true) {
+        const p = h("p", { class: "hint" }), tick = () => { p.textContent = "🤖 AI हल कर रहा है… " + Math.round((Date.now() - since[id]) / 1000) + " सेकंड"; };
+        tick(); const t = setInterval(() => { if (busy[id] !== true || p.isConnected === false) clearInterval(t); else tick(); }, 1000);
+        box2.append(p);
+      }
       else {
         if (busy[id]) box2.append(h("p", { class: "hint", text: "AI नहीं चला: " + busy[id] }));
-        box2.append(btn("🤖 AI से समझाओ", "main", () => ask2(q, id)));
+        box2.append(btn("🤖 AI से समझाओ", "main", () => { auto = pk(); ask2(q, id); prefetch(); }));
       }
       return box2;
     }
-    async function ask2(q, id, fresh) {
-      busy[id] = true; draw();
+    function keep() { try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ } }
+    const clean = o => String(o).replace(/\*\*/g, "").trim().slice(0, 12000);
+    // bg: अगले सवाल का हल पहले से, चुपचाप
+    async function ask2(q, id, fresh, bg) {
+      if (busy[id] === true) return;
+      const mine = run[id] = (run[id] || 0) + 1, show = () => { if (!bg || shown === id) draw(); };
+      busy[id] = true; since[id] = Date.now(); show();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
-        const saved = fresh ? "" : await fromRepo("v6-" + id.toString(36)), sys = withTrick(aiSys(q[0], S.ch + " " + (q[5] || "")), trickOf());
+        const sys = withTrick(aiSys(q[0], S.ch + " " + (q[5] || "")), trickOf());
+        const saved = fresh ? "" : await fromRepo("v6-" + id.toString(36));
         const call = t => q[4] ? root.mmNotes.askImages(sys, t, [q[4]], true) : root.ask(sys, t, true, true);
-        let out = saved || await call(text);
-        // चित्र का नाप गलत हो तो गलती बताकर एक बार दोबारा माँगो
+        const out = saved || await call(text);
         const wrong = o => root.mmFig.split(o).specs.flatMap(x => root.mmFig.draw(x).errors);
-        if (!saved && wrong(out).length) {
-          try { const again = await call(text + "\n\nपिछली बार चित्र के data में ये गलतियाँ थीं, points दोबारा ठीक से निकालो: " + wrong(out).join("; ")); if (wrong(again).length < wrong(out).length) out = again; } catch (e) { /* पहला जवाब ही रहे */ }
+        const bad = saved ? [] : wrong(out);
+        A[id] = clean(out); keep(); delete busy[id];
+        if (bad.length) fixing[id] = true;
+        show();                                        // जवाब तुरंत; चित्र गलत हो तो पीछे से ठीक
+        if (bad.length) {
+          try {
+            const again = await call(text + "\n\nपिछली बार चित्र के data में ये गलतियाँ थीं, points दोबारा ठीक से निकालो: " + bad.join("; "));
+            if (run[id] === mine && wrong(again).length < bad.length) { A[id] = clean(again); keep(); }
+          } catch (e) { /* पहला जवाब ही रहे */ }
+          if (run[id] === mine) { delete fixing[id]; show(); }
         }
-        A[id] = String(out).replace(/\*\*/g, "").trim().slice(0, 12000);
-        try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ }
-        delete busy[id];
-        if (!saved && aiAnswer(A[id]) === q[3]) toRepo("v6-" + id.toString(36), A[id]);   // key se na mile to pakka save nahi karte
-      } catch (e) { busy[id] = e.message; }
-      draw();
+        // हर नया हल save, ताकि दोबारा API न लगे (key से न मिले तो स्क्रीन पर ⚠️ दिखता है)
+        if (!saved && run[id] === mine) toRepo("v6-" + id.toString(36), A[id]);
+      } catch (e) {
+        if (bg) { delete busy[id]; if (/limit|429/i.test(e.message)) auto = ""; } else busy[id] = e.message;
+        show();
+      }
+    }
+    function prefetch() {
+      if (auto !== pk()) return;
+      const qs = list(), q = qs[clamp(S.pos[pk()] || 1, qs.length)];   // मौजूदा के बाद वाला
+      if (!q || !wantsAI(q)) return;
+      const id = keyOf(q);
+      if (!A[id] && !busy[id] && !tried[id]) { tried[id] = true; ask2(q, id, false, true); }   // हर सवाल की पहले से कोशिश एक ही बार
     }
     function question(qs) {
       const n = clamp(S.pos[pk()] || 1, qs.length), q = qs[n - 1], d = day();
@@ -178,7 +211,8 @@
       if (picked !== null && q[6]) w.append(/^data:image\/(jpeg|webp);base64,/.test(q[6])
         ? h("div", { class: "js-card", style: "margin-top:8px" }, h("p", { text: "💡 Explain:" }), h("img", { src: q[6], alt: "explain", style: "display:block;width:100%;border-radius:8px;background:#fff" }))
         : h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
-      if (picked !== null && (!q[6] || trickOf())) w.append(explain(q));
+      shown = ""; if (picked !== null && wantsAI(q)) w.append(explain(q));
+      prefetch();
       const nav = h("div", { style: "display:flex;gap:8px;margin-top:10px" });
       if (n > 1) nav.append(btn("⬅️ पिछला", "", () => go(n - 1)));
       if (n < qs.length) nav.append(btn("अगला ➡️", "main", () => go(n + 1)));
