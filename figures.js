@@ -38,32 +38,63 @@
   const text = (x, y, t, more) => '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="middle" dominant-baseline="middle" stroke="#fff" stroke-width="4" paint-order="stroke" ' + (more || "") + ">" + esc(t) + "</text>";
   const line = (a, b, dash) => '<line x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '" stroke="#111" stroke-width="2"' + (dash ? ' stroke-dasharray="6 5"' : "") + "/>";
 
-  // ऊँचाई-दूरी: AI सिर्फ़ कोण और दी हुई दूरी बताता है, निर्देशांक app खुद निकालता है
+  // ऊँचाई-दूरी: AI सिर्फ़ कोण, दिशा (side) और दी हुई दूरी बताता है; निर्देशांक app खुद निकालता है
+  const bad = m => ({ svg: "", errors: [m] });
+  const cot = d => 1 / Math.tan(d * Math.PI / 180), acute = d => num(d) && d > 0 && d < 90, r2 = v => Math.round(v * 100) / 100;
+  const sign = p => p.side === "left" ? -1 : p.side === "right" || p.side === "opposite" ? 1 : 0;
+  // बीच के बिंदु से कई मीनारें
+  function towers(e) {
+    const T = e.towers.slice(0, 3), M = e.point || "M", unit = e.unit ? " " + e.unit : "";
+    if (!T.every(t => t && t.name && acute(t.angle) && sign(t))) return bad("हर मीनार का कोण और दिशा (left/right) चाहिए");
+    const known = T.map(t => num(t.dist) && t.dist > 0 ? t.dist : num(t.height) && t.height > 0 ? t.height * cot(t.angle) : 0);
+    const same = e.midpoint === true, d0 = known.find(Boolean);
+    if (!same && !known.every(Boolean)) return bad("मीनार की दूरी या ऊँचाई नहीं बताई");
+    const D = known.map(d => same ? d0 || 10 : d), sym = !d0, surd = a => a === 45 ? "x" : a === 60 ? "√3x" : a === 30 ? "x/√3" : "";
+    const P = { [M]: [0, 0] }, lines = [], angles = [], lengths = [], perp = [];
+    T.forEach((t, i) => {
+      const x = sign(t) * D[i] * (T.filter((u, j) => j < i && sign(u) === sign(t)).length ? 1.6 : 1), base = "_" + i, h = Math.abs(x) / cot(t.angle);
+      P[base] = [x, 0]; P[t.name] = [x, h];
+      lines.push([M, base], [base, t.name], [M, t.name]);
+      angles.push({ at: M, from: base, to: t.name, deg: t.angle });
+      lengths.push({ a: base, b: t.name, label: sym ? surd(t.angle) || t.name : r2(h) + unit }, { a: M, b: base, label: sym ? "x" : r2(Math.abs(x)) + unit });
+      perp.push([[base, t.name], [base, M]]);
+    });
+    return geo({ points: P, lines, angles, lengths, perp });
+  }
   function elevation(e) {
-    const bad = m => ({ svg: "", errors: [m] }), pts = (e && e.points || []).slice(0, 3), unit = e && e.unit ? " " + e.unit : "";
-    const cot = d => 1 / Math.tan(d * Math.PI / 180), acute = d => num(d) && d > 0 && d < 90, round = v => Math.round(v * 100) / 100;
+    if (e && Array.isArray(e.towers)) return towers(e);
+    const pts = (e && e.points || []).slice(0, 3), unit = e && e.unit ? " " + e.unit : "";
     if (!pts.length || !pts.every(p => p && p.name && (acute(p.angle) || num(p.dist) && p.dist > 0))) return bad("कोण या दूरी अधूरी है");
-    const top = e.top || "A", base = e.base || "O", side = p => p.side === "opposite" ? -1 : 1;
-    let h = num(e.height) && e.height > 0 ? e.height : 0;
-    const one = pts.find(p => acute(p.angle) && num(p.dist)), g = e.gap;
+    const top = e.top || "A", base = e.base || "O", given = num(e.height) && e.height > 0, check = num(e.h) && e.h > 0 ? e.h : 0, g = e.gap;
+    let sides = pts.map(sign), h = given ? e.height : 0;
+    const one = pts.find(p => acute(p.angle) && num(p.dist));
     if (!h && one) h = one.dist / cot(one.angle);
-    if (!h && g && num(g.len)) {
-      const a = pts.find(p => p.name === g.a), b = pts.find(p => p.name === g.b);
-      if (a && b && acute(a.angle) && acute(b.angle)) h = g.len / Math.abs(side(a) * cot(a.angle) - side(b) * cot(b.angle));
+    if (g && num(g.len)) {
+      const i = pts.findIndex(p => p.name === g.a), j = pts.findIndex(p => p.name === g.b), A = pts[i], B = pts[j];
+      if (!A || !B || !acute(A.angle) || !acute(B.angle)) return bad("gap के बिंदु या कोण अधूरे हैं");
+      const make = opp => g.len / Math.abs(cot(A.angle) + (opp ? 1 : -1) * cot(B.angle));
+      let opp = sides[i] && sides[j] ? sides[i] !== sides[j] : null;
+      // हल में निकली ऊँचाई से मिलान: दिशा गलत या न बताई हो तो जो व्यवस्था मेल खाए वही लो
+      const want = check || h;
+      if (want) { const fit = [false, true].filter(o => Math.abs(make(o) - want) <= 0.02 * want); if (!fit.length) return bad("कोण और दूरी से निकली ऊँचाई हल से मेल नहीं खाती"); if (!fit.includes(opp)) opp = fit[0]; }
+      if (opp === null) return bad("बिंदु एक तरफ़ हैं या दोनों तरफ़, यह नहीं बताया");
+      if (!h) h = make(opp);
+      sides = sides.map((v, k) => k === i ? -1 : k === j ? (opp ? 1 : -1) : v || -1);
+    } else {
+      if (pts.length > 1 && !sides.every(Boolean)) return bad("बिंदुओं की दिशा (left/right) नहीं बताई");
+      sides = sides.map(v => v || -1);
     }
+    if (!h && check) h = check;
     if (!h || !isFinite(h)) return bad("ऊँचाई निकालने लायक data नहीं");
-    const P = { [base]: [0, 0], [top]: [0, h] }, lines = [[base, top]], angles = [], lengths = [{ a: base, b: top, label: (num(e.height) ? "" : "h = ") + round(h) + unit }];
-    for (const p of pts) {
-      const d = num(p.dist) ? p.dist : h * cot(p.angle), deg = acute(p.angle) ? p.angle : round(Math.atan(h / d) * 180 / Math.PI);
+    if (check && Math.abs(h - check) > 0.02 * check) return bad("कोण और दूरी से निकली ऊँचाई हल से मेल नहीं खाती");
+    const P = { [base]: [0, 0], [top]: [0, h] }, lines = [[base, top]], angles = [], lengths = [{ a: base, b: top, label: (given ? "" : "h = ") + r2(h) + unit }];
+    for (let k = 0; k < pts.length; k++) {
+      const p = pts[k], d = num(p.dist) ? p.dist : h * cot(p.angle), deg = acute(p.angle) ? p.angle : r2(Math.atan(h / d) * 180 / Math.PI);
       if (Math.abs(Math.atan(h / d) * 180 / Math.PI - deg) > 1) return bad(p.name + " का कोण और दूरी आपस में मेल नहीं खाते");
-      P[p.name] = [-side(p) * d, 0];
-      lines.push([base, p.name], [top, p.name]); angles.push({ at: p.name, from: base, to: top, deg }); lengths.push({ a: base, b: p.name, label: round(d) + unit });
+      P[p.name] = [sides[k] * d, 0];
+      lines.push([base, p.name], [top, p.name]); angles.push({ at: p.name, from: base, to: top, deg }); lengths.push({ a: base, b: p.name, label: r2(d) + unit });
     }
-    if (g && num(g.len) && P[g.a] && P[g.b]) {
-      if (Math.abs(Math.abs(P[g.a][0] - P[g.b][0]) - g.len) > 0.02 * g.len) return bad("दो बिंदुओं की दूरी कोणों से मेल नहीं खाती");
-      lengths.push({ a: g.a, b: g.b, label: round(g.len) + unit });
-    }
-    // पूरी दूरी के अंदर बीच की दूरी दिखानी हो तो आधार से बाहर वाली लंबाई ऊपर की माप-रेखा पर चली जाती है
+    if (g && num(g.len)) lengths.push({ a: g.a, b: g.b, label: r2(g.len) + unit });
     return geo({ points: P, lines, angles, lengths, perp: [[[base, top], [base, pts[0].name]]] });
   }
   function geo(s) {

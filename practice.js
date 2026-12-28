@@ -55,7 +55,7 @@
   // maths / reasoning में बाकी options समझाने की ज़रूरत नहीं, वह सिर्फ़ GK/GS में
   const DIAGRAM = [
     "चित्र: अगर सवाल में आकृति, ऊँचाई-दूरी, कोण, क्षेत्रफल, आयतन, निर्देशांक, DI के आँकड़े, घड़ी, वेन आरेख या दिशा हो तो 📌 से पहले एक अलग line में चित्र का data दो। तुम चित्र मत बनाओ, app खुद बनाएगा। line 'FIG: ' से शुरू हो और उसके बाद सिर्फ़ सही JSON। ज़रूरत न हो तो मत दो।",
-    'ऊँचाई-दूरी (एक खड़ी मीनार/इमारत/पेड़ और ज़मीन पर बिंदु) में points मत दो, सिर्फ़ यह दो, निर्देशांक app निकालेगा: FIG: {"elevation":{"points":[{"name":"C","angle":45},{"name":"D","angle":30}],"gap":{"a":"C","b":"D","len":8.4},"unit":"m"}} (बिंदु पर दूरी दी हो तो "dist":72; ऊँचाई दी हो तो "height":80; दूसरी तरफ़ का बिंदु हो तो "side":"opposite")।',
+    'ऊँचाई-दूरी में points मत दो, नीचे का तरीका दो, निर्देशांक app निकालेगा। (1) एक ही खड़ी चीज़ (मीनार, इमारत, पेड़, प्रकाश स्तंभ) और ज़मीन पर बिंदु/जहाज़: हर बिंदु में "side":"left" या "right" ज़रूर (एक तरफ़ हों तो दोनों "left"; विपरीत ओर हों तो एक "left" एक "right"), और "h" में तुम्हारे हल से निकली ऊँचाई: FIG: {"elevation":{"points":[{"name":"C","angle":60,"side":"left"},{"name":"D","angle":30,"side":"right"}],"gap":{"a":"C","b":"D","len":398.37},"h":172.5,"unit":"m"}} (बिंदु की दूरी दी हो तो "dist"; ऊँचाई सवाल में दी हो तो "height")। (2) दो या ज़्यादा मीनारें और बीच का एक बिंदु: FIG: {"elevation":{"point":"M","midpoint":true,"towers":[{"name":"P","angle":45,"side":"left"},{"name":"Q","angle":60,"side":"right"}]}} (बिंदु ठीक बीच में न हो तो "midpoint" मत लिखो और हर मीनार में "dist" या "height" दो)। इन दोनों के अलावा कोई और स्थिति (मीनार के ऊपर से दूसरी मीनार, उड़ता जहाज़, टूटा पेड़, सीढ़ी) हो तो points वाला तरीका दो।',
     'बाकी आकृति (2D, दिशा, निर्देशांक): FIG: {"points":{"A":[0,0],"B":[129,0],"C":[0,74.5]},"lines":[["A","B"],["B","C"],["A","C"]],"circles":[],"angles":[{"at":"B","from":"A","to":"C","deg":30}],"lengths":[{"a":"A","b":"B","len":129,"label":"129 m"}]}',
     "points असली माप वाले निर्देशांक हैं (x दाएँ, y ऊपर), हल से निकालो, दशमलव में। हर दिया या निकला कोण angles में और लंबाई lengths में लिखो; app इन्हें points से जाँचता है। कोण उसी बिंदु (at) पर रखो जहाँ वह नापा गया है। अंतर्वृत्त/परिवृत्त के लिए circles में {\"c\":\"O\",\"r\":5}। छिपी या सहायक रेखा में तीसरा मान \"dash\"। बिना नाम वाले बिंदु का नाम _ से शुरू करो।",
     'सवाल की हर शर्त data में लिखो (ये keys सिर्फ़ FIG की JSON के अंदर, जवाब के text में कभी नहीं), app उसी से जाँचता है: समांतर "parallel":[[["D","E"],["B","C"]]]; बराबर भुजाएँ "equal":[[["A","B"],["A","C"]]]; लंब "perp":[[["A","D"],["B","C"]]]; मध्य-बिंदु "mid":[["D","B","C"]]; वृत्त पर बिंदु "circles":[{"c":"O","r":5,"on":["A","B","C"]}]; स्पर्श रेखा या अंतर्वृत्त "touch":[["A","B"]]।',
@@ -90,7 +90,7 @@
     const box = h("details", { class: "acc js-prac" }), body = h("div", { class: "acc-body" });
     box.append(h("summary", { text: "📝 Practice (एक-एक सवाल)" }), body);
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
-    const AIK = "mm-prac-ai8";
+    const AIK = "mm-prac-ai9";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {}, since = {}, fixing = {}, run = {}, tried = {};
     let shown = "", auto = "", queue = Promise.resolve();   // shown: स्क्रीन वाला हल; auto: जिस chapter में अगला हल पहले से बनाना है                                    // jin sawalon par AI abhi soch raha hai / fail hua

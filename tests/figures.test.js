@@ -45,8 +45,18 @@ test("AI ka tedha-medha data bhi padha jata hai, uttar nahi kat-ta", () => {
 
 test("ऊँचाई-दूरी: कोण और दूरी से app खुद चित्र निकालता है", () => {
   const F = globalThis.mmFig;
-  const a = F.draw({ elevation: { points: [{ name: "C", angle: 45 }, { name: "D", angle: 30 }], gap: { a: "C", b: "D", len: 8.4 }, unit: "m" } });
+  const a = F.draw({ elevation: { points: [{ name: "C", angle: 45, side: "left" }, { name: "D", angle: 30, side: "left" }], gap: { a: "C", b: "D", len: 8.4 }, unit: "m" } });
   assert.deepEqual(a.errors, []); assert.match(a.svg, /11\.47 m/);
-  const b = F.draw({ elevation: { points: [{ name: "M", angle: 53.13, dist: 72 }, { name: "N", angle: 36.87, dist: 128 }] } });
+  const b = F.draw({ elevation: { points: [{ name: "M", angle: 53.13, dist: 72, side: "left" }, { name: "N", angle: 36.87, dist: 128, side: "left" }] } });
   assert.deepEqual(b.errors, []); assert.match(b.svg, /stroke="#04c"/);
+});
+
+test("ऊँचाई-दूरी: विपरीत ओर के जहाज़ और दो मीनारें", () => {
+  const F = globalThis.mmFig, ships = side => ({ elevation: { points: [{ name: "C", angle: 60, ...side[0] }, { name: "D", angle: 30, ...side[1] }], gap: { a: "C", b: "D", len: "230*√3" }, h: 172.5 } });
+  for (const s of [[{ side: "left" }, { side: "right" }], [{}, {}], [{ side: "left" }, { side: "left" }]]) {   // दिशा छूटे या गलत हो तो भी हल की ऊँचाई से सही
+    const r = F.draw(ships(s)); assert.deepEqual(r.errors, []); assert.match(r.svg, /h = 172\.5/); assert.match(r.svg, />298\.78</);
+  }
+  assert.ok(F.draw({ elevation: { points: [{ name: "C", angle: 60 }, { name: "D", angle: 30 }], gap: { a: "C", b: "D", len: 100 } } }).errors.length);
+  const t = F.draw({ elevation: { point: "M", midpoint: true, towers: [{ name: "P", angle: 45, side: "left" }, { name: "Q", angle: 60, side: "right" }] } });
+  assert.deepEqual(t.errors, []); assert.match(t.svg, />√3x</);
 });
