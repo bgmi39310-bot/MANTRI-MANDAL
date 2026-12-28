@@ -42,7 +42,7 @@ test("repo mein badli trick phone par aati hai, warna phone wali rehti hai", () 
 
 test("short trick जवाब से निकलती है और ⭐ वाली जगह में जुड़ती है", () => {
   const P = globalThis.mmPractice;
-  assert.equal(P.shortTrick("हल\n⚡ शॉर्ट ट्रिक: कब: दोनों तरफ़\nh = d√3/4\n\n📌 याद\nउत्तर: A"), "कब: दोनों तरफ़\nh = d√3/4");
+  assert.equal(P.shortTrick("हल\n⚡ शॉर्ट ट्रिक: कब: दोनों तरफ़\nh = d√3/4\n🔁 बदलाव: ऊँचाई पूछी\n\n📌 याद\nउत्तर: A"), "कब: दोनों तरफ़\nh = d√3/4");
   assert.equal(P.shortTrick("⚡ शॉर्ट ट्रिक: इसमें पूरा तरीका ही ठीक है।\nउत्तर: A"), "");
   const a = P.addTrick("मेरी", "एक"), b = P.addTrick(a, "दो");
   assert.equal(b, "मेरी\n\n⭐ Save की हुई tricks\n\n⭐ एक\n\n⭐ दो");
