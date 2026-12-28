@@ -317,6 +317,7 @@
     let last = "";
     for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) for (const key of keys) {
       try {
+        if (typeof mmCount === "function") mmCount();
         const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ inline_data: { mime_type: "application/pdf", data: b64 } }, { text }] }], generationConfig: { responseMimeType: "application/json" } }) });
         const d = await r.json().catch(() => ({}));

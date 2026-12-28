@@ -201,6 +201,7 @@ function pack(){
 }
 norm();pack();renderKeyInputs();
 
+function mmCount(){db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount()}   // हर AI call गिनो (text, तस्वीर, PDF)
 function showCount(){$("count").textContent="API calls: "+(db.calls[today()]||0)}
 function list(sel=0){$("agent").replaceChildren(...db.agents.map((a,i)=>new Option(a.name+" ("+a.lessons.length+" sabak)",i)));$("agent").value=sel;fill()}
 function fill(){const a=db.agents[$("agent").value];$("name").value=a.name;$("role").value=a.role;$("lessons").value=a.lessons.join("\n");
@@ -315,7 +316,7 @@ async function tavilySearch(query,silent=false){
 async function callGemini(model,key,system,text,silent){
   const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
   for(const wait of [5,15,30,0]){
-    db.calls={[today()]:(db.calls[today()]||0)+1};store();showCount();
+    mmCount();
     const r=await fetch(url,{
       method:"POST",
       headers:{"Content-Type":"application/json","x-goog-api-key":key},
@@ -336,6 +337,7 @@ async function callGemini(model,key,system,text,silent){
 }
 
 async function callOpenAICompat(endpoint,apiKey,model,system,text){
+  mmCount();
   const r=await fetch(endpoint,{
     method:"POST",
     headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey},

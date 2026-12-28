@@ -254,7 +254,7 @@
       let r, d;
       try {
         const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
-        try { r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, signal: ctl.signal, body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: plain ? {} : { responseMimeType: "application/json" } }) }); d = await r.json().catch(() => ({})); } finally { clearTimeout(t); }
+        try { if (root.mmCount) root.mmCount(); r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, signal: ctl.signal, body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: plain ? {} : { responseMimeType: "application/json" } }) }); d = await r.json().catch(() => ({})); } finally { clearTimeout(t); }
       } catch (e) { last = e.name === "AbortError" ? "AI ko der lag gayi" : "Internet dikkat"; break; }
       const out = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
       if (r.ok && out) return out;
