@@ -1,8 +1,8 @@
-/* study.js: user ke apne notes repo (bio-hub, chemistry-hub-, bhoogol-hub) app ke andar. File list GitHub se aati hai,
+/* study.js: user ke apne notes repo (bio-hub, chemistry-hub-, mathe-hub, bhoogol-hub) app ke andar. File list GitHub se aati hai,
    isliye repo mein naya chapter daalte hi yahan dikhta hai. Ek baar khula chapter bina net ke bhi khulta hai. */
 (function (root) {
   "use strict";
-  const HUBS = [{ id: "bio-hub", name: "🧬 Biology" }, { id: "chemistry-hub-", name: "⚗️ Chemistry" }, { id: "bhoogol-hub", name: "🗺️ Bhoogol", extra: true }];
+  const HUBS = [{ id: "bio-hub", name: "🧬 Biology" }, { id: "chemistry-hub-", name: "⚗️ Chemistry" }, { id: "mathe-hub", name: "📐 Maths" }, { id: "bhoogol-hub", name: "🗺️ Bhoogol", extra: true }];
   const OWNER = "bgmi39310-bot", CACHE = "mm-study";
   const listUrl = (r, dir) => "https://api.github.com/repos/" + OWNER + "/" + r + "/contents/" + (dir || "");
   const fileUrl = (r, f) => "https://raw.githubusercontent.com/" + OWNER + "/" + r + "/main/" + f.split("/").map(encodeURIComponent).join("/");
@@ -21,6 +21,9 @@
     while ((m = js.exec(html))) t[m[3]] = m[2] + " (" + m[1] + ")";
     const card = /<a\s+href="([^"]+\.html)"[^>]*>(?:(?!<\/a>)[\s\S])*?<h[23][^>]*>([\s\S]*?)<\/h[23]>/g;
     while ((m = card.exec(html))) t[m[1]] = m[2].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
+    // maths: <a href><b>अध्याय 1</b><span>नाम</span></a>; एक file दो जगह हो तो अध्याय वाला नाम रहे
+    const plain = /<a\s[^>]*href="([^"]+\.html)"[^>]*>\s*<b>([^<]*)<\/b>\s*<span>([^<]*)<\/span>/g;
+    while ((m = plain.exec(html))) t[m[1]] = m[2].trim() + " · " + m[3].trim();
     // bhoogol: card ke andar naam upar aur "kholein" link neeche
     for (const part of html.split(/class="ch-card/).slice(1)) {
       const h = /<h[23][^>]*>([\s\S]*?)<\/h[23]>/.exec(part), l = /href="([^"]+\.html)"/.exec(part);
@@ -39,7 +42,7 @@
   async function list(repo) {
     const files = JSON.parse(await get(listUrl(repo))).map(x => x.name).filter(n => /\.html$/i.test(n) && n !== "index.html");
     let t = {}; try { t = titles(await get(fileUrl(repo, "index.html"))); } catch (e) { /* naam file se */ }
-    return files.map(f => ({ f, n: t[f] || nice(f) })).sort((a, b) => a.n.localeCompare(b.n, "hi"));
+    return files.map(f => ({ f, n: t[f] || nice(f) })).sort((a, b) => a.n.localeCompare(b.n, "hi", { numeric: true }));
   }
   // page ke link app ke andar hi khulen; AI se bane page mein bacha ```html nishaan hatao
   const HOOK = "<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');" +
