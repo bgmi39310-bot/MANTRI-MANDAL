@@ -100,6 +100,7 @@
     const AIK = "mm-prac-ai9";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
     const busy = {}, since = {}, fixing = {}, run = {}, tried = {};
+    let draft = null, trickOpen = "";
     let shown = "", auto = "", queue = Promise.resolve();   // shown: स्क्रीन वाला हल; auto: जिस chapter में अगला हल पहले से बनाना है                                    // jin sawalon par AI abhi soch raha hai / fail hua
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
     let owner = "";
@@ -155,7 +156,7 @@
           if (trickOf().includes(st)) box2.append(h("p", { class: "hint", text: "⭐ यह trick इस chapter में save है" }));
           else box2.append(btn("⭐ यह trick save करो", "", () => saveTrick(S.sub + "|" + S.ch, addTrick(trickOf(), st))));
         }
-        box2.append(btn("🔁 दोबारा पूछो", "", () => { delete A[id]; ask2(q, id, true); }));
+        box2.append(btn("🔁 दोबारा पूछो", "", async () => { const old = A[id]; delete A[id]; await ask2(q, id, true); if (!A[id]) { A[id] = old; toast("नया हल नहीं आया (" + (busy[id] || "") + "), पुराना ही है"); delete busy[id]; draw(); } }));
       } else if (busy[id] === true) {
         const p = h("p", { class: "hint" }), tick = () => { p.textContent = "🤖 AI हल कर रहा है… " + Math.round((Date.now() - since[id]) / 1000) + " सेकंड"; };
         tick(); const t = setInterval(() => { if (busy[id] !== true || p.isConnected === false) clearInterval(t); else tick(); }, 1000);
@@ -249,14 +250,17 @@
     const trickOf = () => T[S.sub + "|" + S.ch] || "";
     async function saveTrick(k, text) {
       if (text.length > 6000) return toast("इस chapter की trick की जगह भर गई: box में से कुछ हटाओ");
-      T[k] = text; keepT(); toast("Trick save हो गई"); draw();
+      T[k] = text; draft = null; keepT(); toast("Trick save हो गई"); draw();
       await toRepo("tricks", JSON.stringify(Object.assign(await repoTricks(), { [k]: text })));
     }
     function trickBox() {
       const k = S.sub + "|" + S.ch, ta = h("textarea", { rows: "4", placeholder: "जैसे: लगातार दो छूट a% और b% = a + b − ab/100", style: "width:100%;padding:9px;border-radius:12px" });
-      ta.value = trickOf();
-      return h("details", { class: "acc" }, h("summary", { text: "✍️ इस chapter की मेरी trick" + (trickOf() ? " ✅" : "") }), h("div", { class: "acc-body" }, ta,
-        btn("💾 Trick save करो", "main", () => saveTrick(k, ta.value.trim().slice(0, 6000)))));
+      ta.value = draft && draft.k === k ? draft.v : trickOf();
+      ta.oninput = () => { draft = { k, v: ta.value }; };
+      const d = h("details", { class: "acc" }, h("summary", { text: "✍️ इस chapter की मेरी trick" + (trickOf() ? " ✅" : "") }), h("div", { class: "acc-body" }, ta,
+        btn("💾 Trick save करो", "main", () => { draft = null; saveTrick(k, ta.value.trim().slice(0, 6000)); })));
+      d.open = trickOpen === k; d.ontoggle = () => { trickOpen = d.open ? k : ""; };
+      return d;
     }
     let files = null;                                   // repo ki file list (khuli ho to)
     function cloud() {
