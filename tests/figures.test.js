@@ -60,3 +60,10 @@ test("ऊँचाई-दूरी: विपरीत ओर के जहा�
   const t = F.draw({ elevation: { point: "M", midpoint: true, towers: [{ name: "P", angle: 45, side: "left" }, { name: "Q", angle: 60, side: "right" }] } });
   assert.deepEqual(t.errors, []); assert.match(t.svg, />√3x</);
 });
+test("ऊँचाई से देखना: कार और उसके ठीक ऊपर गुब्बारा", () => {
+  const ok = F.draw({ elevation: { view: { height: 50, down: 30, up: 60 }, h: 200, unit: "m" } });
+  assert.deepStrictEqual(ok.errors, []);
+  for (const t of ["50 m", "86.6 m", "150 m", "200 m", "30°", "60°"]) assert.ok(ok.svg.includes(t), t);
+  assert.ok(F.draw({ elevation: { view: { height: 50, down: 30, up: 60 }, h: 150 } }).errors.length);
+  assert.deepStrictEqual(F.draw({ elevation: { view: { dist: 30, down: 45, down2: 30 } } }).errors, []);
+});

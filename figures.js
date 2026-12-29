@@ -61,7 +61,25 @@
     });
     return geo({ points: P, lines, angles, lengths, perp });
   }
+  // ऊँचाई पर खड़ा देखने वाला (AB), और d दूरी पर उसकी सीध में CD: C ज़मीन पर, D ऊपर
+  // down = C का अवनमन कोण; up = D का उन्नयन कोण, या down2 = D का अवनमन कोण
+  function view(e) {
+    const v = e.view, unit = e.unit ? " " + e.unit : "", up = acute(v.up), a = up ? v.up : v.down2;
+    if (!acute(v.down) || !acute(a) || !up && a >= v.down) return bad("अवनमन/उन्नयन कोण अधूरे या गलत हैं");
+    const given = x => num(x) && x > 0, t = up ? Math.tan(a * Math.PI / 180) : -Math.tan(a * Math.PI / 180);
+    const d = given(v.dist) ? v.dist : given(v.height) ? v.height * cot(v.down) : given(e.h) ? e.h / (Math.tan(v.down * Math.PI / 180) + t) : 0;
+    const H = d * Math.tan(v.down * Math.PI / 180), T = H + d * t;
+    if (!(d > 0) || !isFinite(d)) return bad("ऊँचाई या दूरी नहीं बताई");
+    if (given(v.height) && Math.abs(v.height - H) > 0.02 * H || given(e.h) && Math.abs(e.h - T) > 0.02 * T) return bad("कोण और दूरी से निकली ऊँचाई हल से मेल नहीं खाती");
+    return geo({ points: { A: [0, H], B: [0, 0], C: [d, 0], D: [d, T], E: [d, H] },
+      lines: [["A", "B"], ["B", "C"], ["C", up ? "D" : "E"], ["A", "E", "dash"], ["A", "C"], ["A", "D"]],
+      angles: [{ at: "A", from: "E", to: "C", deg: v.down }, { at: "A", from: "E", to: "D", deg: a }],
+      lengths: [{ a: "A", b: "B", label: r2(H) + unit }, { a: "B", b: "C", label: r2(d) + unit }, up ? { a: "E", b: "D", label: r2(T - H) + unit } : { a: "C", b: "D", label: r2(T) + unit },
+        up ? { a: "C", b: "D", label: r2(T) + unit } : { a: "C", b: "E", label: r2(H) + unit }],
+      perp: [[["A", "B"], ["B", "C"]], [["C", "E"], ["A", "E"]]] });
+  }
   function elevation(e) {
+    if (e && e.view) return view(e);
     if (e && Array.isArray(e.towers)) return towers(e);
     const pts = (e && e.points || []).slice(0, 3), unit = e && e.unit ? " " + e.unit : "";
     if (!pts.length || !pts.every(p => p && p.name && (acute(p.angle) || num(p.dist) && p.dist > 0))) return bad("कोण या दूरी अधूरी है");
