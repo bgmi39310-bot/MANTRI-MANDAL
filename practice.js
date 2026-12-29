@@ -99,9 +99,9 @@
     let banks = [], picked = null;                      // picked: abhi ke sawal par dabaya option
     const AIK = "mm-prac-ai10";
     let A = {}; try { A = JSON.parse(localStorage.getItem(AIK) || "{}") || {}; } catch (e) { /* kharab data */ }
-    const busy = {}, since = {}, fixing = {}, run = {}, tried = {};
+    const busy = {}, since = {}, fixing = {}, run = {};
     let draft = null, trickOpen = "";
-    let shown = "", auto = "", queue = Promise.resolve();   // shown: स्क्रीन वाला हल; auto: जिस chapter में अगला हल पहले से बनाना है                                    // jin sawalon par AI abhi soch raha hai / fail hua
+    let shown = "", queue = Promise.resolve();   // shown: स्क्रीन वाला हल
     // AI ke hal private repo ke ai/ folder mein: ek sawal ek file, taaki dobara API call na lage
     let owner = "";
     const aiPath = async name => { if (!owner) owner = (await root.ghApi("/user")).login; return "/repos/" + owner + "/mantri-questions/contents/ai/" + name + ".txt"; };
@@ -164,16 +164,16 @@
       }
       else {
         if (busy[id]) box2.append(h("p", { class: "hint", text: "AI नहीं चला: " + busy[id] }));
-        box2.append(btn("🤖 AI से समझाओ", "main", () => { auto = pk(); ask2(q, id); prefetch(); }));
+        box2.append(btn("🤖 AI से समझाओ", "main", () => { ask2(q, id); }));
       }
       return box2;
     }
     function keep() { try { localStorage.setItem(AIK, JSON.stringify(Object.fromEntries(Object.entries(A).slice(-300)))); } catch (e) { /* jagah nahi */ } }
     const clean = o => String(o).replace(/\*\*/g, "").trim().slice(0, 12000);
-    // bg: अगले सवाल का हल पहले से, चुपचाप
-    async function ask2(q, id, fresh, bg) {
+    // AI सिर्फ़ बटन दबाने पर: पहले से कोई हल नहीं मँगाया जाता
+    async function ask2(q, id, fresh) {
       if (busy[id] === true) return;
-      const mine = run[id] = (run[id] || 0) + 1, show = () => { if (!bg || shown === id) draw(); };
+      const mine = run[id] = (run[id] || 0) + 1, show = () => draw();
       busy[id] = true; since[id] = Date.now(); show();
       try {
         const text = (q[4] ? "सवाल चित्र में है।\n" : "") + q[1] + "\n" + q[2].map((o, i) => "ABCD"[i] + ". " + o).join("\n");
@@ -196,16 +196,9 @@
         // हर नया हल save, ताकि दोबारा API न लगे (key से न मिले तो स्क्रीन पर ⚠️ दिखता है)
         if (!saved && run[id] === mine) toRepo("v6-" + id.toString(36), A[id]);
       } catch (e) {
-        if (bg) { delete busy[id]; if (/limit|429/i.test(e.message)) auto = ""; } else busy[id] = e.message;
+        busy[id] = e.message;
         show();
       }
-    }
-    function prefetch() {
-      if (auto !== pk()) return;
-      const qs = list(), q = qs[clamp(S.pos[pk()] || 1, qs.length)];   // मौजूदा के बाद वाला
-      if (!q || !wantsAI(q)) return;
-      const id = keyOf(q);
-      if (!A[id] && !busy[id] && !tried[id]) { tried[id] = true; ask2(q, id, false, true); }   // हर सवाल की पहले से कोशिश एक ही बार
     }
     function question(qs) {
       const n = clamp(S.pos[pk()] || 1, qs.length), q = qs[n - 1], d = day();
@@ -225,7 +218,6 @@
         ? h("div", { class: "js-card", style: "margin-top:8px" }, h("p", { text: "💡 Explain:" }), h("img", { src: q[6], alt: "explain", style: "display:block;width:100%;border-radius:8px;background:#fff" }))
         : h("div", { class: "js-card", style: "white-space:pre-wrap;margin-top:8px", text: "💡 Explain:\n" + q[6] }));
       shown = ""; if (picked !== null && wantsAI(q)) w.append(explain(q));
-      prefetch();
       const nav = h("div", { style: "display:flex;gap:8px;margin-top:10px" });
       if (n > 1) nav.append(btn("⬅️ पिछला", "", () => go(n - 1)));
       if (n < qs.length) nav.append(btn("अगला ➡️", "main", () => go(n + 1)));
