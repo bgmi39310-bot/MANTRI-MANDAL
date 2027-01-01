@@ -1,8 +1,8 @@
-/* study.js: user ke apne notes repo (bio-hub, chemistry-hub-, mathe-hub, bhoogol-hub) app ke andar. File list GitHub se aati hai,
+/* study.js: user ke apne notes repo (bio-hub, chemistry-hub-, mathe-hub, bhoogol-hub, Reasoning-hub, Rajneeti-hub) app ke andar. File list GitHub se aati hai,
    isliye repo mein naya chapter daalte hi yahan dikhta hai. Ek baar khula chapter bina net ke bhi khulta hai. */
 (function (root) {
   "use strict";
-  const HUBS = [{ id: "bio-hub", name: "🧬 Biology" }, { id: "chemistry-hub-", name: "⚗️ Chemistry" }, { id: "mathe-hub", name: "📐 Maths" }, { id: "bhoogol-hub", name: "🗺️ Bhoogol", extra: true }];
+  const HUBS = [{ id: "bio-hub", name: "🧬 Biology" }, { id: "chemistry-hub-", name: "⚗️ Chemistry" }, { id: "mathe-hub", name: "📐 Maths" }, { id: "bhoogol-hub", name: "🗺️ Bhoogol", extra: true }, { id: "Reasoning-hub", name: "🧩 Reasoning" }, { id: "Rajneeti-hub", name: "🏛️ Rajneeti" }];
   const OWNER = "bgmi39310-bot", CACHE = "mm-study";
   const listUrl = (r, dir) => "https://api.github.com/repos/" + OWNER + "/" + r + "/contents/" + (dir || "");
   const fileUrl = (r, f) => "https://raw.githubusercontent.com/" + OWNER + "/" + r + "/main/" + f.split("/").map(encodeURIComponent).join("/");
